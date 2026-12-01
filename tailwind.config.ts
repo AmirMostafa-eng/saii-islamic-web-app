@@ -44,7 +44,7 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ["IBM Plex Sans Arabic", "sans-serif"],
+        sans: ["Noto Kufi Arabic", "sans-serif"],
         quran: ["Amiri", "serif"],
         amiri: ["Amiri", "serif"],
         brand: ["Aref Ruqaa", "Amiri", "serif"],
