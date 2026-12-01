@@ -34,13 +34,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-surface-canvas text-ink transition-colors dark:bg-surface-night-canvas dark:text-ink-night">
       <aside className="fixed inset-y-0 right-0 z-30 hidden w-[17rem] flex-col border-l border-outline bg-surface px-5 py-7 dark:border-outline-night dark:bg-surface-night lg:flex">
-        <Link href="/" className="mb-10 flex items-center gap-3 px-2" aria-label="سعي، الرئيسية">
-          <Logo className="size-12" />
-          <span>
-            <span className="block font-brand text-3xl font-bold leading-snug text-primary-900 dark:text-primary-300">سعي</span>
-            <span className="text-xs text-ink-muted dark:text-ink-night-muted">رفيقك للعبادة اليومية</span>
-          </span>
-        </Link>
+        <div className="mb-10 px-2">
+          <Link href="/" className="flex items-center gap-3" aria-label="سعي، الرئيسية">
+            <Logo className="size-12 shrink-0" />
+            <span className="font-brand text-4xl font-bold leading-none text-primary-900 dark:text-primary-300">سعي</span>
+          </Link>
+          <p className="mt-2 text-xs text-ink-muted dark:text-ink-night-muted">رفيقك للعبادة اليومية</p>
+        </div>
 
         <nav aria-label="التنقل الرئيسي" className="space-y-1.5">
           {navigation.map((item) => {
