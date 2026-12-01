@@ -47,6 +47,7 @@ const config: Config = {
         sans: ["IBM Plex Sans Arabic", "sans-serif"],
         quran: ["Amiri", "serif"],
         amiri: ["Amiri", "serif"],
+        brand: ["Aref Ruqaa", "Amiri", "serif"],
       },
       borderRadius: {
         sm: "6px",

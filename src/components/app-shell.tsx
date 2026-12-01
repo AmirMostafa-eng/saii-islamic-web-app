@@ -37,7 +37,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Link href="/" className="mb-10 flex items-center gap-3 px-2" aria-label="سعي، الرئيسية">
           <Logo className="size-12" />
           <span>
-            <span className="block text-xl font-bold tracking-tight text-primary-900 dark:text-primary-300">سعي</span>
+            <span className="block font-brand text-5xl font-bold leading-snug text-primary-900 dark:text-primary-300">سعي</span>
             <span className="text-xs text-ink-muted dark:text-ink-night-muted">رفيقك للعبادة اليومية</span>
           </span>
         </Link>
@@ -81,7 +81,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Link href="/" className="flex items-center gap-2.5" aria-label="سعي، الرئيسية">
             <Logo className="size-10" />
             <span>
-              <span className="block text-base font-bold leading-tight text-primary-900 dark:text-primary-300">سعي</span>
+              <span className="block font-brand text-4xl font-bold leading-snug text-primary-900 dark:text-primary-300">سعي</span>
               <span className="text-xs text-ink-muted dark:text-ink-night-muted">{settings.location.name} · <HijriDate inline timezone={settings.location.timezone} /></span>
             </span>
           </Link>
