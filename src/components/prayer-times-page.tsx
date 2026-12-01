@@ -238,7 +238,7 @@ export function PrayerTimesPage() {
             </div>
             <div>
               <p className="text-sm text-primary-100">الوقت المتبقي</p>
-              <p className="mt-1 font-mono text-3xl font-semibold tracking-wider text-[#F2CF66]" dir="ltr">{next && now !== null ? countdown(next.dateTime.getTime() - now) : "--:--:--"}</p>
+              <p className="mt-1 font-mono text-3xl font-semibold tracking-wider text-[#E8B04A]" dir="ltr">{next && now !== null ? countdown(next.dateTime.getTime() - now) : "--:--:--"}</p>
             </div>
           </div>
           <p className="mt-6 text-sm leading-7 text-primary-100">أوقات الصلاة تقديرية وقد تختلف بضع دقائق بحسب التقويم المحلي. راجع إمام مسجدك عند الحاجة.</p>
@@ -275,7 +275,7 @@ export function PrayerTimesPage() {
             <h2 id="daily-prayers-title" className="text-lg font-bold text-primary-900 dark:text-ink-night">{todayDate ? formatArabicDate(todayDate, settings.location.timezone, { weekday: "long", day: "numeric", month: "long" }) : "مواقيت اليوم"}</h2>
             <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">المصدر: {today?.source === "ummahapi" ? "UmmahAPI" : today ? "الحساب المحلي عند تعذّر الاتصال" : "جارٍ تحميل المواقيت"} · {methods.find((item) => item.value === settings.calcMethod)?.label}</p>
           </div>
-          {isFriday && <p className="rounded-full bg-gold-light px-3 py-1 text-xs font-semibold text-gold dark:bg-surface-night-high dark:text-[#F2CF66]">اليوم الجمعة · صلاة الجمعة عند وقت الظهر</p>}
+          {isFriday && <p className="rounded-full bg-gold-light px-3 py-1 text-xs font-semibold text-gold dark:bg-surface-night-high dark:text-[#E8B04A]">اليوم الجمعة · صلاة الجمعة عند وقت الظهر</p>}
         </div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {prayerDefinitions.map((prayer) => {

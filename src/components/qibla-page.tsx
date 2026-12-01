@@ -169,19 +169,19 @@ export function QiblaPage() {
 function CompassDial({ bearing, heading, live }: { bearing: number; heading: number; live: boolean }) {
   const rotation = (bearing - heading + 360) % 360;
   return (
-    <div className="relative my-7 grid size-64 place-items-center rounded-full border border-outline bg-[radial-gradient(circle_at_center,#fff_0%,#f7faf8_68%,#e8f5ee_100%)] shadow-inner dark:border-outline-night dark:bg-[radial-gradient(circle_at_center,#1a3229_0%,#12231d_70%,#0a1512_100%)] sm:size-72" aria-label={`اتجاه القبلة ${formatBearing(bearing)} درجة`}>
+    <div className="relative my-7 grid size-64 place-items-center rounded-full border border-outline bg-[radial-gradient(circle_at_center,#fff_0%,#F8F2E2_68%,#E4EFF1_100%)] shadow-inner dark:border-outline-night dark:bg-[radial-gradient(circle_at_center,#15404D_0%,#0E2A33_70%,#071A20_100%)] sm:size-72" aria-label={`اتجاه القبلة ${formatBearing(bearing)} درجة`}>
       <div className="absolute inset-3 rounded-full border border-primary-300/60 dark:border-outline-night-strong" />
       <div className="absolute inset-7 rounded-full border border-outline/70 dark:border-outline-night" />
       <div className="absolute top-4 text-xs font-bold text-primary-900 dark:text-primary-300">ش</div>
       <div className="absolute bottom-4 text-xs font-semibold text-ink-muted dark:text-ink-night-muted">ج</div>
       <div className="absolute left-5 text-xs font-semibold text-ink-muted dark:text-ink-night-muted">غ</div>
       <div className="absolute right-5 text-xs font-semibold text-ink-muted dark:text-ink-night-muted">ق</div>
-      <div className="grid size-20 place-items-center rounded-full border border-gold/40 bg-gold-light text-gold shadow-calm dark:border-[#F2CF66]/40 dark:bg-surface-night-high dark:text-[#F2CF66]">
+      <div className="grid size-20 place-items-center rounded-full border border-gold/40 bg-gold-light text-gold shadow-calm dark:border-[#E8B04A]/40 dark:bg-surface-night-high dark:text-[#E8B04A]">
         <span className="text-center text-sm font-bold">الكعبة<br /><span className="text-[10px] font-medium">مكة</span></span>
       </div>
       <div className="pointer-events-none absolute inset-0 transition-transform duration-200" style={{ transform: `rotate(${rotation}deg)` }} aria-hidden="true">
-        <div className="absolute left-1/2 top-10 h-[calc(50%-3rem)] w-1 -translate-x-1/2 rounded-full bg-gold shadow-[0_0_14px_rgba(143,110,11,0.25)] dark:bg-[#F2CF66]" />
-        <div className="absolute left-1/2 top-7 -translate-x-1/2 text-gold dark:text-[#F2CF66]">◆</div>
+        <div className="absolute left-1/2 top-10 h-[calc(50%-3rem)] w-1 -translate-x-1/2 rounded-full bg-gold shadow-[0_0_14px_rgba(143,110,11,0.25)] dark:bg-[#E8B04A]" />
+        <div className="absolute left-1/2 top-7 -translate-x-1/2 text-gold dark:text-[#E8B04A]">◆</div>
       </div>
       <span className="absolute bottom-[5.4rem] rounded-full bg-primary-900 px-2.5 py-1 text-[10px] font-bold text-white dark:bg-primary-300 dark:text-surface-night-canvas">{live ? "بوصلة حية" : "الاتجاه الثابت"}</span>
     </div>

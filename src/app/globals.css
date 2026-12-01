@@ -11,22 +11,22 @@
 
 :root {
   color-scheme: light;
-  --page: #f7faf8;
+  --page: #F8F2E2;
   --card: #ffffff;
-  --text: #0b1f17;
-  --muted: #5b6f66;
-  --line: #dce7e1;
-  --gold-contrast: #755700;
+  --text: #0B2229;
+  --muted: #5E6B68;
+  --line: #E3D8BC;
+  --gold-contrast: #7A5810;
 }
 
 html.dark {
   color-scheme: dark;
-  --page: #0a1512;
-  --card: #12231d;
-  --text: #eaf3ee;
-  --muted: #8faaa0;
-  --line: #26483c;
-  --gold-contrast: #f2cf66;
+  --page: #071A20;
+  --card: #0E2A33;
+  --text: #F3EBD6;
+  --muted: #9DB7BC;
+  --line: #25505C;
+  --gold-contrast: #E8B04A;
 }
 
 * {
@@ -53,13 +53,13 @@ a {
 
 button:focus-visible,
 a:focus-visible {
-  outline: 3px solid #8f6e0b;
+  outline: 3px solid #8A6212;
   outline-offset: 3px;
 }
 
 ::selection {
-  background: #6cc4a1;
-  color: #0b3d2e;
+  background: #E8B04A;
+  color: #0B3C49;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -127,7 +127,7 @@ export function HomeDashboard() {
             </div>
             <div className="sm:text-left">
               <p className="text-sm text-primary-100">الوقت المتبقي</p>
-              <p className="mt-1 font-mono text-3xl font-semibold tracking-wider text-[#F2CF66]" dir="ltr" aria-live="off">
+              <p className="mt-1 font-mono text-3xl font-semibold tracking-wider text-[#E8B04A]" dir="ltr" aria-live="off">
                 {schedule && now !== null ? formatCountdown(schedule.next.dateTime.getTime() - now) : "--:--:--"}
               </p>
             </div>
@@ -172,7 +172,7 @@ export function HomeDashboard() {
         <article className="flex flex-col rounded-[24px] border border-outline bg-surface p-6 shadow-calm dark:border-outline-night dark:bg-surface-night lg:col-span-12 sm:p-7">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <span className="mb-3 grid size-11 place-items-center rounded-2xl bg-gold-light text-gold dark:bg-surface-night-high dark:text-[#F2CF66]"><Icon name="book" className="size-5" /></span>
+              <span className="mb-3 grid size-11 place-items-center rounded-2xl bg-gold-light text-gold dark:bg-surface-night-high dark:text-[#E8B04A]"><Icon name="book" className="size-5" /></span>
               <p className="text-xs font-semibold text-gold">وردك من القرآن الكريم</p>
               <h2 className="mt-1 text-xl font-bold text-primary-900 dark:text-ink-night">{lastRead ? "متابعة القراءة" : "اجعل للقرآن نصيباً من يومك"}</h2>
               <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">{lastRead ? prayerTitle(lastRead) : "ابدأ تلاوتك من أول المصحف، واحفظ موضعك لتعود إليه."}</p>
@@ -211,7 +211,7 @@ export function HomeDashboard() {
         <Link href="/qibla" className="group flex flex-col justify-between rounded-[24px] border border-outline bg-surface p-6 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night sm:p-7 lg:col-span-6">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <span className="grid size-11 place-items-center rounded-2xl bg-gold-light text-gold dark:bg-surface-night-high dark:text-[#F2CF66]"><Icon name="compass" className="size-5" /></span>
+              <span className="grid size-11 place-items-center rounded-2xl bg-gold-light text-gold dark:bg-surface-night-high dark:text-[#E8B04A]"><Icon name="compass" className="size-5" /></span>
               <div>
                 <p className="text-xs font-semibold text-gold">اتجاه مكة المكرمة</p>
                 <h2 className="text-lg font-bold text-primary-900 dark:text-ink-night">القبلة</h2>
