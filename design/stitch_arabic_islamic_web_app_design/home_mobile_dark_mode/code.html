@@ -1,0 +1,333 @@
+<!DOCTYPE html><html lang="ar" dir="rtl" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>سكينة — الرئيسية (الوضع الداكن)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary-900': '#0B3D2E',
+        'primary-700': '#0F5132',
+        'primary-500': '#1B7F5C',
+        'primary-300': '#6CC4A1',
+        'primary-100': '#E8F5EE',
+        'accent-gold': '#C9A227',
+        'gold-light': '#FDF8E7',
+        'success': '#1B7F5C',
+        'warning': '#D97706',
+        'error': '#DC2626',
+        'info': '#0284C7',
+        'light-primary': '#0F5132',
+        'light-on-primary': '#FFFFFF',
+        'light-secondary': '#1B7F5C',
+        'light-on-secondary': '#FFFFFF',
+        'light-accent': '#8F6E0B',
+        'light-on-accent': '#FFFFFF',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0B1F17',
+        'light-surface-container': '#F7FAF8',
+        'light-on-surface-container': '#0B1F17',
+        'light-surface-container-high': '#E8F5EE',
+        'light-on-surface-container-high': '#0F5132',
+        'light-outline': '#DCE7E1',
+        'light-outline-variant': '#BACFC4',
+        'light-muted': '#5B6F66',
+        'dark-primary': '#6CC4A1',
+        'dark-on-primary': '#0A1512',
+        'dark-secondary': '#A3E3C7',
+        'dark-on-secondary': '#0A1512',
+        'dark-accent': '#F2CF66',
+        'dark-on-accent': '#3D2E04',
+        'dark-surface': '#12231D',
+        'dark-on-surface': '#EAF3EE',
+        'dark-surface-container': '#0A1512',
+        'dark-on-surface-container': '#EAF3EE',
+        'dark-surface-container-high': '#1A3229',
+        'dark-on-surface-container-high': '#A3E3C7',
+        'dark-outline': '#26483C',
+        'dark-outline-variant': '#365E4F',
+        'dark-muted': '#8FAAA0',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '14px',
+        'lg': '18px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'spacing-2xs': '4px',
+        'spacing-xs': '8px',
+        'spacing-sm': '12px',
+        'spacing-md': '16px',
+        'spacing-lg': '24px',
+        'spacing-xl': '32px',
+        'spacing-2xl': '48px',
+        'spacing-3xl': '64px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'headline': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'quran': ['"Amiri"', 'sans-serif'],
+        'body': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'label': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '0px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '0px', fontWeight: '700' }],
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '0px', fontWeight: '600' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'quran-lg': ['32px', { lineHeight: '64px', letterSpacing: '0px', fontWeight: '700' }],
+        'quran-md': ['24px', { lineHeight: '50px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+        'counter-pulse': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'counter-pulse': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'counter-pulse': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;family=Amiri:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-dark-surface-container text-dark-on-surface font-body min-h-[884px] pb-24 antialiased selection:bg-dark-primary selection:text-dark-on-primary" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <!-- Mobile Top Bar in Dark Mode -->
+  <header class="sticky top-0 z-30 bg-dark-surface/95 backdrop-blur-md border-b border-dark-outline px-4 py-3.5 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-dark-surface-container-high border border-dark-primary/30 flex items-center justify-center text-dark-accent shadow-xs">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"></path>
+          <path d="M19 4v4m2-2h-4"></path>
+        </svg>
+      </div>
+      <div>
+        <h1 class="font-headline text-headline-sm font-bold text-dark-primary leading-tight">سَكِينَة</h1>
+        <p class="text-label-sm text-dark-muted">مكة المكرمة • ٢١ جمادى الأولى</p>
+      </div>
+    </div>
+
+    <!-- Quick Actions (Search, Light Mode Toggle) -->
+    <div class="flex items-center gap-2">
+      <a href="../home-mobile/HomeMobile.html" title="التحويل للوضع الفاتح" class="w-10 h-10 rounded-full flex items-center justify-center text-dark-accent hover:bg-dark-surface-container-high transition-colors">
+        <span class="material-symbols-outlined text-[22px]">light_mode</span>
+      </a>
+      <button aria-label="التنبيهات" class="w-10 h-10 rounded-full flex items-center justify-center text-dark-muted hover:bg-dark-surface-container-high transition-colors relative">
+        <span class="material-symbols-outlined text-[22px]">notifications</span>
+        <span class="w-2 h-2 rounded-full bg-dark-accent absolute top-2.5 right-2.5"></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile Main Scrollable Container (Dark Theme) -->
+  <main class="p-4 space-y-4 max-w-md mx-auto">
+
+    <!-- Dark Mode Hero Card: Next Prayer with Live Countdown -->
+    <section aria-labelledby="dark-hero-prayer">
+      <div class="relative overflow-hidden rounded-2xl bg-gradient-to-bl from-primary-900 via-dark-surface to-dark-surface-container-high text-dark-on-surface p-5 shadow-md border border-dark-primary/30">
+        <!-- Subtle texture -->
+        <div class="absolute inset-0 opacity-[0.06] pointer-events-none bg-[radial-gradient(#F2CF66_1px,transparent_1px)] [background-size:14px_14px]"></div>
+
+        <div class="relative z-10 flex items-center justify-between mb-3">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-dark-accent animate-pulse"></span>
+            <span class="text-label-sm font-label text-dark-accent font-semibold">الصلاة القادمة</span>
+          </div>
+          <span class="inline-flex items-center gap-1 text-label-sm font-label text-dark-accent bg-dark-accent/15 px-2.5 py-0.5 rounded-full border border-dark-accent/30">
+            <span class="material-symbols-outlined text-[15px]">schedule</span>
+            متبقي ٠٢:١٤:٣٠
+          </span>
+        </div>
+
+        <div class="relative z-10 flex items-baseline justify-between mb-4">
+          <div>
+            <h2 id="dark-hero-prayer" class="font-headline text-display-md-mobile font-bold text-white mb-0.5">صلاة العصر</h2>
+            <p class="font-body text-body-sm text-dark-muted">الأذان القادم بحسب أم القرى</p>
+          </div>
+          <div class="text-left font-display text-display-md-mobile text-dark-accent font-bold tabular-nums">
+            ٠٣:٢٥ م
+          </div>
+        </div>
+
+        <!-- Progress Bar in Dark Mode -->
+        <div class="relative z-10 space-y-1.5 pt-1">
+          <div class="flex justify-between text-label-sm text-dark-primary">
+            <span>انقضى من الظهر ٦٥٪</span>
+            <span>الظهر ١٢:٠٨ م</span>
+          </div>
+          <div class="w-full bg-black/60 rounded-full h-2 overflow-hidden">
+            <div class="bg-dark-accent h-full rounded-full transition-all duration-700" style="width: 65%;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dark Mode Today's 6 Prayer Times Strip -->
+    <section class="space-y-2">
+      <div class="flex items-center justify-between px-1">
+        <h3 class="font-headline text-headline-sm text-dark-primary font-bold">صلوات اليوم</h3>
+        <span class="text-label-sm text-dark-muted">أم القرى</span>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2">
+        <!-- Fajr -->
+        <div class="p-3 rounded-xl bg-dark-surface border border-dark-outline opacity-50 text-center">
+          <span class="text-label-sm text-dark-muted block">الفجر</span>
+          <span class="font-headline text-label-lg font-bold text-dark-on-surface tabular-nums">٠٥:٠٢ ص</span>
+          <span class="text-[10px] text-dark-muted block mt-0.5">انقضت</span>
+        </div>
+
+        <!-- Sunrise -->
+        <div class="p-3 rounded-xl bg-dark-surface-container border border-dashed border-dark-outline text-center">
+          <span class="text-label-sm text-dark-muted block">الشروق</span>
+          <span class="font-headline text-label-lg font-semibold text-dark-muted tabular-nums">٠٦:٢٢ ص</span>
+          <span class="text-[10px] text-dark-muted block mt-0.5">غير صلاة</span>
+        </div>
+
+        <!-- Dhuhr -->
+        <div class="p-3 rounded-xl bg-dark-surface-container-high border border-dark-primary text-center shadow-xs">
+          <span class="text-label-sm font-semibold text-dark-primary block">الظهر</span>
+          <span class="font-headline text-label-lg font-bold text-dark-primary tabular-nums">١٢:٠٨ م</span>
+          <span class="text-[10px] text-dark-primary font-bold block mt-0.5">الحالية</span>
+        </div>
+
+        <!-- Asr -->
+        <div class="p-3 rounded-xl bg-dark-surface-container-high border-2 border-dark-accent text-center shadow-xs">
+          <span class="text-label-sm font-bold text-dark-accent block">العصر</span>
+          <span class="font-headline text-label-lg font-bold text-dark-accent tabular-nums">٠٣:٢٥ م</span>
+          <span class="text-[10px] text-dark-accent font-bold block mt-0.5">القادمة</span>
+        </div>
+
+        <!-- Maghrib -->
+        <div class="p-3 rounded-xl bg-dark-surface border border-dark-outline text-center">
+          <span class="text-label-sm text-dark-muted block">المغرب</span>
+          <span class="font-headline text-label-lg font-semibold text-dark-on-surface tabular-nums">٠٥:٤١ م</span>
+          <span class="text-[10px] text-dark-muted block mt-0.5">المغيب</span>
+        </div>
+
+        <!-- Isha -->
+        <div class="p-3 rounded-xl bg-dark-surface border border-dark-outline text-center">
+          <span class="text-label-sm text-dark-muted block">العشاء</span>
+          <span class="font-headline text-label-lg font-semibold text-dark-on-surface tabular-nums">٠٧:١١ م</span>
+          <span class="text-[10px] text-dark-muted block mt-0.5">العتمة</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dark Mode Quran Last Read Card -->
+    <section>
+      <article class="p-4 rounded-2xl bg-dark-surface border border-dark-outline shadow-xs">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-dark-surface-container-high flex items-center justify-center text-dark-primary">
+              <span class="material-symbols-outlined text-[20px]">menu_book</span>
+            </div>
+            <div>
+              <h4 class="font-headline text-label-lg font-bold text-dark-primary">آخر قراءة</h4>
+              <span class="text-label-sm text-dark-muted">سورة الكهف • الآية ٤٦</span>
+            </div>
+          </div>
+          <span class="inline-flex items-center gap-1 text-label-sm text-dark-primary font-semibold bg-dark-surface-container-high px-3 py-1 rounded-full">
+            <span>متابعة</span>
+            <span class="material-symbols-outlined text-[15px]">arrow_back</span>
+          </span>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-dark-surface-container border border-dark-outline/70 text-center">
+          <p class="font-quran text-quran-md text-dark-on-surface leading-relaxed">
+            ﴿ الْمَالُ وَالْبَنُونَ زِينَةُ الْحَيَاةِ الدُّنْيَا ۖ وَالْبَاقِيَاتُ الصَّالِحَاتُ خَيْرٌ عِندَ رَبِّكَ ثَوَابًا وَخَيْرٌ أَمَلًا ﴾
+          </p>
+        </div>
+      </article>
+    </section>
+
+    <!-- Two-Card Quick Access Grid in Dark Mode -->
+    <div class="grid grid-cols-2 gap-3">
+      <!-- Qibla -->
+      <a href="../qibla-mobile/QiblaMobile.html" class="p-4 rounded-2xl bg-dark-surface border border-dark-outline shadow-xs hover:border-dark-primary transition-all flex flex-col justify-between">
+        <div class="flex items-center justify-between mb-2">
+          <span class="w-9 h-9 rounded-full bg-dark-surface-container-high flex items-center justify-center text-dark-primary">
+            <span class="material-symbols-outlined text-[20px]">explore</span>
+          </span>
+          <span class="text-label-sm text-dark-accent font-bold">٦٢°</span>
+        </div>
+        <div>
+          <span class="font-headline text-label-lg font-bold text-dark-on-surface block">بوصلة القبلة</span>
+          <span class="text-label-sm text-dark-muted">٤٫٢ كم إلى الكعبة</span>
+        </div>
+      </a>
+
+      <!-- Azkar -->
+      <a href="../azkar-counter-mobile/AzkarCounterMobile.html" class="p-4 rounded-2xl bg-dark-surface border border-dark-outline shadow-xs hover:border-dark-primary transition-all flex flex-col justify-between">
+        <div class="flex items-center justify-between mb-2">
+          <span class="w-9 h-9 rounded-full bg-dark-surface-container-high flex items-center justify-center text-dark-accent">
+            <span class="material-symbols-outlined text-[20px]">wb_twilight</span>
+          </span>
+          <span class="text-label-sm text-dark-primary font-bold bg-dark-surface-container-high px-2 py-0.5 rounded-full">المساء</span>
+        </div>
+        <div>
+          <span class="font-headline text-label-lg font-bold text-dark-on-surface block">أذكار المساء</span>
+          <span class="text-label-sm text-dark-muted">الورد اليومي المقترح</span>
+        </div>
+      </a>
+    </div>
+
+  </main>
+
+  <!-- Mobile Bottom Tab Bar (Dark Theme) -->
+  <nav class="fixed bottom-0 left-0 right-0 z-40 bg-dark-surface/98 backdrop-blur-md border-t border-dark-outline px-2 py-1.5 shadow-lg" aria-label="شريط التنقل السفلي">
+    <div class="max-w-md mx-auto grid grid-cols-5 items-center text-center">
+      <a href="#" class="flex flex-col items-center justify-center py-1 text-dark-primary">
+        <span class="material-symbols-outlined text-[24px]" style="font-variation-settings: &#39;FILL&#39; 1;">home</span>
+        <span class="text-[11px] font-label font-bold mt-0.5">الرئيسية</span>
+      </a>
+      <a href="../prayer-times-desktop/PrayerTimesDesktop.html" class="flex flex-col items-center justify-center py-1 text-dark-muted hover:text-dark-primary transition-colors">
+        <span class="material-symbols-outlined text-[24px]">schedule</span>
+        <span class="text-[11px] font-label mt-0.5">المواقيت</span>
+      </a>
+      <a href="../qibla-mobile/QiblaMobile.html" class="flex flex-col items-center justify-center py-1 text-dark-muted hover:text-dark-primary transition-colors">
+        <span class="material-symbols-outlined text-[24px]">explore</span>
+        <span class="text-[11px] font-label mt-0.5">القبلة</span>
+      </a>
+      <a href="../quran-reader-desktop/QuranReaderDesktop.html" class="flex flex-col items-center justify-center py-1 text-dark-muted hover:text-dark-primary transition-colors">
+        <span class="material-symbols-outlined text-[24px]">menu_book</span>
+        <span class="text-[11px] font-label mt-0.5">القرآن</span>
+      </a>
+      <a href="../azkar-counter-mobile/AzkarCounterMobile.html" class="flex flex-col items-center justify-center py-1 text-dark-muted hover:text-dark-primary transition-colors">
+        <span class="material-symbols-outlined text-[24px]">more_horiz</span>
+        <span class="text-[11px] font-label mt-0.5">المزيد</span>
+      </a>
+    </div>
+  </nav>
+
+
+
+</body></html>

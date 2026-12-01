@@ -1,0 +1,80 @@
+[
+  {
+    "id": 1,
+    "name": "Mishary Rashid Alafasy",
+    "name_arabic": "مشاري راشد العفاسي",
+    "style": "Murattal"
+  },
+  {
+    "id": 2,
+    "name": "Abdul Rahman Al-Sudais",
+    "name_arabic": "عبدالرحمن السديس",
+    "style": "Murattal"
+  },
+  {
+    "id": 3,
+    "name": "Abdul Basit Abdul Samad",
+    "name_arabic": "عبدالباسط عبدالصمد",
+    "style": "Murattal"
+  },
+  {
+    "id": 4,
+    "name": "Abdul Basit Abdul Samad (Mujawwad)",
+    "name_arabic": "عبدالباسط عبدالصمد - مجود",
+    "style": "Mujawwad"
+  },
+  {
+    "id": 5,
+    "name": "Maher Al Muaiqly",
+    "name_arabic": "ماهر المعيقلي",
+    "style": "Murattal"
+  },
+  {
+    "id": 6,
+    "name": "Saad Al-Ghamdi",
+    "name_arabic": "سعد الغامدي",
+    "style": "Murattal"
+  },
+  {
+    "id": 7,
+    "name": "Hani Ar-Rifai",
+    "name_arabic": "هاني الرفاعي",
+    "style": "Murattal"
+  },
+  {
+    "id": 8,
+    "name": "Abu Bakr Al Shatri",
+    "name_arabic": "أبوبكر الشاطري",
+    "style": "Murattal"
+  },
+  {
+    "id": 9,
+    "name": "Yasser Al-Dosari",
+    "name_arabic": "ياسر الدوسري",
+    "style": "Murattal"
+  },
+  {
+    "id": 10,
+    "name": "Saud Al-Shuraim",
+    "name_arabic": "سعود الشريم",
+    "style": "Murattal"
+  },
+  {
+    "id": 11,
+    "name": "Abdullah Al-Juhany",
+    "name_arabic": "عبدالله الجهني",
+    "style": "Murattal"
+  },
+  {
+    "id": 12,
+    "name": "Bandar Baleela",
+    "name_arabic": "بندر بليلة",
+    "style": "Murattal"
+  },
+  {
+    "id": 13,
+    "name": "Abdullah Al-Buajan",
+    "name_arabic": "عبدالله البعيجان",
+    "style": "Murattal"
+  }
+]

@@ -1,0 +1,442 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>سكينة — المصحف الشريف والقارئ</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary-900': '#0B3D2E',
+        'primary-700': '#0F5132',
+        'primary-500': '#1B7F5C',
+        'primary-300': '#6CC4A1',
+        'primary-100': '#E8F5EE',
+        'accent-gold': '#C9A227',
+        'gold-light': '#FDF8E7',
+        'success': '#1B7F5C',
+        'warning': '#D97706',
+        'error': '#DC2626',
+        'info': '#0284C7',
+        'light-primary': '#0F5132',
+        'light-on-primary': '#FFFFFF',
+        'light-secondary': '#1B7F5C',
+        'light-on-secondary': '#FFFFFF',
+        'light-accent': '#8F6E0B',
+        'light-on-accent': '#FFFFFF',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0B1F17',
+        'light-surface-container': '#F7FAF8',
+        'light-on-surface-container': '#0B1F17',
+        'light-surface-container-high': '#E8F5EE',
+        'light-on-surface-container-high': '#0F5132',
+        'light-outline': '#DCE7E1',
+        'light-outline-variant': '#BACFC4',
+        'light-muted': '#5B6F66',
+        'dark-primary': '#6CC4A1',
+        'dark-on-primary': '#0A1512',
+        'dark-secondary': '#A3E3C7',
+        'dark-on-secondary': '#0A1512',
+        'dark-accent': '#F2CF66',
+        'dark-on-accent': '#3D2E04',
+        'dark-surface': '#12231D',
+        'dark-on-surface': '#EAF3EE',
+        'dark-surface-container': '#0A1512',
+        'dark-on-surface-container': '#EAF3EE',
+        'dark-surface-container-high': '#1A3229',
+        'dark-on-surface-container-high': '#A3E3C7',
+        'dark-outline': '#26483C',
+        'dark-outline-variant': '#365E4F',
+        'dark-muted': '#8FAAA0',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '14px',
+        'lg': '18px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'spacing-2xs': '4px',
+        'spacing-xs': '8px',
+        'spacing-sm': '12px',
+        'spacing-md': '16px',
+        'spacing-lg': '24px',
+        'spacing-xl': '32px',
+        'spacing-2xl': '48px',
+        'spacing-3xl': '64px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'headline': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'quran': ['"Amiri"', 'sans-serif'],
+        'body': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'label': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '0px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '0px', fontWeight: '700' }],
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '0px', fontWeight: '600' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'quran-lg': ['32px', { lineHeight: '64px', letterSpacing: '0px', fontWeight: '700' }],
+        'quran-md': ['24px', { lineHeight: '50px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+        'counter-pulse': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'counter-pulse': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'counter-pulse': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;family=Amiri:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-light-surface-container text-light-on-surface font-body min-h-[1024px] flex antialiased pb-28" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Desktop Right Sidebar -->
+  <aside class="w-72 bg-light-surface border-l border-light-outline flex flex-col justify-between p-6 shrink-0 min-h-[1024px] sticky top-0" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div class="space-y-8">
+      <!-- App Brand Logo -->
+      <div class="flex items-center gap-3 px-2">
+        <div class="w-11 h-11 rounded-xl bg-primary-900 flex items-center justify-center text-accent-gold shadow-sm border border-accent-gold/20">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"></path>
+            <path d="M19 4v4m2-2h-4"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-headline text-headline-sm font-bold text-primary-900 tracking-tight">سَكِينَة</h1>
+          <span class="text-label-sm font-label text-light-muted block">تطبيق المسلم المعاصر</span>
+        </div>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="space-y-1.5" aria-label="القائمة الرئيسية">
+        <a href="../home-desktop/HomeDesktop.html" class="flex items-center gap-3 px-4 py-3 rounded-xl text-light-muted hover:bg-light-surface-container hover:text-primary-900 font-label text-label-lg transition-colors group">
+          <span class="material-symbols-outlined text-[22px] group-hover:text-primary-700">home</span>
+          <span>الرئيسية</span>
+        </a>
+
+        <a href="../prayer-times-desktop/PrayerTimesDesktop.html" class="flex items-center justify-between px-4 py-3 rounded-xl text-light-muted hover:bg-light-surface-container hover:text-primary-900 font-label text-label-lg transition-colors group">
+          <div class="flex items-center gap-3">
+            <span class="material-symbols-outlined text-[22px] group-hover:text-primary-700">schedule</span>
+            <span>مواقيت الصلاة</span>
+          </div>
+          <span class="text-label-sm text-accent-gold font-bold">العصر</span>
+        </a>
+
+        <a href="../qibla-mobile/QiblaMobile.html" class="flex items-center gap-3 px-4 py-3 rounded-xl text-light-muted hover:bg-light-surface-container hover:text-primary-900 font-label text-label-lg transition-colors group">
+          <span class="material-symbols-outlined text-[22px] group-hover:text-primary-700">explore</span>
+          <span>القبلة</span>
+        </a>
+
+        <!-- Active: Quran -->
+        <a href="#" class="flex items-center justify-between px-4 py-3 rounded-xl bg-primary-100 text-primary-900 font-label text-label-lg transition-colors border border-primary-300/40">
+          <div class="flex items-center gap-3">
+            <span class="material-symbols-outlined text-[22px] text-primary-700" style="font-variation-settings: &#39;FILL&#39; 1;">menu_book</span>
+            <span>القرآن الكريم</span>
+          </div>
+          <span class="text-label-sm text-accent-gold font-bold">الكهف</span>
+        </a>
+
+        <a href="../azkar-counter-mobile/AzkarCounterMobile.html" class="flex items-center gap-3 px-4 py-3 rounded-xl text-light-muted hover:bg-light-surface-container hover:text-primary-900 font-label text-label-lg transition-colors group">
+          <span class="material-symbols-outlined text-[22px] group-hover:text-primary-700">flare</span>
+          <span>الأذكار والمسبحة</span>
+        </a>
+      </nav>
+    </div>
+
+    <!-- Surah Jump / Quick Selector in sidebar -->
+    <div class="pt-6 border-t border-light-outline space-y-3">
+      <div class="p-3.5 rounded-xl bg-light-surface-container border border-light-outline/70">
+        <span class="text-label-sm font-semibold text-primary-900 block mb-1">الموضع الحالي:</span>
+        <p class="text-label-sm text-light-muted">سورة الكهف • الجزء ١٥ • صفحة ٢٩٨</p>
+      </div>
+      <button class="w-full py-2.5 px-3 rounded-xl border border-light-outline bg-light-surface hover:bg-primary-100 text-primary-900 text-label-md font-label flex items-center justify-center gap-2">
+        <span class="material-symbols-outlined text-[18px]">bookmark</span>
+        <span>المحفوظات والعلامات (٤)</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Quran Reader Content View -->
+  <div class="flex-1 flex flex-col min-w-0">
+
+    <!-- Top Reader Bar: Surah selector, Modes (Verse by verse / Continuous Mushaf), Reader Settings -->
+    <header class="h-20 bg-light-surface border-b border-light-outline px-8 flex items-center justify-between shrink-0 sticky top-0 z-30">
+      <!-- Surah Title & Index dropdown -->
+      <div class="flex items-center gap-4">
+        <div class="flex items-center gap-2">
+          <!-- Ornamental Surah Number Frame -->
+          <div class="w-10 h-10 rounded-full border-2 border-accent-gold bg-gold-light flex items-center justify-center font-display text-primary-900 font-bold tabular-nums">
+            ٠١٨
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="font-headline text-headline-sm font-bold text-primary-900">سُورَةُ الكَهْفِ</h2>
+              <span class="text-label-sm text-primary-700 bg-primary-100 px-2 py-0.5 rounded-full">مكية • ١١٠ آيات</span>
+            </div>
+            <span class="text-label-sm text-light-muted">ترتيب النزول: ٦٩ • الجزء ١٥ • الحزب ٣٠</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center: Reading Mode Switcher (Verse by verse vs Mushaf continuous) -->
+      <div class="flex items-center p-1 bg-light-surface-container rounded-full border border-light-outline">
+        <button class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-primary-700 text-white font-label text-label-md shadow-xs">
+          <span class="material-symbols-outlined text-[18px]">format_align_right</span>
+          <span>وضع الآيات (مفصل)</span>
+        </button>
+        <button class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-light-muted hover:text-primary-900 font-label text-label-md transition-colors">
+          <span class="material-symbols-outlined text-[18px]">auto_stories</span>
+          <span>وضع المصحف (صفحات)</span>
+        </button>
+      </div>
+
+      <!-- Reader Settings & Font Controls -->
+      <div class="flex items-center gap-3">
+        <!-- Font Size Adjuster Controls -->
+        <div class="flex items-center gap-1 bg-light-surface-container px-2 py-1 rounded-full border border-light-outline">
+          <button title="تصغير الخط" class="w-8 h-8 rounded-full flex items-center justify-center text-light-muted hover:text-primary-900 hover:bg-light-surface">
+            <span class="text-label-sm font-bold">أ-</span>
+          </button>
+          <span class="text-label-sm font-semibold text-primary-900 px-1">١٠٠٪</span>
+          <button title="تكبير الخط" class="w-8 h-8 rounded-full flex items-center justify-center text-light-muted hover:text-primary-900 hover:bg-light-surface">
+            <span class="text-label-md font-bold">أ+</span>
+          </button>
+        </div>
+
+        <!-- Tajweed Toggle -->
+        <button class="px-3.5 py-1.5 rounded-full border border-light-outline bg-light-surface hover:bg-primary-100 text-label-sm font-label text-primary-900 font-medium">
+          ألوان التجويد: مفعلة
+        </button>
+
+        <!-- Tafsir Panel Button -->
+        <button class="w-10 h-10 rounded-full border border-light-outline bg-light-surface flex items-center justify-center text-primary-700 hover:bg-light-surface-container">
+          <span class="material-symbols-outlined text-[20px]">menu_book</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Reader Document Area -->
+    <main class="flex-1 p-8 max-w-4xl mx-auto w-full space-y-8">
+
+      <!-- Surah Decorative Header Banner with Bismillah -->
+      <section class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-primary-900 via-primary-700 to-primary-900 text-white p-8 text-center shadow-sm border border-accent-gold/30">
+        <!-- Subtle Pattern -->
+        <div class="absolute inset-0 opacity-[0.05] pointer-events-none bg-[radial-gradient(#C9A227_1px,transparent_1px)] [background-size:16px_16px]"></div>
+
+        <div class="relative z-10 space-y-3">
+          <div class="inline-flex items-center gap-3 text-accent-gold text-label-md font-label">
+            <span class="w-8 h-px bg-accent-gold/40"></span>
+            <span>سورة الكهف • مكية • ١١٠ آيات</span>
+            <span class="w-8 h-px bg-accent-gold/40"></span>
+          </div>
+
+          <!-- Bismillah Calligraphy (Amiri Quran) -->
+          <h3 class="font-quran text-quran-lg text-white font-bold tracking-wide py-2">
+            بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+          </h3>
+
+          <p class="text-primary-100 text-body-sm max-w-md mx-auto">
+            من قرأ سورة الكهف في يوم الجمعة أضاء له من النور ما بين الجمعتين
+          </p>
+        </div>
+      </section>
+
+      <!-- Verse by Verse Flow Cards -->
+      <div class="space-y-4">
+
+        <!-- Verse 45 -->
+        <article class="p-6 rounded-2xl bg-light-surface border border-light-outline hover:border-primary-300 transition-all shadow-xs group">
+          <div class="flex items-center justify-between mb-4 border-b border-light-outline/60 pb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-full bg-gold-light border border-accent-gold text-accent-gold font-display text-label-sm font-bold flex items-center justify-center">٤٥</span>
+              <span class="text-label-sm text-light-muted">الآية الخامسة والأربعون</span>
+            </div>
+            <!-- Verse Quick Action Menu -->
+            <div class="flex items-center gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
+              <button title="تشغيل صوت هذه الآية" class="w-8 h-8 rounded-full flex items-center justify-center text-primary-700 hover:bg-primary-100">
+                <span class="material-symbols-outlined text-[18px]">play_circle</span>
+              </button>
+              <button title="عرض التفسير الميسر" class="w-8 h-8 rounded-full flex items-center justify-center text-light-muted hover:text-primary-700 hover:bg-light-surface-container">
+                <span class="material-symbols-outlined text-[18px]">menu_book</span>
+              </button>
+              <button title="نسخ الآية" class="w-8 h-8 rounded-full flex items-center justify-center text-light-muted hover:text-primary-700 hover:bg-light-surface-container">
+                <span class="material-symbols-outlined text-[18px]">content_copy</span>
+              </button>
+              <button title="حفظ علامة مرجعية" class="w-8 h-8 rounded-full flex items-center justify-center text-light-muted hover:text-accent-gold hover:bg-light-surface-container">
+                <span class="material-symbols-outlined text-[18px]">bookmark_border</span>
+              </button>
+            </div>
+          </div>
+
+          <p class="font-quran text-quran-lg text-primary-900 leading-loose text-right font-medium">
+            وَاضْرِبْ لَهُم مَّثَلَ الْحَيَاةِ الدُّنْيَا كَمَاءٍ أَنزَلْنَاهُ مِنَ السَّمَاءِ فَاخْتَلَطَ بِهِ نَبَاتُ الْأَرْضِ فَأَصْبَحَ هَشِيمًا تَذْرُوهُ الرِّيَاحُ ۗ وَكَانَ اللَّهُ عَلَىٰ كُلِّ شَيْءٍ مُّقْتَدِرًا
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-full border border-accent-gold text-accent-gold font-display text-label-md font-bold mx-2 align-middle">٤٥</span>
+          </p>
+        </article>
+
+        <!-- Verse 46 (Current Reading Highlighted) -->
+        <article class="p-6 rounded-2xl bg-light-surface border-2 border-primary-500 shadow-sm transition-all relative">
+          <!-- Active Reading Bookmark Pin -->
+          <div class="absolute -top-3 right-6 bg-primary-700 text-white font-label text-[11px] px-3 py-0.5 rounded-full flex items-center gap-1 shadow-xs">
+            <span class="material-symbols-outlined text-[13px]">bookmark</span>
+            <span>موضع قراءتك الحالي</span>
+          </div>
+
+          <div class="flex items-center justify-between mb-4 border-b border-light-outline/60 pb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-full bg-accent-gold text-primary-900 font-display text-label-sm font-bold flex items-center justify-center">٤٦</span>
+              <span class="text-label-sm font-bold text-primary-900">الآية السادسة والأربعون</span>
+            </div>
+            <!-- Actions Sheet / Contextual Trigger -->
+            <div class="flex items-center gap-1">
+              <button class="px-3 py-1 rounded-full bg-primary-100 text-primary-900 font-label text-label-sm font-semibold flex items-center gap-1 hover:bg-primary-300">
+                <span class="material-symbols-outlined text-[16px] text-primary-700">play_arrow</span>
+                <span>تلاوة الآية</span>
+              </button>
+              <button class="px-3 py-1 rounded-full border border-light-outline text-light-muted hover:text-primary-900 text-label-sm font-label flex items-center gap-1">
+                <span class="material-symbols-outlined text-[16px]">menu_book</span>
+                <span>التفسير</span>
+              </button>
+            </div>
+          </div>
+
+          <p class="font-quran text-quran-lg text-primary-900 leading-loose text-right font-medium">
+            الْمَالُ وَالْبَنُونَ زِينَةُ الْحَيَاةِ الدُّنْيَا ۖ وَالْبَاقِيَاتُ الصَّالِحَاتُ خَيْرٌ عِندَ رَبِّكَ ثَوَابًا وَخَيْرٌ أَمَلًا
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-full border border-accent-gold text-accent-gold font-display text-label-md font-bold mx-2 align-middle">٤٦</span>
+          </p>
+
+          <!-- Integrated Tafsir Expansion Preview -->
+          <div class="mt-4 p-4 rounded-xl bg-light-surface-container border border-light-outline/70 text-right space-y-1">
+            <div class="flex items-center gap-2 text-primary-700 font-label text-label-sm font-bold">
+              <span class="material-symbols-outlined text-[16px]">info</span>
+              <span>التفسير الميسر:</span>
+            </div>
+            <p class="text-body-sm text-light-muted leading-relaxed">
+              الأموال والأولاد جمال هذه الحياة الدنيا الفانية، والأعمال الصالحة—وبخاصة التسبيح والتحميد والتهليل والتكبير—خير عند ربك جزاءً، وخير ما يؤمِّل العبد من النجاة والثواب.
+            </p>
+          </div>
+        </article>
+
+        <!-- Verse 47 -->
+        <article class="p-6 rounded-2xl bg-light-surface border border-light-outline hover:border-primary-300 transition-all shadow-xs group">
+          <div class="flex items-center justify-between mb-4 border-b border-light-outline/60 pb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-full bg-gold-light border border-accent-gold text-accent-gold font-display text-label-sm font-bold flex items-center justify-center">٤٧</span>
+              <span class="text-label-sm text-light-muted">الآية السابعة والأربعون</span>
+            </div>
+            <div class="flex items-center gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
+              <button class="w-8 h-8 rounded-full flex items-center justify-center text-primary-700 hover:bg-primary-100">
+                <span class="material-symbols-outlined text-[18px]">play_circle</span>
+              </button>
+              <button class="w-8 h-8 rounded-full flex items-center justify-center text-light-muted hover:text-primary-700 hover:bg-light-surface-container">
+                <span class="material-symbols-outlined text-[18px]">menu_book</span>
+              </button>
+              <button class="w-8 h-8 rounded-full flex items-center justify-center text-light-muted hover:text-accent-gold hover:bg-light-surface-container">
+                <span class="material-symbols-outlined text-[18px]">bookmark_border</span>
+              </button>
+            </div>
+          </div>
+
+          <p class="font-quran text-quran-lg text-primary-900 leading-loose text-right font-medium">
+            وَيَوْمَ نُسَيِّرُ الْجِبَالَ وَتَرَى الْأَرْضَ بَارِزَةً وَحَشَرْنَاهُمْ فَلَمْ نُغَادِرْ مِنْهُمْ أَحَدًا
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-full border border-accent-gold text-accent-gold font-display text-label-md font-bold mx-2 align-middle">٤٧</span>
+          </p>
+        </article>
+
+      </div>
+
+      <!-- Surah End / Next Surah Transition Button -->
+      <div class="pt-6 pb-12 text-center">
+        <button class="inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-primary-700 hover:bg-primary-900 text-white font-label text-label-lg transition-all shadow-sm">
+          <span>الانتقال إلى السورة التالية: سورة مريم</span>
+          <span class="material-symbols-outlined text-[20px]">arrow_back</span>
+        </button>
+      </div>
+
+    </main>
+
+  </div>
+
+  <!-- Sticky Bottom Audio Player Bar -->
+  <footer class="fixed bottom-0 left-0 right-0 z-50 bg-light-surface/98 backdrop-blur-md border-t border-light-outline shadow-2xl px-6 py-3" aria-label="مشغل التلاوة الصوتي">
+    <div class="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+
+      <!-- Current Reciter & Verse Details -->
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="w-11 h-11 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 border border-primary-300">
+          <span class="material-symbols-outlined text-[24px]">graphic_eq</span>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-headline text-label-lg font-bold text-primary-900">الشيخ مشاري راشد العفاسي</span>
+            <button class="text-label-sm text-primary-500 hover:underline">تغيير القارئ</button>
+          </div>
+          <span class="text-label-sm text-light-muted">سورة الكهف • الآية ٤٦ (برواية حفص عن عاصم)</span>
+        </div>
+      </div>
+
+      <!-- Playback Controls (Previous, Play/Pause, Next) -->
+      <div class="flex items-center gap-4">
+        <button title="الآية السابقة" class="w-9 h-9 rounded-full flex items-center justify-center text-light-muted hover:text-primary-900 hover:bg-light-surface-container">
+          <span class="material-symbols-outlined text-[22px]">skip_next</span>
+        </button>
+
+        <button title="تشغيل / إيقاف مؤقت" class="w-12 h-12 rounded-full bg-primary-700 hover:bg-primary-900 text-white flex items-center justify-center shadow-sm active:scale-95 transition-transform">
+          <span class="material-symbols-outlined text-[28px]" style="font-variation-settings: &#39;FILL&#39; 1;">pause</span>
+        </button>
+
+        <button title="الآية التالية" class="w-9 h-9 rounded-full flex items-center justify-center text-light-muted hover:text-primary-900 hover:bg-light-surface-container">
+          <span class="material-symbols-outlined text-[22px]">skip_previous</span>
+        </button>
+
+        <!-- Speed Selector -->
+        <button class="px-2.5 py-1 rounded-full border border-light-outline text-label-sm font-label font-bold text-primary-700 hover:bg-light-surface-container">
+          ١٫٠×
+        </button>
+      </div>
+
+      <!-- Audio Progress Bar & Timestamp -->
+      <div class="w-full md:w-80 flex items-center gap-3">
+        <span class="text-label-sm font-display text-light-muted tabular-nums">٠٠:١٨</span>
+        <div class="flex-1 bg-light-outline h-2 rounded-full overflow-hidden cursor-pointer relative">
+          <div class="bg-primary-700 h-full rounded-full" style="width: ٤٢%;"></div>
+        </div>
+        <span class="text-label-sm font-display text-light-muted tabular-nums">٠٠:٤٢</span>
+      </div>
+
+    </div>
+  </footer>
+
+
+
+</body></html>

@@ -1,0 +1,630 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>سكينة — مواقيت الصلاة والسنن والنوافل</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary-900': '#0B3D2E',
+        'primary-700': '#0F5132',
+        'primary-500': '#1B7F5C',
+        'primary-300': '#6CC4A1',
+        'primary-100': '#E8F5EE',
+        'accent-gold': '#C9A227',
+        'gold-light': '#FDF8E7',
+        'success': '#1B7F5C',
+        'warning': '#D97706',
+        'error': '#DC2626',
+        'info': '#0284C7',
+        'light-primary': '#0F5132',
+        'light-on-primary': '#FFFFFF',
+        'light-secondary': '#1B7F5C',
+        'light-on-secondary': '#FFFFFF',
+        'light-accent': '#8F6E0B',
+        'light-on-accent': '#FFFFFF',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0B1F17',
+        'light-surface-container': '#F7FAF8',
+        'light-on-surface-container': '#0B1F17',
+        'light-surface-container-high': '#E8F5EE',
+        'light-on-surface-container-high': '#0F5132',
+        'light-outline': '#DCE7E1',
+        'light-outline-variant': '#BACFC4',
+        'light-muted': '#5B6F66',
+        'dark-primary': '#6CC4A1',
+        'dark-on-primary': '#0A1512',
+        'dark-secondary': '#A3E3C7',
+        'dark-on-secondary': '#0A1512',
+        'dark-accent': '#F2CF66',
+        'dark-on-accent': '#3D2E04',
+        'dark-surface': '#12231D',
+        'dark-on-surface': '#EAF3EE',
+        'dark-surface-container': '#0A1512',
+        'dark-on-surface-container': '#EAF3EE',
+        'dark-surface-container-high': '#1A3229',
+        'dark-on-surface-container-high': '#A3E3C7',
+        'dark-outline': '#26483C',
+        'dark-outline-variant': '#365E4F',
+        'dark-muted': '#8FAAA0',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '14px',
+        'lg': '18px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'spacing-2xs': '4px',
+        'spacing-xs': '8px',
+        'spacing-sm': '12px',
+        'spacing-md': '16px',
+        'spacing-lg': '24px',
+        'spacing-xl': '32px',
+        'spacing-2xl': '48px',
+        'spacing-3xl': '64px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'headline': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'quran': ['"Amiri"', 'sans-serif'],
+        'body': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'label': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '0px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '0px', fontWeight: '700' }],
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '0px', fontWeight: '600' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'quran-lg': ['32px', { lineHeight: '64px', letterSpacing: '0px', fontWeight: '700' }],
+        'quran-md': ['24px', { lineHeight: '50px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+        'counter-pulse': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'counter-pulse': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'counter-pulse': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-light-surface-container text-light-on-surface font-body min-h-[1024px] flex antialiased" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Shared Desktop Right Sidebar -->
+  <aside class="w-72 bg-light-surface border-l border-light-outline flex flex-col justify-between p-6 shrink-0 min-h-[1024px] sticky top-0" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div class="space-y-8">
+      <!-- App Brand Logo -->
+      <div class="flex items-center gap-3 px-2">
+        <div class="w-11 h-11 rounded-xl bg-primary-900 flex items-center justify-center text-accent-gold shadow-sm border border-accent-gold/20">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"></path>
+            <path d="M19 4v4m2-2h-4"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-headline text-headline-sm font-bold text-primary-900 tracking-tight">سَكِينَة</h1>
+          <span class="text-label-sm font-label text-light-muted block">تطبيق المسلم المعاصر</span>
+        </div>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="space-y-1.5" aria-label="القائمة الرئيسية">
+        <a href="../home-desktop/HomeDesktop.html" class="flex items-center gap-3 px-4 py-3 rounded-xl text-light-muted hover:bg-light-surface-container hover:text-primary-900 font-label text-label-lg transition-colors group">
+          <span class="material-symbols-outlined text-[22px] group-hover:text-primary-700">home</span>
+          <span>الرئيسية</span>
+        </a>
+
+        <!-- Active: Prayer Times -->
+        <a href="#" class="flex items-center justify-between px-4 py-3 rounded-xl bg-primary-100 text-primary-900 font-label text-label-lg transition-colors border border-primary-300/40">
+          <div class="flex items-center gap-3">
+            <span class="material-symbols-outlined text-[22px] text-primary-700" style="font-variation-settings: &#39;FILL&#39; 1;">schedule</span>
+            <span>مواقيت الصلاة</span>
+          </div>
+          <span class="text-label-sm text-accent-gold font-bold">نشط</span>
+        </a>
+
+        <a href="../qibla-mobile/QiblaMobile.html" class="flex items-center gap-3 px-4 py-3 rounded-xl text-light-muted hover:bg-light-surface-container hover:text-primary-900 font-label text-label-lg transition-colors group">
+          <span class="material-symbols-outlined text-[22px] group-hover:text-primary-700">explore</span>
+          <span>القبلة</span>
+        </a>
+
+        <a href="../quran-reader-desktop/QuranReaderDesktop.html" class="flex items-center justify-between px-4 py-3 rounded-xl text-light-muted hover:bg-light-surface-container hover:text-primary-900 font-label text-label-lg transition-colors group">
+          <div class="flex items-center gap-3">
+            <span class="material-symbols-outlined text-[22px] group-hover:text-primary-700">menu_book</span>
+            <span>القرآن الكريم</span>
+          </div>
+          <span class="text-label-sm text-primary-700 bg-primary-100 px-2 py-0.5 rounded-full">سورة الكهف</span>
+        </a>
+
+        <a href="../azkar-counter-mobile/AzkarCounterMobile.html" class="flex items-center gap-3 px-4 py-3 rounded-xl text-light-muted hover:bg-light-surface-container hover:text-primary-900 font-label text-label-lg transition-colors group">
+          <span class="material-symbols-outlined text-[22px] group-hover:text-primary-700">flare</span>
+          <span>الأذكار والمسبحة</span>
+        </a>
+      </nav>
+    </div>
+
+    <!-- Scalable Module & Settings Link -->
+    <div class="pt-6 border-t border-light-outline space-y-2">
+      <a href="#" class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-light-muted hover:bg-light-surface-container hover:text-primary-900 font-label text-label-md transition-colors">
+        <span class="material-symbols-outlined text-[20px]">settings</span>
+        <span>إعدادات الحساب والمواقيت</span>
+      </a>
+      <div class="p-3.5 rounded-xl bg-light-surface-container border border-light-outline/70">
+        <span class="text-label-sm font-semibold text-primary-900 block">طريقة الحساب:</span>
+        <span class="text-label-sm text-light-muted">تقويم أم القرى (مكة المكرمة)</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main View Area -->
+  <div class="flex-1 flex flex-col min-w-0">
+
+    <!-- Top Bar with Location, Calculation Method, Dates -->
+    <header class="h-20 bg-light-surface border-b border-light-outline px-8 flex items-center justify-between shrink-0 sticky top-0 z-30">
+      <div class="flex items-center gap-6">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center text-primary-700">
+            <span class="material-symbols-outlined text-[22px]">location_on</span>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-headline text-headline-sm font-bold text-primary-900">مكة المكرمة، المملكة العربية السعودية</span>
+              <button class="px-2.5 py-0.5 rounded-full text-label-sm text-primary-700 bg-primary-100 hover:bg-primary-300 font-medium transition-colors">تغيير المدينة</button>
+            </div>
+            <div class="flex items-center gap-2 text-label-sm text-light-muted mt-0.5">
+              <span>الأربعاء، ١١ نوفمبر ٢٠٢٦ م</span>
+              <span>•</span>
+              <span class="text-primary-700 font-semibold">٢١ جمادى الأولى ١٤٤٨ هـ</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Calculation Method Selector & Bell Settings -->
+      <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2 bg-light-surface-container px-3.5 py-2 rounded-xl border border-light-outline">
+          <span class="material-symbols-outlined text-light-muted text-[18px]">tune</span>
+          <label for="calc-method" class="text-label-sm text-light-muted font-medium">طريقة الحساب:</label>
+          <select id="calc-method" class="bg-transparent font-label text-label-md text-primary-900 font-semibold focus:outline-none cursor-pointer">
+            <option selected>أم القرى (مكة المكرمة)</option>
+            <option>رابطة العالم الإسلامي</option>
+            <option>الهيئة المصرية العامة للمساحة</option>
+            <option>جامعة العلوم الإسلامية بكراتشي</option>
+            <option>الاتحاد الإسلامي لأمريكا الشمالية (ISNA)</option>
+          </select>
+        </div>
+
+        <button aria-label="تنبيهات الأذان" class="w-10 h-10 rounded-full border border-light-outline bg-light-surface flex items-center justify-center text-light-muted hover:text-primary-700 transition-colors">
+          <span class="material-symbols-outlined text-[20px]">notifications_active</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 p-8 space-y-8 max-w-7xl mx-auto w-full">
+
+      <!-- Hero Header Card: Next Prayer with Live Elapsed Bar -->
+      <section aria-labelledby="prayer-times-hero">
+        <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-primary-900 via-primary-700 to-primary-900 text-white p-7 shadow-md border border-primary-500/30 flex flex-col md:flex-row items-center justify-between gap-6">
+          <div class="space-y-2 text-right">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-accent-gold animate-ping"></span>
+              <span class="text-label-sm font-label text-accent-gold font-bold">الصلاة القادمة: صلاة العصر</span>
+              <span class="text-label-sm text-primary-300">• حان وقت التهيؤ</span>
+            </div>
+            <h2 id="prayer-times-hero" class="font-headline text-display-md font-bold">متبقي ٠٢:١٤:٣٠ حتى أذان العصر</h2>
+            <p class="font-body text-body-sm text-primary-100 max-w-xl">
+              يرفع أذان العصر عند الساعة ٠٣:٢٥ م بتوقيت مكة المكرمة. سنة العصر غير المؤكدة ٤ ركعات قبل الفريضة.
+            </p>
+          </div>
+
+          <div class="bg-black/35 rounded-2xl p-5 border border-white/10 text-center min-w-[220px]">
+            <span class="text-label-sm text-accent-gold font-semibold block mb-1">وقت العصر</span>
+            <div class="font-display text-display-lg text-white font-bold tabular-nums">٠٣:٢٥ م</div>
+            <div class="mt-2 text-label-sm text-primary-300">
+              انقضى ٦٥٪ من وقت الظهر
+            </div>
+            <!-- Miniature progress ring / bar -->
+            <div class="w-full bg-white/20 h-2 rounded-full overflow-hidden mt-1.5">
+              <div class="bg-accent-gold h-full rounded-full" style="width: 65%;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Friday / Jumu'ah State Demonstration Banner -->
+      <section class="p-4 rounded-xl bg-gold-light border border-accent-gold/40 flex items-center justify-between text-primary-900">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-accent-gold/20 flex items-center justify-center text-accent-gold">
+            <span class="material-symbols-outlined text-[22px]">auto_stories</span>
+          </div>
+          <div>
+            <h4 class="font-headline text-headline-sm font-bold">حالة يوم الجمعة المباركة</h4>
+            <p class="text-body-sm text-primary-900/80">في يوم الجمعة تستبدل صلاة الظهر بـ &#34;صلاة الجمعة&#34; مع الخطبة عند الساعة ١٢:٠٨ م وسنة قراءة سورة الكهف.</p>
+          </div>
+        </div>
+        <span class="px-3.5 py-1.5 rounded-full bg-accent-gold text-primary-900 font-label text-label-sm font-bold shadow-xs">
+          صلاة الجمعة ١٢:٠٨ م
+        </span>
+      </section>
+
+      <!-- The 6 Prayer Rows with Expandable Sunnah & Nawafil (Data-driven Rakat visual) -->
+      <section class="space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-headline text-headline-md text-primary-900 font-bold">جدول الصلوات المفروضة والسنن والنوافل</h3>
+          <span class="text-label-sm text-light-muted">انقر على أي صف لعرض وتفصيل الركعات (قبل / الفرض / بعد)</span>
+        </div>
+
+        <!-- 1. Fajr -->
+        <details class="group rounded-2xl border border-light-outline bg-light-surface overflow-hidden shadow-xs transition-all">
+          <summary class="flex items-center justify-between p-5 cursor-pointer hover:bg-light-surface-container/50 list-none select-none">
+            <div class="flex items-center gap-4">
+              <div class="w-12 h-12 rounded-xl bg-light-surface-container flex items-center justify-center text-light-muted">
+                <span class="material-symbols-outlined text-[24px]">bedtime</span>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h4 class="font-headline text-headline-sm font-bold text-light-on-surface">صلاة الفجر</h4>
+                  <span class="text-label-sm text-light-muted bg-light-surface-container px-2 py-0.5 rounded-full">ركعتان فرض</span>
+                </div>
+                <span class="text-label-sm text-light-muted">سنة الفجر ركعتان قبل الفريضة (سنة مؤكدة)</span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-6">
+              <div class="text-left font-display text-display-md-mobile font-bold text-light-on-surface tabular-nums">٠٥:٠٢ ص</div>
+              <!-- Adhan toggle bell -->
+              <button type="button" aria-label="تنبيه الأذان" class="w-10 h-10 rounded-full flex items-center justify-center hover:bg-light-surface-container text-primary-700">
+                <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;">notifications_active</span>
+              </button>
+              <span class="material-symbols-outlined text-light-muted group-open:rotate-180 transition-transform">expand_more</span>
+            </div>
+          </summary>
+
+          <!-- Sunnah Accordion Details -->
+          <div class="p-6 bg-light-surface-container/40 border-t border-light-outline space-y-4">
+            <div class="flex items-center justify-between">
+              <h5 class="font-label text-label-lg font-bold text-primary-900">تفاصيل ركعات صلاة الفجر والسنن الرواتب:</h5>
+              <span class="text-label-sm text-light-muted">قد يختلف العدد بحسب المذهب</span>
+            </div>
+            <div class="grid grid-cols-3 gap-4 text-center">
+              <div class="p-4 rounded-xl bg-light-surface border border-light-outline">
+                <span class="block text-label-sm text-primary-700 font-semibold mb-1">سنة الفجر القبلية</span>
+                <span class="font-headline text-headline-sm font-bold text-primary-900">ركعتان</span>
+                <p class="text-[12px] text-light-muted mt-1">خير من الدنيا وما فيها</p>
+                <div class="flex justify-center gap-1.5 mt-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary-500"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary-500"></span>
+                </div>
+              </div>
+              <div class="p-4 rounded-xl bg-primary-100 border border-primary-300">
+                <span class="block text-label-sm text-primary-900 font-bold mb-1">صلاة الفريضة</span>
+                <span class="font-headline text-headline-sm font-bold text-primary-900">ركعتان جهريتان</span>
+                <p class="text-[12px] text-primary-700 mt-1">فرض عين على المسلم</p>
+                <div class="flex justify-center gap-1.5 mt-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary-900"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary-900"></span>
+                </div>
+              </div>
+              <div class="p-4 rounded-xl bg-light-surface border border-dashed border-light-outline opacity-70">
+                <span class="block text-label-sm text-light-muted mb-1">سنة بعدية</span>
+                <span class="font-headline text-headline-sm font-bold text-light-muted">لا توجد</span>
+                <p class="text-[12px] text-light-muted mt-1">نهي عن الصلاة بعد الفجر حتى الشروق</p>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- 2. Sunrise (Muted - Visually Not a Prayer) -->
+        <div class="rounded-2xl border border-dashed border-light-outline bg-light-surface-container/60 p-5 flex items-center justify-between">
+          <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-light-outline/40 flex items-center justify-center text-light-muted">
+              <span class="material-symbols-outlined text-[24px]">wb_twilight</span>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h4 class="font-headline text-headline-sm font-semibold text-light-muted">الشروق</h4>
+                <span class="text-label-sm bg-light-outline/50 text-light-muted px-2.5 py-0.5 rounded-full">ليس وقتاً لصلاة فريضة</span>
+              </div>
+              <span class="text-label-sm text-light-muted">انتهاء وقت الفجر • بعد الشروق بـ ١٥ دقيقة يبدأ وقت صلاة الضحى</span>
+            </div>
+          </div>
+          <div class="font-display text-display-md-mobile font-semibold text-light-muted tabular-nums">٠٦:٢٢ ص</div>
+        </div>
+
+        <!-- 3. Dhuhr / Friday (Open by Default) -->
+        <details class="group rounded-2xl border-2 border-primary-500 bg-primary-100/30 overflow-hidden shadow-sm transition-all" open>
+          <summary class="flex items-center justify-between p-5 cursor-pointer bg-primary-100/50 hover:bg-primary-100 list-none select-none">
+            <div class="flex items-center gap-4">
+              <div class="w-12 h-12 rounded-xl bg-primary-700 flex items-center justify-center text-white">
+                <span class="material-symbols-outlined text-[24px]">wb_sunny</span>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h4 class="font-headline text-headline-sm font-bold text-primary-900">صلاة الظهر (أو صلاة الجمعة)</h4>
+                  <span class="text-label-sm font-bold text-primary-900 bg-primary-300/40 px-2 py-0.5 rounded-full">الوقت الحالي المستمر</span>
+                </div>
+                <span class="text-label-sm text-primary-700 font-medium">فرض ٤ ركعات، سنة ٤ ركعات قبلها وركعتان بعدها</span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-6">
+              <div class="text-left font-display text-display-md-mobile font-bold text-primary-900 tabular-nums">١٢:٠٨ م</div>
+              <button type="button" aria-label="تنبيه الأذان" class="w-10 h-10 rounded-full flex items-center justify-center hover:bg-primary-100 text-primary-700">
+                <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;">notifications_active</span>
+              </button>
+              <span class="material-symbols-outlined text-primary-700 group-open:rotate-180 transition-transform">expand_more</span>
+            </div>
+          </summary>
+
+          <div class="p-6 bg-light-surface border-t border-primary-300/50 space-y-4">
+            <div class="flex items-center justify-between">
+              <h5 class="font-label text-label-lg font-bold text-primary-900">تفاصيل ركعات صلاة الظهر:</h5>
+              <span class="text-label-sm text-light-muted">قد يختلف العدد بحسب المذهب</span>
+            </div>
+            <div class="grid grid-cols-3 gap-4 text-center">
+              <div class="p-4 rounded-xl bg-light-surface-container border border-light-outline">
+                <span class="block text-label-sm text-primary-700 font-semibold mb-1">قبل الفريضة (سنة مؤكدة)</span>
+                <span class="font-headline text-headline-sm font-bold text-primary-900">٤ ركعات (مثنى مثنى)</span>
+                <div class="flex justify-center gap-1.5 mt-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary-500"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary-500"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary-500"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary-500"></span>
+                </div>
+              </div>
+              <div class="p-4 rounded-xl bg-primary-100 border border-primary-500">
+                <span class="block text-label-sm text-primary-900 font-bold mb-1">الفريضة (سرية)</span>
+                <span class="font-headline text-headline-sm font-bold text-primary-900">٤ ركعات فرض</span>
+                <div class="flex justify-center gap-1.5 mt-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary-900"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary-900"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary-900"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary-900"></span>
+                </div>
+              </div>
+              <div class="p-4 rounded-xl bg-light-surface-container border border-light-outline">
+                <span class="block text-label-sm text-primary-700 font-semibold mb-1">بعد الفريضة (سنة راتبة)</span>
+                <span class="font-headline text-headline-sm font-bold text-primary-900">ركعتان</span>
+                <div class="flex justify-center gap-1.5 mt-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary-500"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary-500"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- 4. Asr (Hero Next Prayer) -->
+        <details class="group rounded-2xl border-2 border-accent-gold bg-gold-light/20 overflow-hidden shadow-xs transition-all">
+          <summary class="flex items-center justify-between p-5 cursor-pointer hover:bg-gold-light/40 list-none select-none">
+            <div class="flex items-center gap-4">
+              <div class="w-12 h-12 rounded-xl bg-accent-gold flex items-center justify-center text-primary-900 font-bold">
+                <span class="material-symbols-outlined text-[24px]">sunny_snowing</span>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h4 class="font-headline text-headline-sm font-bold text-primary-900">صلاة العصر</h4>
+                  <span class="text-label-sm font-bold text-primary-900 bg-accent-gold/30 px-2 py-0.5 rounded-full">القادمة • متبقي ٠٢:١٤:٣٠</span>
+                </div>
+                <span class="text-label-sm text-light-muted">فرض ٤ ركعات، سنة غير مؤكدة ٤ ركعات قبلها</span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-6">
+              <div class="text-left font-display text-display-md-mobile font-bold text-accent-gold tabular-nums">٠٣:٢٥ م</div>
+              <button type="button" aria-label="تنبيه الأذان" class="w-10 h-10 rounded-full flex items-center justify-center hover:bg-gold-light text-accent-gold">
+                <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;">notifications_active</span>
+              </button>
+              <span class="material-symbols-outlined text-light-muted group-open:rotate-180 transition-transform">expand_more</span>
+            </div>
+          </summary>
+
+          <div class="p-6 bg-light-surface border-t border-accent-gold/40 space-y-4">
+            <div class="flex items-center justify-between">
+              <h5 class="font-label text-label-lg font-bold text-primary-900">تفاصيل ركعات صلاة العصر:</h5>
+              <span class="text-label-sm text-light-muted">قد يختلف العدد بحسب المذهب</span>
+            </div>
+            <div class="grid grid-cols-3 gap-4 text-center">
+              <div class="p-4 rounded-xl bg-light-surface-container border border-light-outline">
+                <span class="block text-label-sm text-primary-700 font-semibold mb-1">قبل الفريضة (سنة غير مؤكدة)</span>
+                <span class="font-headline text-headline-sm font-bold text-primary-900">٤ ركعات (رحم الله امرأً صلى قبل العصر أربعاً)</span>
+                <div class="flex justify-center gap-1.5 mt-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary-500"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary-500"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary-500"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary-500"></span>
+                </div>
+              </div>
+              <div class="p-4 rounded-xl bg-gold-light border border-accent-gold">
+                <span class="block text-label-sm text-primary-900 font-bold mb-1">الفريضة (الصلاة الوسطى)</span>
+                <span class="font-headline text-headline-sm font-bold text-primary-900">٤ ركعات فرض</span>
+                <div class="flex justify-center gap-1.5 mt-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary-900"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary-900"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary-900"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary-900"></span>
+                </div>
+              </div>
+              <div class="p-4 rounded-xl bg-light-surface border border-dashed border-light-outline opacity-70">
+                <span class="block text-label-sm text-light-muted mb-1">سنة بعدية</span>
+                <span class="font-headline text-headline-sm font-bold text-light-muted">لا توجد</span>
+                <p class="text-[12px] text-light-muted mt-1">لا صلاة بعد العصر حتى تغرب الشمس</p>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- 5. Maghrib -->
+        <details class="group rounded-2xl border border-light-outline bg-light-surface overflow-hidden shadow-xs transition-all">
+          <summary class="flex items-center justify-between p-5 cursor-pointer hover:bg-light-surface-container/50 list-none select-none">
+            <div class="flex items-center gap-4">
+              <div class="w-12 h-12 rounded-xl bg-light-surface-container flex items-center justify-center text-light-muted">
+                <span class="material-symbols-outlined text-[24px]">wb_twilight</span>
+              </div>
+              <div>
+                <h4 class="font-headline text-headline-sm font-bold text-light-on-surface">صلاة المغرب</h4>
+                <span class="text-label-sm text-light-muted">فرض ٣ ركعات، سنة ركعتان بعدها</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-6">
+              <div class="text-left font-display text-display-md-mobile font-bold text-light-on-surface tabular-nums">٠٥:٤١ م</div>
+              <button type="button" aria-label="تنبيه الأذان" class="w-10 h-10 rounded-full flex items-center justify-center hover:bg-light-surface-container text-light-muted">
+                <span class="material-symbols-outlined text-[22px]">notifications</span>
+              </button>
+              <span class="material-symbols-outlined text-light-muted group-open:rotate-180 transition-transform">expand_more</span>
+            </div>
+          </summary>
+          <div class="p-6 bg-light-surface-container/40 border-t border-light-outline space-y-4">
+            <div class="flex items-center justify-between">
+              <h5 class="font-label text-label-lg font-bold text-primary-900">تفاصيل ركعات صلاة المغرب:</h5>
+              <span class="text-label-sm text-light-muted">قد يختلف العدد بحسب المذهب</span>
+            </div>
+            <div class="grid grid-cols-3 gap-4 text-center">
+              <div class="p-4 rounded-xl bg-light-surface border border-dashed border-light-outline">
+                <span class="block text-label-sm text-light-muted mb-1">قبل الفريضة</span>
+                <span class="font-headline text-headline-sm text-light-muted">ركعتان خفيفتان</span>
+                <p class="text-[12px] text-light-muted mt-1">(لمن شاء بين الأذان والإقامة)</p>
+              </div>
+              <div class="p-4 rounded-xl bg-primary-100 border border-primary-300">
+                <span class="block text-label-sm text-primary-900 font-bold mb-1">الفريضة</span>
+                <span class="font-headline text-headline-sm font-bold text-primary-900">٣ ركعات (٢ جهرية + ١ سرية)</span>
+                <div class="flex justify-center gap-1.5 mt-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary-900"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary-900"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary-900"></span>
+                </div>
+              </div>
+              <div class="p-4 rounded-xl bg-light-surface border border-light-outline">
+                <span class="block text-label-sm text-primary-700 font-semibold mb-1">سنة راتبة بعدية</span>
+                <span class="font-headline text-headline-sm font-bold text-primary-900">ركعتان</span>
+                <div class="flex justify-center gap-1.5 mt-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary-500"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary-500"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- 6. Isha -->
+        <details class="group rounded-2xl border border-light-outline bg-light-surface overflow-hidden shadow-xs transition-all">
+          <summary class="flex items-center justify-between p-5 cursor-pointer hover:bg-light-surface-container/50 list-none select-none">
+            <div class="flex items-center gap-4">
+              <div class="w-12 h-12 rounded-xl bg-light-surface-container flex items-center justify-center text-light-muted">
+                <span class="material-symbols-outlined text-[24px]">nights_stay</span>
+              </div>
+              <div>
+                <h4 class="font-headline text-headline-sm font-bold text-light-on-surface">صلاة العشاء</h4>
+                <span class="text-label-sm text-light-muted">فرض ٤ ركعات، سنة ركعتان بعدها، ثم صلاة الوتر</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-6">
+              <div class="text-left font-display text-display-md-mobile font-bold text-light-on-surface tabular-nums">٠٧:١١ م</div>
+              <button type="button" aria-label="تنبيه الأذان" class="w-10 h-10 rounded-full flex items-center justify-center hover:bg-light-surface-container text-light-muted">
+                <span class="material-symbols-outlined text-[22px]">notifications</span>
+              </button>
+              <span class="material-symbols-outlined text-light-muted group-open:rotate-180 transition-transform">expand_more</span>
+            </div>
+          </summary>
+          <div class="p-6 bg-light-surface-container/40 border-t border-light-outline space-y-4">
+            <div class="flex items-center justify-between">
+              <h5 class="font-label text-label-lg font-bold text-primary-900">تفاصيل ركعات صلاة العشاء والوتر:</h5>
+              <span class="text-label-sm text-light-muted">قد يختلف العدد بحسب المذهب</span>
+            </div>
+            <div class="grid grid-cols-3 gap-4 text-center">
+              <div class="p-4 rounded-xl bg-light-surface border border-dashed border-light-outline">
+                <span class="block text-label-sm text-light-muted mb-1">قبل الفريضة</span>
+                <span class="font-headline text-headline-sm text-light-muted">بين كل أذانين صلاة</span>
+              </div>
+              <div class="p-4 rounded-xl bg-primary-100 border border-primary-300">
+                <span class="block text-label-sm text-primary-900 font-bold mb-1">الفريضة</span>
+                <span class="font-headline text-headline-sm font-bold text-primary-900">٤ ركعات فرض</span>
+                <div class="flex justify-center gap-1.5 mt-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary-900"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary-900"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary-900"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary-900"></span>
+                </div>
+              </div>
+              <div class="p-4 rounded-xl bg-light-surface border border-light-outline">
+                <span class="block text-label-sm text-primary-700 font-semibold mb-1">سنة راتبة + الشفع والوتر</span>
+                <span class="font-headline text-headline-sm font-bold text-primary-900">ركعتان راتبة + ٣ ركعات وتر</span>
+                <div class="flex justify-center gap-1.5 mt-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary-500"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary-500"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-accent-gold"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <!-- Optional Extras Section: Duha, Tahajjud / Qiyam al-Layl, Witr -->
+      <section class="p-6 rounded-2xl bg-light-surface border border-light-outline space-y-4">
+        <h4 class="font-headline text-headline-sm font-bold text-primary-900">صلوات التطوع الإضافية (النوافل المباركة)</h4>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="p-4 rounded-xl bg-light-surface-container border border-light-outline/70">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-headline text-headline-sm font-bold text-primary-900">صلاة الضحى</span>
+              <span class="text-label-sm text-primary-700 font-medium">ركعتان إلى ٨ ركعات</span>
+            </div>
+            <p class="text-body-sm text-light-muted">وقتها: من بعد الشروق بربع ساعة حتى قبيل أذان الظهر بعشر دقائق.</p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-light-surface-container border border-light-outline/70">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-headline text-headline-sm font-bold text-primary-900">قيام الليل والتهجد</span>
+              <span class="text-label-sm text-primary-700 font-medium">مثنى مثنى</span>
+            </div>
+            <p class="text-body-sm text-light-muted">أفضل وقت: الثلث الأخير من الليل وحتى طلوع الفجر الصادق.</p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-light-surface-container border border-light-outline/70">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-headline text-headline-sm font-bold text-primary-900">صلاة الوتر</span>
+              <span class="text-label-sm text-accent-gold font-bold">ركعة أو ٣ ركعات</span>
+            </div>
+            <p class="text-body-sm text-light-muted">تختم بها صلاة الليل؛ من بعد صلاة العشاء وسنتها حتى قبيل الفجر.</p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+
+
+
+</body></html>

@@ -1,0 +1,369 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { Icon } from "@/components/icons";
+import {
+  dateInTimeZone,
+  fetchPrayerDay,
+  fetchPrayerMonth,
+  formatArabicDate,
+  formatPrayerTime,
+  localPrayerDay,
+  prayerDefinitions,
+  type PrayerDay,
+  type PrayerKey,
+} from "@/lib/prayer-times";
+import {
+  defaultSettings,
+  getSettings,
+  updateSettings,
+  type PrayerLocation,
+  type PrayerSettings,
+} from "@/lib/storage";
+
+type CityResult = PrayerLocation & { id: number; area: string; country: string };
+const methods: Array<{ value: PrayerSettings["calcMethod"]; label: string }> = [
+  { value: "Egyptian", label: "الهيئة المصرية العامة للمساحة" },
+  { value: "MuslimWorldLeague", label: "رابطة العالم الإسلامي" },
+  { value: "UmmAlQura", label: "أم القرى" },
+  { value: "Karachi", label: "جامعة العلوم الإسلامية بكراتشي" },
+  { value: "NorthAmerica", label: "الجمعية الإسلامية لأمريكا الشمالية" },
+];
+const monthNames = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+
+function monthDate(timestamp: number, timezone: string, offset = 0) {
+  const local = dateInTimeZone(timestamp, timezone).split("-").map(Number);
+  const date = new Date(Date.UTC(local[0], local[1] - 1 + offset, 1));
+  return { year: date.getUTCFullYear(), month: date.getUTCMonth() + 1 };
+}
+
+function getNextPrayer(day: PrayerDay, now: number, settings: PrayerSettings) {
+  const next = day.entries.find((entry) => entry.isPrayer && entry.dateTime.getTime() > now);
+  if (next) return next;
+  const [year, month, date] = day.date.split("-").map(Number);
+  const tomorrow = new Date(Date.UTC(year, month - 1, date + 1));
+  const tomorrowDate = `${tomorrow.getUTCFullYear()}-${String(tomorrow.getUTCMonth() + 1).padStart(2, "0")}-${String(tomorrow.getUTCDate()).padStart(2, "0")}`;
+  return localPrayerDay(dayLocation(day, settings), settings, tomorrowDate).entries[0];
+}
+
+function dayLocation(day: PrayerDay, settings: PrayerSettings): PrayerLocation {
+  return { ...settings.location, timezone: day.timezone };
+}
+
+function countdown(milliseconds: number) {
+  const total = Math.max(0, Math.floor(milliseconds / 1000));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+  return [hours, minutes, seconds].map((part) => String(part).padStart(2, "0")).join(":");
+}
+
+function inputClass() {
+  return "min-h-12 w-full rounded-xl border border-outline bg-surface px-4 text-sm text-ink outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-outline-night dark:bg-surface-night-canvas dark:text-ink-night";
+}
+
+export function PrayerTimesPage() {
+  const [settings, setSettings] = useState<PrayerSettings>(defaultSettings);
+  const [now, setNow] = useState<number | null>(null);
+  const [today, setToday] = useState<PrayerDay | null>(null);
+  const [monthDays, setMonthDays] = useState<PrayerDay[]>([]);
+  const [monthCursor, setMonthCursor] = useState<{ year: number; month: number } | null>(null);
+  const [showMonth, setShowMonth] = useState(false);
+  const [cityQuery, setCityQuery] = useState("");
+  const [cityResults, setCityResults] = useState<CityResult[]>([]);
+  const [cityStatus, setCityStatus] = useState("");
+  const [searching, setSearching] = useState(false);
+  const [locationStatus, setLocationStatus] = useState("");
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      setSettings(getSettings());
+      const timestamp = Date.now();
+      setNow(timestamp);
+      setMonthCursor(monthDate(timestamp, getSettings().location.timezone));
+    });
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  const todayDate = now === null ? "" : dateInTimeZone(now, settings.location.timezone);
+
+  useEffect(() => {
+    if (!todayDate) return;
+    let active = true;
+    fetchPrayerDay(settings.location, settings, todayDate).then((day) => {
+      if (active) setToday(day);
+    });
+    return () => { active = false; };
+  }, [todayDate, settings]);
+
+  useEffect(() => {
+    if (!monthCursor) return;
+    let active = true;
+    fetchPrayerMonth(settings.location, settings, monthCursor.year, monthCursor.month).then((days) => {
+      if (active) setMonthDays(days);
+    });
+    return () => { active = false; };
+  }, [settings, monthCursor]);
+
+  useEffect(() => {
+    const query = cityQuery.trim();
+    if (query.length < 2) {
+      const frame = window.requestAnimationFrame(() => {
+        setCityResults([]);
+        setCityStatus("");
+        setSearching(false);
+      });
+      return () => window.cancelAnimationFrame(frame);
+    }
+    let active = true;
+    const timer = window.setTimeout(async () => {
+      setSearching(true);
+      setCityStatus("");
+      try {
+        const response = await fetch(`/api/cities?q=${encodeURIComponent(query)}`, { signal: AbortSignal.timeout(7_000) });
+        const payload = (await response.json()) as { results?: CityResult[] };
+        if (!response.ok) throw new Error("City search failed");
+        if (active) {
+          setCityResults(payload.results ?? []);
+          setCityStatus(payload.results?.length ? "" : "لم نعثر على مدينة بهذا الاسم.");
+        }
+      } catch {
+        if (active) {
+          setCityResults([]);
+          setCityStatus("تعذّر البحث الآن. تحقق من الاتصال ثم أعد المحاولة.");
+        }
+      } finally {
+        if (active) setSearching(false);
+      }
+    }, 350);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [cityQuery]);
+
+  const next = useMemo(() => {
+    if (!today || now === null) return null;
+    return getNextPrayer(today, now, settings);
+  }, [today, now, settings]);
+  const isFriday = todayDate
+    ? new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: settings.location.timezone }).format(new Date(`${todayDate}T12:00:00Z`)) === "Friday"
+    : false;
+
+  function saveSettings(nextSettings: PrayerSettings) {
+    setSettings(nextSettings);
+    updateSettings(nextSettings);
+  }
+
+  async function selectCity(result: CityResult) {
+    const location: PrayerLocation = {
+      name: [result.name, result.area, result.country].filter(Boolean).join("، "),
+      latitude: result.latitude,
+      longitude: result.longitude,
+      timezone: result.timezone,
+    };
+    saveSettings({ ...settings, location });
+    setCityQuery("");
+    setCityResults([]);
+    setLocationStatus(`تم اختيار ${location.name}`);
+  }
+
+  function useCurrentLocation() {
+    if (!navigator.geolocation) {
+      setLocationStatus("الموقع الجغرافي غير متاح في هذا المتصفح. ابحث عن مدينتك يدوياً.");
+      return;
+    }
+    setLocationStatus("جارٍ تحديد موقعك…");
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        const location = {
+          name: "موقعي الحالي",
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+        };
+        saveSettings({ ...settings, location });
+        setLocationStatus("تم حفظ موقعك على هذا الجهاز.");
+      },
+      () => setLocationStatus("لم نتمكن من الوصول إلى موقعك. ابحث عن مدينتك يدوياً."),
+      { enableHighAccuracy: false, timeout: 8_000, maximumAge: 60_000 },
+    );
+  }
+
+  function setAdjustment(key: PrayerKey, value: number) {
+    if (key === "sunrise") return;
+    const nextSettings = { ...settings, adjustments: { ...settings.adjustments, [key]: Math.max(-60, Math.min(60, value)) } };
+    saveSettings(nextSettings);
+  }
+
+  function changeMonth(delta: number) {
+    if (!monthCursor) return;
+    const nextMonth = new Date(Date.UTC(monthCursor.year, monthCursor.month - 1 + delta, 1));
+    setMonthCursor({ year: nextMonth.getUTCFullYear(), month: nextMonth.getUTCMonth() + 1 });
+  }
+
+  return (
+    <div className="space-y-6 lg:space-y-8">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="mb-1 text-sm font-semibold text-gold">عبادتك على وقتها</p>
+          <h1 className="text-2xl font-bold text-primary-900 dark:text-ink-night sm:text-3xl">مواقيت الصلاة</h1>
+          <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">مواقيت اليوم بالتوقيت المحلي لموقعك.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={useCurrentLocation} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-outline bg-surface px-4 text-sm font-semibold text-primary-900 transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night dark:text-primary-300">
+            <Icon name="location" className="size-4" /> استخدم موقعي
+          </button>
+          <button type="button" onClick={() => setShowMonth((value) => !value)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-primary-700 px-4 text-sm font-bold text-white transition hover:bg-primary-900">
+            <Icon name="calendar" className="size-4" /> {showMonth ? "إخفاء الجدول الشهري" : "الجدول الشهري"}
+          </button>
+        </div>
+      </div>
+
+      <section className="grid gap-5 xl:grid-cols-[1fr_20rem]">
+        <article className="overflow-hidden rounded-[24px] bg-primary-900 p-6 text-white shadow-calm sm:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold">{settings.location.name}</span>
+            <span className="text-xs text-primary-100">طريقة الحساب: {methods.find((item) => item.value === settings.calcMethod)?.label}</span>
+          </div>
+          <div className="mt-7 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-sm text-primary-100">الصلاة القادمة</p>
+              <h2 className="mt-1 text-3xl font-bold sm:text-4xl">{next?.label ?? "جارٍ حساب المواقيت"}</h2>
+              <p className="mt-3 text-lg font-semibold">{next ? formatPrayerTime(next.dateTime, settings.location.timezone) : "--:--"}</p>
+            </div>
+            <div>
+              <p className="text-sm text-primary-100">الوقت المتبقي</p>
+              <p className="mt-1 font-mono text-3xl font-semibold tracking-wider text-[#F2CF66]" dir="ltr">{next && now !== null ? countdown(next.dateTime.getTime() - now) : "--:--:--"}</p>
+            </div>
+          </div>
+          <p className="mt-6 text-sm leading-7 text-primary-100">أوقات الصلاة تقديرية وقد تختلف بضع دقائق بحسب التقويم المحلي. راجع إمام مسجدك عند الحاجة.</p>
+        </article>
+
+        <section className="rounded-[24px] border border-outline bg-surface p-5 shadow-calm dark:border-outline-night dark:bg-surface-night" aria-labelledby="location-settings-title">
+          <h2 id="location-settings-title" className="font-bold text-primary-900 dark:text-ink-night">الموقع</h2>
+          <label htmlFor="city-search" className="mt-4 block text-sm font-semibold">ابحث عن مدينة</label>
+          <div className="relative mt-2">
+            <input id="city-search" type="search" value={cityQuery} onChange={(event) => setCityQuery(event.target.value)} placeholder="مثال: الإسكندرية، مصر" className={inputClass()} autoComplete="off" aria-describedby="city-search-help city-search-status" />
+            <p id="city-search-help" className="mt-1 text-xs text-ink-muted dark:text-ink-night-muted">تُحفظ المدينة على هذا الجهاز.</p>
+            <div id="city-search-status" role="status" aria-live="polite" className="mt-2 text-xs text-ink-muted dark:text-ink-night-muted">{searching ? "جارٍ البحث…" : cityStatus}</div>
+            {cityResults.length > 0 && (
+              <ul className="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-auto rounded-2xl border border-outline bg-surface p-1 shadow-lg dark:border-outline-night dark:bg-surface-night">
+                {cityResults.map((city) => (
+                  <li key={city.id}>
+                    <button type="button" onClick={() => void selectCity(city)} className="flex min-h-12 w-full flex-col justify-center rounded-xl px-3 py-2 text-right hover:bg-surface-canvas focus-visible:bg-surface-canvas dark:hover:bg-surface-night-high dark:focus-visible:bg-surface-night-high">
+                      <span className="text-sm font-semibold">{city.name}</span>
+                      <span className="text-xs text-ink-muted dark:text-ink-night-muted">{[city.area, city.country].filter(Boolean).join("، ")}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <p role="status" className="mt-3 min-h-5 text-xs text-primary-700 dark:text-primary-300">{locationStatus}</p>
+          <p className="mt-1 break-all text-[11px] text-ink-muted dark:text-ink-night-muted">{settings.location.latitude.toFixed(4)}, {settings.location.longitude.toFixed(4)} · {settings.location.timezone}</p>
+        </section>
+      </section>
+
+      <section className="rounded-[24px] border border-outline bg-surface p-5 shadow-calm dark:border-outline-night dark:bg-surface-night sm:p-6" aria-labelledby="daily-prayers-title">
+        <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 id="daily-prayers-title" className="text-lg font-bold text-primary-900 dark:text-ink-night">{todayDate ? formatArabicDate(todayDate, settings.location.timezone, { weekday: "long", day: "numeric", month: "long" }) : "مواقيت اليوم"}</h2>
+            <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">المصدر: {today?.source === "ummahapi" ? "UmmahAPI" : today ? "الحساب المحلي عند تعذّر الاتصال" : "جارٍ تحميل المواقيت"} · {methods.find((item) => item.value === settings.calcMethod)?.label}</p>
+          </div>
+          {isFriday && <p className="rounded-full bg-gold-light px-3 py-1 text-xs font-semibold text-gold dark:bg-surface-night-high dark:text-[#F2CF66]">اليوم الجمعة · صلاة الجمعة عند وقت الظهر</p>}
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {prayerDefinitions.map((prayer) => {
+            const entry = today?.entries.find((item) => item.key === prayer.key);
+            const upcoming = next?.key === prayer.key;
+            const shownLabel = prayer.key === "dhuhr" && isFriday ? "الجمعة / الظهر" : prayer.label;
+            return (
+              <div key={prayer.key} className={`flex min-h-[4.5rem] items-center justify-between gap-3 rounded-2xl border p-4 ${upcoming ? "border-primary-500 bg-primary-100 dark:bg-surface-night-high" : "border-outline bg-surface-canvas dark:border-outline-night dark:bg-surface-night-canvas"} ${!prayer.isPrayer ? "opacity-80" : ""}`}>
+                <div>
+                  <p className="font-semibold text-ink dark:text-ink-night">{shownLabel}</p>
+                  <p className="mt-0.5 text-xs text-ink-muted dark:text-ink-night-muted">{prayer.key === "sunrise" ? "شروق الشمس · ليست صلاة" : upcoming ? "الصلاة القادمة" : ""}</p>
+                </div>
+                <span className="text-base font-semibold tabular-nums text-primary-900 dark:text-primary-300" dir="ltr">{entry ? formatPrayerTime(entry.dateTime, settings.location.timezone) : "--:--"}</span>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="rounded-[24px] border border-outline bg-surface p-5 shadow-calm dark:border-outline-night dark:bg-surface-night sm:p-6" aria-labelledby="calc-settings-title">
+        <div className="mb-5 flex items-start gap-3">
+          <span className="grid size-10 place-items-center rounded-xl bg-primary-100 text-primary-700 dark:bg-surface-night-high dark:text-primary-300"><Icon name="clock" className="size-5" /></span>
+          <div>
+            <h2 id="calc-settings-title" className="font-bold text-primary-900 dark:text-ink-night">إعدادات الحساب</h2>
+            <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">تظهر طريقة الحساب المختارة بجوار المواقيت.</p>
+          </div>
+        </div>
+        <div className="grid gap-4 md:grid-cols-3">
+          <label className="text-sm font-semibold">طريقة الحساب
+            <select value={settings.calcMethod} onChange={(event) => saveSettings({ ...settings, calcMethod: event.target.value as PrayerSettings["calcMethod"] })} className={`${inputClass()} mt-2`}>
+              {methods.map((method) => <option key={method.value} value={method.value}>{method.label}</option>)}
+            </select>
+          </label>
+          <label className="text-sm font-semibold">طريقة حساب العصر
+            <select value={settings.asrSchool} onChange={(event) => saveSettings({ ...settings, asrSchool: event.target.value as PrayerSettings["asrSchool"] })} className={`${inputClass()} mt-2`}>
+              <option value="Shafi">الشافعي</option>
+              <option value="Hanafi">الحنفي</option>
+            </select>
+          </label>
+          <label className="text-sm font-semibold">قاعدة خطوط العرض العالية
+            <select value={settings.highLatitudeRule} onChange={(event) => saveSettings({ ...settings, highLatitudeRule: event.target.value as PrayerSettings["highLatitudeRule"] })} className={`${inputClass()} mt-2`}>
+              <option value="MiddleOfTheNight">منتصف الليل</option>
+              <option value="SeventhOfTheNight">سبع الليل</option>
+              <option value="TwilightAngle">زاوية الشفق</option>
+            </select>
+          </label>
+        </div>
+        <div className="mt-6 border-t border-outline pt-5 dark:border-outline-night">
+          <h3 className="font-semibold text-ink dark:text-ink-night">تعديل المواقيت بالدقائق</h3>
+          <p className="mt-1 text-xs text-ink-muted dark:text-ink-night-muted">أضف أو اطرح دقائق لكل صلاة. التعديل محفوظ على هذا الجهاز.</p>
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {prayerDefinitions.filter((prayer) => prayer.isPrayer).map((prayer) => (
+              <label key={prayer.key} className="text-xs font-semibold text-ink-muted dark:text-ink-night-muted">{prayer.label}
+                <input type="number" min={-60} max={60} step={1} value={settings.adjustments[prayer.key as Exclude<PrayerKey, "sunrise">] ?? 0} onChange={(event) => setAdjustment(prayer.key, Number(event.target.value) || 0)} className={`${inputClass()} mt-1.5 text-center`} aria-label={`تعديل وقت صلاة ${prayer.label} بالدقائق`} />
+              </label>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {showMonth && (
+        <section className="rounded-[24px] border border-outline bg-surface p-5 shadow-calm dark:border-outline-night dark:bg-surface-night sm:p-6" aria-labelledby="monthly-table-title">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <button type="button" onClick={() => changeMonth(-1)} aria-label="الشهر السابق" className="grid size-11 place-items-center rounded-full border border-outline text-primary-700 hover:bg-surface-canvas dark:border-outline-night dark:text-primary-300 dark:hover:bg-surface-night-high"><Icon name="chevron" className="size-5 rotate-180" /></button>
+            <h2 id="monthly-table-title" className="font-bold text-primary-900 dark:text-ink-night">{monthCursor ? `${monthNames[monthCursor.month - 1]} ${monthCursor.year.toLocaleString("ar-EG")}` : "الجدول الشهري"}</h2>
+            <button type="button" onClick={() => changeMonth(1)} aria-label="الشهر التالي" className="grid size-11 place-items-center rounded-full border border-outline text-primary-700 hover:bg-surface-canvas dark:border-outline-night dark:text-primary-300 dark:hover:bg-surface-night-high"><Icon name="chevron" className="size-5" /></button>
+          </div>
+          <div className="overflow-x-auto rounded-2xl border border-outline dark:border-outline-night">
+            <table className="min-w-[720px] w-full text-sm">
+              <caption className="sr-only">جدول مواقيت الصلاة للشهر المحدد</caption>
+              <thead className="bg-primary-100 text-primary-900 dark:bg-surface-night-high dark:text-primary-300">
+                <tr><th scope="col" className="px-3 py-3 text-right">اليوم</th><th scope="col" className="px-3 py-3">الفجر</th><th scope="col" className="px-3 py-3">الشروق</th><th scope="col" className="px-3 py-3">الظهر</th><th scope="col" className="px-3 py-3">العصر</th><th scope="col" className="px-3 py-3">المغرب</th><th scope="col" className="px-3 py-3">العشاء</th></tr>
+              </thead>
+              <tbody>
+                {monthDays.map((day) => (
+                  <tr key={day.date} className="border-t border-outline dark:border-outline-night">
+                    <th scope="row" className="whitespace-nowrap px-3 py-3 text-right font-semibold">{formatArabicDate(day.date, settings.location.timezone, { weekday: "short", day: "numeric" })}</th>
+                    {day.entries.map((entry) => <td key={entry.key} className="whitespace-nowrap px-3 py-3 text-center tabular-nums" dir="ltr">{formatPrayerTime(entry.dateTime, settings.location.timezone)}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-3 text-xs text-ink-muted dark:text-ink-night-muted">المصدر: {monthDays[0]?.source === "ummahapi" ? "UmmahAPI" : monthDays.length ? "الحساب المحلي" : "جارٍ تحميل الجدول"} · يُعرض الشروق للتوضيح وهو ليس وقت صلاة.</p>
+        </section>
+      )}
+
+      <p className="text-center text-xs text-ink-muted dark:text-ink-night-muted">تختلف المواقيت قليلاً بحسب الموقع وطريقة الحساب. صلاة الجمعة تحل محل الظهر يوم الجمعة.</p>
+    </div>
+  );
+}

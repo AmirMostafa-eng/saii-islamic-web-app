@@ -1,0 +1,12 @@
+{
+  "name": "سكينة",
+  "short_name": "سكينة",
+  "description": "رفيقك للعبادة اليومية",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7faf8",
+  "theme_color": "#0b3d2e",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

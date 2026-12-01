@@ -1,0 +1,275 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>سكينة — عداد الأذكار والمسبحة</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary-900': '#0B3D2E',
+        'primary-700': '#0F5132',
+        'primary-500': '#1B7F5C',
+        'primary-300': '#6CC4A1',
+        'primary-100': '#E8F5EE',
+        'accent-gold': '#C9A227',
+        'gold-light': '#FDF8E7',
+        'success': '#1B7F5C',
+        'warning': '#D97706',
+        'error': '#DC2626',
+        'info': '#0284C7',
+        'light-primary': '#0F5132',
+        'light-on-primary': '#FFFFFF',
+        'light-secondary': '#1B7F5C',
+        'light-on-secondary': '#FFFFFF',
+        'light-accent': '#8F6E0B',
+        'light-on-accent': '#FFFFFF',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0B1F17',
+        'light-surface-container': '#F7FAF8',
+        'light-on-surface-container': '#0B1F17',
+        'light-surface-container-high': '#E8F5EE',
+        'light-on-surface-container-high': '#0F5132',
+        'light-outline': '#DCE7E1',
+        'light-outline-variant': '#BACFC4',
+        'light-muted': '#5B6F66',
+        'dark-primary': '#6CC4A1',
+        'dark-on-primary': '#0A1512',
+        'dark-secondary': '#A3E3C7',
+        'dark-on-secondary': '#0A1512',
+        'dark-accent': '#F2CF66',
+        'dark-on-accent': '#3D2E04',
+        'dark-surface': '#12231D',
+        'dark-on-surface': '#EAF3EE',
+        'dark-surface-container': '#0A1512',
+        'dark-on-surface-container': '#EAF3EE',
+        'dark-surface-container-high': '#1A3229',
+        'dark-on-surface-container-high': '#A3E3C7',
+        'dark-outline': '#26483C',
+        'dark-outline-variant': '#365E4F',
+        'dark-muted': '#8FAAA0',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '14px',
+        'lg': '18px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'spacing-2xs': '4px',
+        'spacing-xs': '8px',
+        'spacing-sm': '12px',
+        'spacing-md': '16px',
+        'spacing-lg': '24px',
+        'spacing-xl': '32px',
+        'spacing-2xl': '48px',
+        'spacing-3xl': '64px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'headline': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'quran': ['"Amiri"', 'sans-serif'],
+        'body': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'label': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '0px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '0px', fontWeight: '700' }],
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '0px', fontWeight: '600' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'quran-lg': ['32px', { lineHeight: '64px', letterSpacing: '0px', fontWeight: '700' }],
+        'quran-md': ['24px', { lineHeight: '50px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+        'counter-pulse': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'counter-pulse': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'counter-pulse': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;family=Amiri:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-light-surface-container text-light-on-surface font-body min-h-[884px] pb-24 antialiased selection:bg-primary-300 selection:text-primary-900 flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <!-- Mobile Top Bar with Category & Progress -->
+  <header class="sticky top-0 z-30 bg-light-surface/95 backdrop-blur-md border-b border-light-outline px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <a href="../home-mobile/HomeMobile.html" class="w-10 h-10 rounded-full flex items-center justify-center text-primary-900 hover:bg-light-surface-container active:scale-95 transition-all">
+        <span class="material-symbols-outlined text-[24px]">arrow_forward</span>
+      </a>
+      <div>
+        <h1 class="font-headline text-headline-sm font-bold text-primary-900 leading-tight">أذكار الصباح والمساء</h1>
+        <p class="text-label-sm text-light-muted">الذكر ٤ من ٧ • وضع التركيز</p>
+      </div>
+    </div>
+
+    <!-- Mode Selector & Reset Tasbeeh Button -->
+    <div class="flex items-center gap-1.5">
+      <button aria-label="تصفير العداد" class="w-10 h-10 rounded-full border border-light-outline bg-light-surface flex items-center justify-center text-light-muted hover:text-primary-700 hover:bg-light-surface-container transition-colors">
+        <span class="material-symbols-outlined text-[20px]">restart_alt</span>
+      </button>
+      <button aria-label="إعداد الهدف" class="w-10 h-10 rounded-full border border-light-outline bg-light-surface flex items-center justify-center text-primary-700 hover:bg-light-surface-container transition-colors">
+        <span class="material-symbols-outlined text-[20px]">tune</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Focus Container -->
+  <main class="flex-1 p-4 max-w-md mx-auto w-full flex flex-col items-center justify-between space-y-6">
+
+    <!-- Category Progress Bar at Top -->
+    <div class="w-full space-y-1.5">
+      <div class="flex justify-between text-label-sm text-light-muted">
+        <span>إنجاز ورد أذكار المساء</span>
+        <span class="font-bold text-primary-700">٥٧٪</span>
+      </div>
+      <div class="w-full bg-light-outline rounded-full h-1.5 overflow-hidden">
+        <div class="bg-primary-500 h-full rounded-full transition-all duration-300" style="width: 57%;"></div>
+      </div>
+    </div>
+
+    <!-- Dhikr Card (Focus Mode: One Dhikr at a time) -->
+    <article class="w-full p-6 rounded-2xl bg-light-surface border border-light-outline shadow-sm text-center space-y-4">
+      <!-- Repetitions Badge and Category -->
+      <div class="flex items-center justify-between">
+        <span class="px-3 py-1 rounded-full bg-gold-light text-accent-gold font-label text-label-sm font-bold border border-accent-gold/30">
+          التكرار: ٣ مرات
+        </span>
+        <span class="text-label-sm text-light-muted">سيد الاستغفار</span>
+      </div>
+
+      <!-- Large Readable Arabic Dhikr Text (Amiri Font) -->
+      <div class="py-2">
+        <p class="font-quran text-quran-lg text-primary-900 leading-relaxed font-bold">
+          «اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ لَكَ بِذَنْبِي فَاغْفِرْ لِي فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ»
+        </p>
+      </div>
+
+      <!-- Virtue / Reward and Source Reference -->
+      <div class="p-3.5 rounded-xl bg-light-surface-container border border-light-outline/70 text-right space-y-1">
+        <div class="flex items-center gap-1.5 text-primary-700 font-label text-label-sm font-bold">
+          <span class="material-symbols-outlined text-[16px]">stars</span>
+          <span>فضل هذا الذكر:</span>
+        </div>
+        <p class="text-body-sm text-light-muted">
+          من قالها حين يمسي فمات من ليلته دخل الجنة، ومن قالها حين يصبح فمات من يومه دخل الجنة.
+        </p>
+        <span class="text-label-sm text-light-muted block pt-1 border-t border-light-outline/40">
+          المصدر: صحيح البخاري (حديث رقم ٦٣٠٦)
+        </span>
+      </div>
+
+      <!-- Utility Action Bar (Copy, Share, Favorite) -->
+      <div class="flex items-center justify-center gap-6 pt-1">
+        <button class="flex items-center gap-1 text-label-sm text-light-muted hover:text-primary-700 transition-colors">
+          <span class="material-symbols-outlined text-[18px]">content_copy</span>
+          <span>نسخ</span>
+        </button>
+        <button class="flex items-center gap-1 text-label-sm text-light-muted hover:text-primary-700 transition-colors">
+          <span class="material-symbols-outlined text-[18px]">share</span>
+          <span>مشاركة</span>
+        </button>
+        <button class="flex items-center gap-1 text-label-sm text-light-muted hover:text-accent-gold transition-colors">
+          <span class="material-symbols-outlined text-[18px]">favorite_border</span>
+          <span>المفضلة</span>
+        </button>
+      </div>
+    </article>
+
+    <!-- Big Tap-to-Count Circular Counter with Progress Ring & Haptic Animation Feedback -->
+    <div class="flex flex-col items-center gap-3">
+      <!-- Circular Counter Button (Minimum 120px, highly accessible tap target) -->
+      <button type="button" aria-label="تسبيح عداد الذكر" class="group relative w-36 h-36 rounded-full bg-gradient-to-tr from-primary-900 to-primary-700 text-white shadow-xl flex flex-col items-center justify-center active:scale-90 transition-all duration-counter-pulse border-4 border-primary-300/40 focus:outline-none focus:ring-4 focus:ring-primary-500/50">
+        <!-- Outer progress ring SVG -->
+        <svg class="absolute inset-0 w-full h-full -rotate-90 pointer-events-none" viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="45" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="6"></circle>
+          <circle cx="50" cy="50" r="45" fill="none" stroke="#C9A227" stroke-width="6" stroke-dasharray="283" stroke-dashoffset="94" stroke-linecap="round"></circle>
+        </svg>
+
+        <span class="font-display text-display-lg font-bold text-accent-gold tabular-nums tracking-tight">٢</span>
+        <span class="text-label-sm font-label text-primary-100">المتبقي: ١</span>
+      </button>
+
+      <span class="text-label-sm text-light-muted">انقر في أي مكان على الدائرة للعد</span>
+    </div>
+
+    <!-- Gentle Celebratory Completion Toast Preview ("تقبل الله منك") -->
+    <div class="w-full p-4 rounded-xl bg-gold-light border border-accent-gold/40 text-center shadow-xs">
+      <div class="flex items-center justify-center gap-2 text-primary-900 font-headline text-headline-sm font-bold mb-0.5">
+        <span class="material-symbols-outlined text-accent-gold text-[22px]">verified</span>
+        <span>تقبّل الله طاعتكم وذكركم</span>
+      </div>
+      <p class="text-body-sm text-primary-900/80">
+        أتممت ٤ أذكار مباركة اليوم، ما زال لديك ٣ أذكار لإكمال ورد المساء بالكامل.
+      </p>
+    </div>
+
+  </main>
+
+  <!-- Mobile Bottom Tab Bar -->
+  <nav class="fixed bottom-0 left-0 right-0 z-40 bg-light-surface/98 backdrop-blur-md border-t border-light-outline px-2 py-1.5 shadow-lg" aria-label="شريط التنقل السفلي">
+    <div class="max-w-md mx-auto grid grid-cols-5 items-center text-center">
+      <!-- 1. Home -->
+      <a href="../home-mobile/HomeMobile.html" class="flex flex-col items-center justify-center py-1 text-light-muted hover:text-primary-700 transition-colors">
+        <span class="material-symbols-outlined text-[24px]">home</span>
+        <span class="text-[11px] font-label mt-0.5">الرئيسية</span>
+      </a>
+
+      <!-- 2. Prayer Times -->
+      <a href="../prayer-times-desktop/PrayerTimesDesktop.html" class="flex flex-col items-center justify-center py-1 text-light-muted hover:text-primary-700 transition-colors">
+        <span class="material-symbols-outlined text-[24px]">schedule</span>
+        <span class="text-[11px] font-label mt-0.5">المواقيت</span>
+      </a>
+
+      <!-- 3. Qibla -->
+      <a href="../qibla-mobile/QiblaMobile.html" class="flex flex-col items-center justify-center py-1 text-light-muted hover:text-primary-700 transition-colors">
+        <span class="material-symbols-outlined text-[24px]">explore</span>
+        <span class="text-[11px] font-label mt-0.5">القبلة</span>
+      </a>
+
+      <!-- 4. Quran -->
+      <a href="../quran-reader-desktop/QuranReaderDesktop.html" class="flex flex-col items-center justify-center py-1 text-light-muted hover:text-primary-700 transition-colors">
+        <span class="material-symbols-outlined text-[24px]">menu_book</span>
+        <span class="text-[11px] font-label mt-0.5">القرآن</span>
+      </a>
+
+      <!-- 5. More (Active: Azkar) -->
+      <a href="#" class="flex flex-col items-center justify-center py-1 text-primary-700">
+        <span class="material-symbols-outlined text-[24px]" style="font-variation-settings: &#39;FILL&#39; 1;">flare</span>
+        <span class="text-[11px] font-label font-bold mt-0.5">الأذكار</span>
+      </a>
+    </div>
+  </nav>
+
+
+
+</body></html>

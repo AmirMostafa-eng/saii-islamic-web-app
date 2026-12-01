@@ -1,0 +1,311 @@
+"use client";
+
+import Link from "next/link";
+import { useSearchParams, useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Icon } from "@/components/icons";
+import { defaultSettings, getBookmarks, getLastRead, getSettings, removeBookmark, saveBookmark, saveLastRead, updateSettings, type Bookmark, type PrayerSettings } from "@/lib/storage";
+import { getLocalVerse, normalizeArabic, searchLocalQuran, type QuranVerse } from "@/lib/arabic-search";
+
+type Surah = { number: number; name_arabic: string; name_english: string; verses_count: number; revelation_place: string; pages: [number, number] };
+type Reciter = { id: number; name: string; name_arabic: string; style: string };
+type Word = { code_v2?: string; text_uthmani: string; line_number: number; verse_key: string; surah_number: number; ayah_number: number; char_type_name: string };
+type PagePayload = { source?: string; verses?: Array<{ verse_key: string; verse_number: number; page_number: number; words: Word[] }>; data?: { words?: Word[] } };
+type Tafsir = { text?: string; tafsir?: string; author_name?: string; name?: string; error?: string };
+
+const juzPages = [1, 22, 42, 62, 82, 102, 121, 142, 162, 182, 201, 222, 242, 262, 282, 302, 322, 342, 362, 382, 402, 422, 442, 462, 482, 502, 522, 542, 562, 582];
+const tafsirs = [
+  { id: "muyassar", label: "الميسر", author: "مجمع الملك فهد" },
+  { id: "saadi", label: "السعدي", author: "عبد الرحمن السعدي" },
+  { id: "ibnKathir", label: "ابن كثير", author: "إسماعيل بن كثير" },
+  { id: "tabari", label: "الطبري", author: "محمد بن جرير الطبري" },
+];
+const bismillah = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ";
+
+function cleanTafsirText(text: string, edition: string) {
+  const cleaned = edition === "tabari" ? text.replace(/\[\[[\s\S]*?\]\]/g, "") : text;
+  return edition === "saadi" ? cleaned.replace(/[\t ]*\r?\n+[\t ]*/g, " ").replace(/ {2,}/g, " ").trim() : cleaned.trim();
+}
+
+function highlightedAyah(text: string, query: string) {
+  const needle = normalizeArabic(query);
+  if (!needle) return text;
+  let normalized = "";
+  const offsets: number[] = [];
+  for (let offset = 0; offset < text.length;) {
+    const character = String.fromCodePoint(text.codePointAt(offset) ?? 0);
+    const folded = normalizeArabic(character);
+    for (let i = 0; i < folded.length; i += 1) offsets.push(offset);
+    normalized += folded;
+    offset += character.length;
+  }
+  const index = normalized.indexOf(needle);
+  if (index < 0 && normalizeArabic(text).includes(needle)) return <mark className="rounded bg-gold/30 px-0.5">{text}</mark>;
+  if (index < 0) return text;
+  const start = offsets[index] ?? 0;
+  let end = offsets[index + needle.length] ?? text.length;
+  if (end <= start) end = text.length;
+  return <>{text.slice(0, start)}<mark className="rounded bg-gold/30 px-0.5">{text.slice(start, end)}</mark>{text.slice(end)}</>;
+}
+
+export function QuranExperience() {
+  const router = useRouter();
+  const query = useSearchParams();
+  const requestedPage = Number(query.get("page")) || 0;
+  const requestedVerse = query.get("verse") || "";
+  const [surahs, setSurahs] = useState<Surah[]>([]);
+  const [reciters, setReciters] = useState<Reciter[]>([]);
+  const [search, setSearch] = useState("");
+  const [results, setResults] = useState<QuranVerse[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState("");
+  const [page, setPage] = useState(0);
+  const [payload, setPayload] = useState<PagePayload | null>(null);
+  const [pageLoading, setPageLoading] = useState(false);
+  const [pageError, setPageError] = useState("");
+  const [offlineVerse, setOfflineVerse] = useState<QuranVerse | null>(null);
+  const [selected, setSelected] = useState("");
+  const [settings, setSettings] = useState<PrayerSettings>(defaultSettings);
+  const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
+  const [modal, setModal] = useState<"tafsir" | "reciter" | null>(null);
+  const [tafsirId, setTafsirId] = useState("muyassar");
+  const [tafsir, setTafsir] = useState<Tafsir | null>(null);
+  const [tafsirLoading, setTafsirLoading] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [repeat, setRepeat] = useState(false);
+  const [activeVerse, setActiveVerse] = useState("");
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const [tafsirVerse, setTafsirVerse] = useState("");
+  const touchStartX = useRef<number | null>(null);
+  const appNavigation = useRef("");
+
+  useEffect(() => {
+    fetch("/data/surahs.json").then((r) => r.json()).then(setSurahs).catch(() => undefined);
+    fetch("/data/reciters.json").then((r) => r.json()).then(setReciters).catch(() => undefined);
+    const frame = requestAnimationFrame(() => { setSettings(getSettings()); setBookmarks(getBookmarks()); setTafsirId(getSettings().tafsirId); });
+    const sync = () => { setSettings(getSettings()); setBookmarks(getBookmarks()); };
+    window.addEventListener("sakina:settings-updated", sync);
+    window.addEventListener("sakina:last-read-updated", sync);
+    return () => { cancelAnimationFrame(frame); window.removeEventListener("sakina:settings-updated", sync); window.removeEventListener("sakina:last-read-updated", sync); };
+  }, []);
+
+  const openPage = useCallback(async (target: number, verseKey = "") => {
+    const safePage = Math.max(1, Math.min(604, Math.floor(target)));
+    setPage(safePage); setSelected(""); setPageError(""); setOfflineVerse(null); setPageLoading(true); setPayload(null);
+    if (verseKey) setActiveVerse(verseKey);
+    appNavigation.current = `${safePage}|${verseKey}`;
+    router.replace(`/quran?page=${safePage}${verseKey ? `&verse=${encodeURIComponent(verseKey)}` : ""}`, { scroll: false });
+    try {
+      const response = await fetch(`/api/quran/page/${safePage}`, { signal: AbortSignal.timeout(12000) });
+      if (!response.ok) throw new Error("network");
+      const data = await response.json() as PagePayload;
+      setPayload(data); localStorage.setItem(`sakina:v1:quranPage:${safePage}`, JSON.stringify(data));
+    } catch {
+      const cached = localStorage.getItem(`sakina:v1:quranPage:${safePage}`);
+      if (cached) { try { setPayload(JSON.parse(cached) as PagePayload); } catch { setPageError("تعذر قراءة الصفحة المحفوظة."); } }
+      else {
+        setPageError("تعذر تحميل صفحة المصحف. يعرض التطبيق آية محفوظة محلياً إن أمكن.");
+        try {
+          let key = verseKey;
+          if (!key) {
+            const chapters = surahs.length ? surahs : await fetch("/data/surahs.json").then((r) => r.json() as Promise<Surah[]>);
+            const chapter = chapters.filter((item) => item.pages?.[0] <= safePage).at(-1) ?? chapters[0];
+            key = `${chapter.number}:1`;
+          }
+          setOfflineVerse(await getLocalVerse(key));
+        } catch { setOfflineVerse(null); }
+      }
+    } finally { setPageLoading(false); }
+    if (safePage < 604) fetch(`/api/quran/page/${safePage + 1}`).then((r) => r.ok ? r.json() : null).then((data) => { if (data) try { localStorage.setItem(`sakina:v1:quranPage:${safePage + 1}`, JSON.stringify(data)); } catch { /* cache is optional */ } }).catch(() => undefined);
+  }, [router, surahs]);
+
+  useEffect(() => {
+    if (!requestedPage) return;
+    if (appNavigation.current === `${requestedPage}|${requestedVerse}`) { appNavigation.current = ""; return; }
+    const frame = requestAnimationFrame(() => void openPage(requestedPage, requestedVerse));
+    return () => cancelAnimationFrame(frame);
+  }, [requestedPage, requestedVerse, openPage]);
+
+  useEffect(() => {
+    if (!page) return;
+    const id = `sakina-qcf-page-${page}`;
+    if (document.getElementById(id)) return;
+    const style = document.createElement("style");
+    style.id = id;
+    style.textContent = `@font-face{font-family:QCFPage;src:url('/api/fonts/qcf-v2/${page}') format('woff2');font-display:swap}`;
+    document.head.appendChild(style);
+    if (page < 604) { const preload = document.createElement("link"); preload.rel = "preload"; preload.as = "font"; preload.type = "font/woff2"; preload.crossOrigin = "anonymous"; preload.href = `/api/fonts/qcf-v2/${page + 1}`; document.head.appendChild(preload); }
+    return () => style.remove();
+  }, [page]);
+
+  useEffect(() => {
+    if (!requestedVerse || !surahs.length || requestedPage) return;
+    fetch(`/api/quran/locate/${encodeURIComponent(requestedVerse)}`).then((r) => r.json()).then((data) => {
+      const foundPage = data.verses?.[0]?.page_number ?? data.verse?.page_number;
+      if (foundPage) void openPage(Number(foundPage), requestedVerse);
+    }).catch(() => undefined);
+  }, [requestedVerse, requestedPage, surahs.length, openPage]);
+
+  const pageWords = useMemo(() => {
+    if (payload?.verses) return payload.verses.flatMap((verse) => verse.words ?? []);
+    return payload?.data?.words ?? [];
+  }, [payload]);
+  const pageFirstVerse = useMemo(() => pageWords[0]?.verse_key.split(":").map(Number), [pageWords]);
+  const filteredSurahs = useMemo(() => {
+    const query = normalizeArabic(search);
+    if (!query) return surahs;
+    return surahs.filter((surah) => normalizeArabic(`${surah.name_arabic} ${surah.name_english}`).includes(query));
+  }, [surahs, search]);
+  const currentSurah = pageFirstVerse?.[0] ? surahs[pageFirstVerse[0] - 1] : undefined;
+  const byLine = useMemo(() => {
+    const lines = new Map<number, Word[]>();
+    pageWords.forEach((word) => { const items = lines.get(word.line_number) ?? []; items.push(word); lines.set(word.line_number, items); });
+    return [...lines.entries()].sort(([a], [b]) => a - b);
+  }, [pageWords]);
+
+  useEffect(() => {
+    if (!page || !pageWords.length || pageLoading) return;
+    saveLastRead({ verseKey: requestedVerse || pageWords[pageWords.length - 1].verse_key, page, updatedAt: new Date().toISOString() });
+  }, [page, pageWords, pageLoading, requestedVerse]);
+
+  async function submitSearch(event: React.FormEvent) {
+    event.preventDefault();
+    if (!search.trim()) { setResults([]); return; }
+    setSearching(true); setSearchError("");
+    try { setResults(await searchLocalQuran(search)); } catch { setSearchError("تعذر تحميل نص البحث. حاول مرة أخرى عند عودة الاتصال."); }
+    finally { setSearching(false); }
+  }
+
+  async function goToVerse(verseKey: string) {
+    try {
+      const response = await fetch(`/api/quran/locate/${encodeURIComponent(verseKey)}`);
+      const data = await response.json();
+      const verse = data.verses?.[0] ?? data.verse;
+      if (verse?.page_number) { setResults([]); await openPage(Number(verse.page_number), verseKey); return; }
+    } catch { /* fall back to the surah's first page */ }
+    const surah = Number(verseKey.split(":")[0]);
+    await openPage(surahs[surah - 1]?.pages?.[0] ?? 1, verseKey);
+  }
+
+  function markStopped(verseKey = requestedVerse) {
+    const key = verseKey || (offlineVerse ? `${offlineVerse.chapter}:${offlineVerse.verse}` : pageWords.at(-1)?.verse_key);
+    if (!key || !page) return;
+    saveLastRead({ verseKey: key, page, updatedAt: new Date().toISOString() });
+    setSelected("");
+  }
+
+  function toggleBookmark(verseKey: string) {
+    const existing = bookmarks.some((item) => item.verseKey === verseKey);
+    if (existing) removeBookmark(verseKey);
+    else saveBookmark({ verseKey, page, createdAt: new Date().toISOString() });
+    setBookmarks(getBookmarks()); setSelected("");
+  }
+
+  async function moveOfflineVerse(delta: number) {
+    if (!offlineVerse) return;
+    const chapter = surahs[offlineVerse.chapter - 1];
+    let nextChapter = offlineVerse.chapter;
+    let nextAyah = offlineVerse.verse + delta;
+    if (nextAyah < 1 && nextChapter > 1) { nextChapter -= 1; nextAyah = surahs[nextChapter - 1].verses_count; }
+    if (nextAyah > chapter.verses_count && nextChapter < 114) { nextChapter += 1; nextAyah = 1; }
+    const found = await getLocalVerse(`${nextChapter}:${nextAyah}`);
+    if (found) { setOfflineVerse(found); setActiveVerse(`${found.chapter}:${found.verse}`); }
+  }
+
+  async function openTafsir(verseKey: string) {
+    setTafsirVerse(verseKey); setTafsir(null); setModal("tafsir"); setTafsirLoading(true);
+    const [surah, ayah] = verseKey.split(":");
+    try { const response = await fetch(`/api/tafsir/${tafsirId}/${surah}/${ayah}`); const data = await response.json(); if (!response.ok) throw new Error(data.error); setTafsir(data); }
+    catch { setTafsir({ error: "تعذر تحميل التفسير. يمكنك المحاولة مرة أخرى عند عودة الاتصال." }); }
+    finally { setTafsirLoading(false); }
+  }
+
+  async function playVerse(verseKey: string) {
+    const [surah, ayah] = verseKey.split(":"); setActiveVerse(verseKey); setPlaying(true); setSelected("");
+    try {
+      const response = await fetch(`/api/quran/audio/${surah}/${ayah}`);
+      const data = await response.json();
+      const audioList = data.data?.reciters ?? data.reciters ?? [];
+      const chosen = audioList.find((item: { id: number }) => String(item.id) === String(settings.reciterId)) ?? audioList[0];
+      if (!chosen?.audio_url) throw new Error("لا يتوفر ملف صوتي لهذه الآية");
+      const audio = audioRef.current;
+      if (audio) { audio.src = chosen.audio_url; await audio.play(); }
+    } catch { setPlaying(false); setPageError("تعذر تشغيل هذه الآية. تحقق من الاتصال وحاول مرة أخرى."); }
+  }
+
+  async function playAdjacent(delta: number) {
+    if (!activeVerse) return;
+    let [surah, ayah] = activeVerse.split(":").map(Number); ayah += delta;
+    const current = surahs[surah - 1];
+    if (ayah < 1 && surah > 1) { surah--; ayah = surahs[surah - 1].verses_count; }
+    else if (ayah > current.verses_count && surah < 114) { surah++; ayah = 1; }
+    const verseKey = `${surah}:${ayah}`;
+    await playVerse(verseKey);
+    const lookup = await fetch(`/api/quran/locate/${verseKey}`).then((r) => r.json()).catch(() => null);
+    const foundPage = lookup?.verses?.[0]?.page_number ?? lookup?.verse?.page_number;
+    if (foundPage && Number(foundPage) !== page) await openPage(Number(foundPage), verseKey);
+  }
+
+  const showingReader = page > 0;
+
+  return (
+    <div className="mx-auto max-w-6xl">
+      {showingReader ? (
+        <>
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <button onClick={() => { setPage(0); setPayload(null); router.replace("/quran"); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-ink-muted hover:bg-surface dark:text-ink-night-muted dark:hover:bg-surface-night-high"><Icon name="chevron" className="size-4 rotate-180"/> فهرس السور</button>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="sr-only" htmlFor="jump-surah">انتقل إلى سورة</label>
+              <select id="jump-surah" value="" onChange={(event) => { const item = surahs.find((s) => s.number === Number(event.target.value)); if (item) void openPage(item.pages[0], `${item.number}:1`); }} className="min-h-11 rounded-xl border border-outline bg-surface px-3 text-sm dark:border-outline-night dark:bg-surface-night"><option value="">اختر سورة</option>{surahs.map((s) => <option key={s.number} value={s.number}>{s.name_arabic}</option>)}</select>
+              <label className="sr-only" htmlFor="jump-juz">انتقل إلى جزء</label>
+              <select value="" id="jump-juz" onChange={(event) => { const target = juzPages[Number(event.target.value) - 1]; if (target) void openPage(target); }} className="min-h-11 rounded-xl border border-outline bg-surface px-3 text-sm dark:border-outline-night dark:bg-surface-night"><option value="">اختر جزءاً</option>{juzPages.map((_, i) => <option key={i} value={i + 1}>الجزء {i + 1}</option>)}</select>
+            </div>
+          </div>
+          <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
+            <section className="relative rounded-[1.75rem] border border-gold/30 bg-surface-paper px-4 py-6 shadow-sm sm:px-8 sm:py-8 dark:bg-surface-night-paper" aria-label={`صفحة المصحف ${page}`} onTouchStart={(event) => { touchStartX.current = event.changedTouches[0]?.clientX ?? null; }} onTouchEnd={(event) => { if (touchStartX.current === null) return; const delta = event.changedTouches[0].clientX - touchStartX.current; touchStartX.current = null; if (delta < -55 && page < 604) void openPage(page + 1); else if (delta > 55 && page > 1) void openPage(page - 1); }}>
+              <div className="mb-5 flex items-center justify-between border-b border-gold/30 pb-3 text-xs font-semibold text-ink-muted dark:text-ink-night-muted"><span>{currentSurah?.name_arabic ?? "المصحف الشريف"}</span><span>الصفحة {page} من 604</span></div>
+              {pageLoading && <p className="py-20 text-center text-sm text-ink-muted">جارٍ تحميل الصفحة…</p>}
+              {pageError && <div role="status" className="rounded-2xl bg-gold/10 p-5 text-center text-sm">{pageError}<button onClick={() => void openPage(page, requestedVerse)} className="mt-3 block min-h-11 w-full font-bold text-primary-700 dark:text-primary-300">إعادة المحاولة</button></div>}
+              {offlineVerse && <div className="mx-auto max-w-3xl py-5 text-center"><p className="text-xs font-semibold text-ink-muted dark:text-ink-night-muted">آية من النسخة المحفوظة على الجهاز · {surahs[offlineVerse.chapter - 1]?.name_arabic} {offlineVerse.chapter}:{offlineVerse.verse}</p><p className="my-5 font-amiri text-3xl leading-[2.3] text-ink dark:text-ink-night">{offlineVerse.text}</p><div className="flex flex-wrap justify-center gap-2"><button onClick={() => moveOfflineVerse(-1)} className="min-h-11 rounded-xl border border-outline px-4 text-sm dark:border-outline-night">الآية السابقة</button><button onClick={() => { const key = `${offlineVerse.chapter}:${offlineVerse.verse}`; saveLastRead({ verseKey: key, page, updatedAt: new Date().toISOString() }); }} className="min-h-11 rounded-xl bg-primary-900 px-4 text-sm font-bold text-white">احفظ موضع القراءة</button><button onClick={() => moveOfflineVerse(1)} className="min-h-11 rounded-xl border border-outline px-4 text-sm dark:border-outline-night">الآية التالية</button></div></div>}
+              {!pageLoading && pageWords.length > 0 && <div dir="rtl" className="mx-auto max-w-3xl space-y-2 text-center" style={{ fontFamily: "QCFPage, Amiri, serif", fontSize: `${settings.fontSize}%` }}>
+                {pageFirstVerse?.[1] === 1 && currentSurah && <div className="mb-2"><div className="mx-auto mb-3 grid size-12 place-items-center rounded-full border border-gold/60 text-sm text-gold">{currentSurah.number}</div><h1 className="font-amiri text-2xl text-primary-900 dark:text-primary-200">سورة {currentSurah.name_arabic}</h1>{currentSurah.number !== 1 && currentSurah.number !== 9 && <p className="mt-3 font-amiri text-xl text-ink dark:text-ink-night">{bismillah}</p>}</div>}
+                {byLine.map(([lineNumber, words]) => <div key={lineNumber} className="min-h-10 text-[1.55rem] leading-[2.15] sm:text-[1.9rem]" dir="rtl">{words.map((word, index) => {
+                  const active = word.verse_key === activeVerse || word.verse_key === requestedVerse;
+                  const wordIndex = pageWords.indexOf(word);
+                  const startsNewVerse = wordIndex === 0 || pageWords[wordIndex - 1]?.verse_key !== word.verse_key;
+                  const endsVerse = wordIndex === pageWords.length - 1 || pageWords[wordIndex + 1]?.verse_key !== word.verse_key;
+                  return <span key={`${word.verse_key}-${lineNumber}-${index}`} className={active ? "rounded-md bg-gold/20" : ""}>{startsNewVerse && <span className="sr-only">الآية {word.verse_key}: </span>}<span className="font-qcf" style={{ fontFamily: "QCFPage, serif" }}>{word.code_v2 ?? word.text_uthmani}</span>{endsVerse && <button type="button" onClick={() => setSelected(selected === word.verse_key ? "" : word.verse_key)} aria-label={`خيارات الآية ${word.verse_key}`} className="mx-1 inline-flex size-8 translate-y-[-2px] items-center justify-center rounded-full border border-gold/60 bg-surface-paper align-middle font-sans text-xs text-primary-900 transition hover:bg-gold/20 dark:bg-surface-night-paper dark:text-gold-light">{Number(word.verse_key.split(":")[1]).toLocaleString("ar-EG")}</button>}{selected === word.verse_key && <span className="absolute z-10 mt-8 flex flex-wrap gap-1 rounded-xl border border-outline bg-surface p-2 text-[0.8rem] font-sans shadow-lg dark:border-outline-night dark:bg-surface-night"><button className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => void openTafsir(word.verse_key)}>التفسير</button><button className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => markStopped(word.verse_key)}>موضع توقفي</button><button className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => toggleBookmark(word.verse_key)}>{bookmarks.some((item) => item.verseKey === word.verse_key) ? "إزالة الحفظ" : "حفظ الآية"}</button><button className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => void playVerse(word.verse_key)}>استمع</button></span>}</span>;
+                })}</div>)}
+              </div>}
+              <div className="mt-7 flex items-center justify-between border-t border-gold/30 pt-4">
+                <button type="button" aria-label="الصفحة السابقة" onClick={() => void openPage(page - 1)} disabled={page <= 1} className="grid size-12 place-items-center rounded-full border border-outline disabled:opacity-40 dark:border-outline-night"><Icon name="chevron" className="size-5"/></button>
+                <div className="flex items-center gap-2"><input aria-label="رقم الصفحة" type="number" min={1} max={604} defaultValue={page} onKeyDown={(event) => { if (event.key === "Enter") void openPage(Number((event.target as HTMLInputElement).value)); }} className="h-11 w-20 rounded-xl border border-outline bg-transparent text-center text-sm dark:border-outline-night"/><button onClick={(event) => { const input = event.currentTarget.previousElementSibling as HTMLInputElement; void openPage(Number(input.value)); }} className="min-h-11 rounded-xl bg-primary-900 px-4 text-sm font-bold text-white">انتقال</button></div>
+                <button type="button" aria-label="الصفحة التالية" onClick={() => void openPage(page + 1)} disabled={page >= 604} className="grid size-12 place-items-center rounded-full border border-outline disabled:opacity-40 dark:border-outline-night"><Icon name="chevron" className="size-5 rotate-180"/></button>
+              </div>
+            </section>
+            <aside className="space-y-4">
+              <div className="rounded-2xl border border-outline bg-surface p-4 dark:border-outline-night dark:bg-surface-night"><h2 className="font-bold">متابعة القراءة</h2><p className="mt-2 text-sm text-ink-muted dark:text-ink-night-muted">سيحفظ آخر موضع عند اختيار «موضع توقفي» من قائمة الآية.</p><button onClick={() => markStopped()} className="mt-3 min-h-11 w-full rounded-xl bg-primary-900 px-4 text-sm font-bold text-white">احفظ موضع هذه الصفحة</button><Link href="/bookmarks" className="mt-2 flex min-h-11 items-center justify-center text-sm font-semibold text-primary-700 dark:text-primary-300">الآيات المحفوظة</Link></div>
+              <div className="rounded-2xl border border-outline bg-surface p-4 dark:border-outline-night dark:bg-surface-night"><h2 className="font-bold">طريقة العرض</h2><p className="mt-2 text-sm text-ink-muted dark:text-ink-night-muted">مصحف المدينة، ١٥ سطراً، وخط صفحة مستقل يُحمّل عند الحاجة.</p><p className="mt-2 text-xs leading-6 text-ink-muted dark:text-ink-night-muted">تُحفظ الصفحات التي تفتحها على جهازك لتكون متاحة دون اتصال.</p></div>
+            </aside>
+          </div>
+              <audio ref={audioRef} className="hidden" onEnded={() => repeat ? void playVerse(activeVerse) : void playAdjacent(1)} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => { setPlaying(false); setPageError("تعذر تشغيل ملف التلاوة. جرّب قارئاً آخر."); }} />
+          {activeVerse && <div className="fixed inset-x-3 bottom-[5.5rem] z-40 mx-auto flex max-w-lg items-center justify-between gap-2 rounded-2xl border border-outline bg-surface p-2 shadow-xl dark:border-outline-night dark:bg-surface-night lg:bottom-5"><span className="px-3 text-sm font-semibold">{activeVerse}</span><div className="flex gap-1"><button aria-label="الآية السابقة" onClick={() => void playAdjacent(-1)} className="grid size-11 place-items-center rounded-full hover:bg-surface-canvas"><Icon name="chevron" className="size-4"/></button><button aria-label={playing ? "إيقاف" : "تشغيل"} onClick={() => audioRef.current?.paused ? void audioRef.current.play() : audioRef.current?.pause()} className="grid size-11 place-items-center rounded-full bg-primary-900 text-white">{playing ? "Ⅱ" : "▶"}</button><button aria-label="الآية التالية" onClick={() => void playAdjacent(1)} className="grid size-11 place-items-center rounded-full hover:bg-surface-canvas"><Icon name="chevron" className="size-4 rotate-180"/></button><button aria-label="تكرار الآية" aria-pressed={repeat} onClick={() => setRepeat(!repeat)} className={`grid size-11 place-items-center rounded-full ${repeat ? "bg-gold/20 text-primary-900" : "hover:bg-surface-canvas"}`}>↻</button><button aria-label="اختيار القارئ" onClick={() => setModal("reciter")} className="grid size-11 place-items-center rounded-full hover:bg-surface-canvas"><Icon name="book" className="size-5"/></button></div></div>}
+        </>
+      ) : (
+        <>
+          <header className="mb-7 flex flex-wrap items-end justify-between gap-4"><div><p className="mb-2 text-xs font-bold text-gold">وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا</p><h1 className="text-3xl font-bold text-primary-900 dark:text-primary-200">القرآن الكريم</h1><p className="mt-2 text-sm text-ink-muted dark:text-ink-night-muted">فهرس السور والبحث في آيات القرآن</p></div><button onClick={() => { const saved = getLastRead(); if (saved) void openPage(saved.page, saved.verseKey); else void openPage(1, "1:1"); }} className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-primary-900 px-5 text-sm font-bold text-white"><Icon name="book" className="size-5"/>{getLastRead() ? "متابعة القراءة" : "ابدأ من الفاتحة"}</button></header>
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+            <section className="space-y-5">
+              <form onSubmit={(e) => void submitSearch(e)} className="flex gap-2"><label htmlFor="quran-search" className="sr-only">ابحث في آيات القرآن</label><input id="quran-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ابحث في آيات القرآن" className="min-h-12 min-w-0 flex-1 rounded-xl border border-outline bg-surface px-4 text-sm outline-none focus:border-primary-600 dark:border-outline-night dark:bg-surface-night"/><button className="min-h-12 rounded-xl bg-primary-900 px-5 text-sm font-bold text-white" type="submit">{searching ? "جارٍ البحث" : "بحث"}</button></form>
+              {searchError && <p role="alert" className="text-sm text-primary-700 dark:text-gold-light">{searchError}</p>}
+              {results.length > 0 && <div className="rounded-2xl border border-outline bg-surface p-3 dark:border-outline-night dark:bg-surface-night"><h2 className="px-2 py-2 text-sm font-bold">نتائج البحث ({results.length})</h2>{results.map((result) => <button key={`${result.chapter}:${result.verse}`} onClick={() => void goToVerse(`${result.chapter}:${result.verse}`)} className="block w-full rounded-xl p-3 text-right hover:bg-surface-canvas dark:hover:bg-surface-night-high"><span className="text-xs font-bold text-primary-700 dark:text-primary-300">{surahs[result.chapter - 1]?.name_arabic ?? `سورة ${result.chapter}`} · الآية {result.verse}</span><span className="mt-1 block font-amiri text-lg leading-8">{highlightedAyah(result.text, search)}</span></button>)}</div>}
+              <div className="grid gap-3 sm:grid-cols-2">{filteredSurahs.map((surah) => <button key={surah.number} onClick={() => void openPage(surah.pages[0], `${surah.number}:1`)} className="flex min-h-[6.3rem] items-center gap-4 rounded-2xl border border-outline bg-surface p-4 text-right transition hover:border-gold hover:shadow-sm dark:border-outline-night dark:bg-surface-night"><span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary-100 text-sm font-bold text-primary-900 dark:bg-surface-night-high dark:text-primary-200">{surah.number.toLocaleString("ar-EG")}</span><span className="min-w-0 flex-1"><span className="block text-base font-bold">{surah.name_arabic}</span><span className="mt-1 block text-xs text-ink-muted dark:text-ink-night-muted">{surah.name_english} · {surah.verses_count.toLocaleString("ar-EG")} آية</span></span><Icon name="chevron" className="size-4"/></button>)}</div>
+            </section>
+              <aside className="space-y-4"><div className="rounded-2xl border border-outline bg-surface p-5 dark:border-outline-night dark:bg-surface-night"><h2 className="font-bold">موضع القراءة المحفوظ</h2>{getLastRead() ? <><p className="mt-2 text-sm text-ink-muted dark:text-ink-night-muted">{getLastRead()?.verseKey} · الصفحة {getLastRead()?.page}</p><button onClick={() => { const saved = getLastRead(); if (saved) void openPage(saved.page, saved.verseKey); }} className="mt-3 min-h-11 w-full rounded-xl bg-primary-900 text-sm font-bold text-white">متابعة</button></> : <p className="mt-2 text-sm text-ink-muted dark:text-ink-night-muted">لم تحفظ موضع قراءة بعد.</p>}</div><Link href="/bookmarks" className="flex min-h-14 items-center justify-between rounded-2xl border border-outline bg-surface px-5 font-semibold dark:border-outline-night dark:bg-surface-night">الآيات المحفوظة <span>{bookmarks.length.toLocaleString("ar-EG")}</span></Link><p className="px-1 text-xs leading-6 text-ink-muted dark:text-ink-night-muted">نص القرآن: <a href="https://tanzil.net" target="_blank" rel="noreferrer" className="font-semibold text-primary-700 underline dark:text-primary-300">Tanzil، رواية حفص عن عاصم</a>، مع حفظ النص كما ورد.</p></aside>
+          </div>
+        </>
+      )}
+      {modal && <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-5" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) setModal(null); }}><section role="dialog" aria-modal="true" aria-labelledby="quran-modal-title" className="max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-t-[1.75rem] border border-outline bg-surface p-5 dark:border-outline-night dark:bg-surface-night sm:rounded-[1.75rem]"><div className="flex items-center justify-between"><h2 id="quran-modal-title" className="text-xl font-bold">{modal === "tafsir" ? `تفسير الآية ${tafsirVerse}` : "اختيار القارئ"}</h2><button aria-label="إغلاق" onClick={() => setModal(null)} className="grid size-11 place-items-center rounded-full hover:bg-surface-canvas dark:hover:bg-surface-night-high">×</button></div>{modal === "tafsir" ? <><div className="my-4 flex flex-wrap gap-2">{tafsirs.map((item) => <button key={item.id} onClick={async () => { setTafsirId(item.id); updateSettings({ tafsirId: item.id }); const [s, a] = tafsirVerse.split(":"); setTafsirLoading(true); setTafsir(null); try { const r = await fetch(`/api/tafsir/${item.id}/${s}/${a}`); const data = await r.json(); if (!r.ok) throw new Error(data.error); setTafsir(data); } catch { setTafsir({ error: "تعذر تحميل التفسير، حاول مرة أخرى." }); } finally { setTafsirLoading(false); } }} className={`min-h-11 rounded-xl px-4 text-sm font-semibold ${tafsirId === item.id ? "bg-primary-900 text-white" : "bg-surface-canvas dark:bg-surface-night-high"}`}>{item.label}</button>)}</div>{tafsirLoading ? <p className="py-8 text-center">جارٍ تحميل التفسير…</p> : <p className="whitespace-pre-wrap text-base leading-8">{tafsir?.error ?? (tafsir?.text ? cleanTafsirText(tafsir.text, tafsirId) : tafsir?.tafsir || "لم يظهر نص التفسير.")}</p>}<p className="mt-4 text-xs text-ink-muted dark:text-ink-night-muted">{tafsirs.find((item) => item.id === tafsirId)?.label} · {tafsirs.find((item) => item.id === tafsirId)?.author}</p></> : <div className="mt-4 grid gap-2 sm:grid-cols-2">{reciters.map((item) => <button key={item.id} onClick={() => { const next = { ...settings, reciterId: String(item.id) }; updateSettings({ reciterId: String(item.id) }); setSettings(next); setModal(null); if (activeVerse) void playVerse(activeVerse); }} className={`min-h-14 rounded-xl border px-4 text-right ${String(item.id) === settings.reciterId ? "border-primary-700 bg-primary-100 dark:border-gold dark:bg-surface-night-high" : "border-outline dark:border-outline-night"}`}><span className="block font-semibold">{item.name_arabic}</span><span className="text-xs text-ink-muted dark:text-ink-night-muted">{item.name} · {item.style}</span></button>)}</div>}</section></div>}
+    </div>
+  );
+}

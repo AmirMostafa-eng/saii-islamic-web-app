@@ -1,0 +1,31 @@
+import type { Metadata, Viewport } from "next";
+import "./globals.css";
+import { ThemeProvider } from "@/components/theme-provider";
+import { ServiceWorkerRegistration } from "@/components/service-worker";
+
+export const metadata: Metadata = {
+  title: "سكينة — عبادتك اليومية في مكان واحد",
+  description:
+    "سكينة رفيقك اليومي لمواقيت الصلاة والقبلة والأذكار وقراءة القرآن الكريم.",
+  applicationName: "سكينة",
+  manifest: "/manifest.webmanifest",
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F7FAF8" },
+    { media: "(prefers-color-scheme: dark)", color: "#0A1512" },
+  ],
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html lang="ar" dir="rtl" suppressHydrationWarning>
+      <body>
+        <ThemeProvider><ServiceWorkerRegistration />{children}</ThemeProvider>
+      </body>
+    </html>
+  );
+}
