@@ -37,7 +37,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Link href="/" className="mb-10 flex items-center gap-3 px-2" aria-label="سعي، الرئيسية">
           <Logo className="size-12" />
           <span>
-            <span className="block font-brand text-5xl font-bold leading-snug text-primary-900 dark:text-primary-300">سعي</span>
+            <span className="block font-brand text-4xl font-bold leading-snug text-primary-900 dark:text-primary-300">سعي</span>
             <span className="text-xs text-ink-muted dark:text-ink-night-muted">رفيقك للعبادة اليومية</span>
           </span>
         </Link>
@@ -77,20 +77,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <header className="sticky top-0 z-20 border-b border-outline bg-surface/95 px-4 py-3 backdrop-blur dark:border-outline-night dark:bg-surface-night/95 lg:hidden">
-        <div className="mx-auto flex max-w-2xl items-center justify-between">
-          <Link href="/" className="flex items-center gap-2.5" aria-label="سعي، الرئيسية">
-            <Logo className="size-10" />
-            <span>
-              <span className="block font-brand text-4xl font-bold leading-snug text-primary-900 dark:text-primary-300">سعي</span>
-              <span className="text-xs text-ink-muted dark:text-ink-night-muted">{settings.location.name} · <HijriDate inline timezone={settings.location.timezone} /></span>
-            </span>
-          </Link>
+        <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between">
+          <div className="min-w-0">
+            <Link href="/" className="flex items-center gap-2.5" aria-label="سعي، الرئيسية">
+              <Logo className="size-10 shrink-0" />
+              <span className="font-brand text-3xl font-bold leading-none text-primary-900 dark:text-primary-300">سعي</span>
+            </Link>
+          </div>
           <div className="flex items-center gap-1">
             <button type="button" aria-label="البحث" className="grid size-11 place-items-center rounded-full text-ink-muted hover:bg-surface-canvas dark:text-ink-night-muted dark:hover:bg-surface-night-high"><Icon name="search" className="size-5" /></button>
             <button type="button" aria-label="التنبيهات" className="grid size-11 place-items-center rounded-full text-ink-muted hover:bg-surface-canvas dark:text-ink-night-muted dark:hover:bg-surface-night-high"><Icon name="bell" className="size-5" /></button>
             <Link href="/settings" aria-label="الإعدادات" className="grid size-11 place-items-center rounded-full text-ink-muted hover:bg-surface-canvas dark:text-ink-night-muted dark:hover:bg-surface-night-high"><Icon name="settings" className="size-5" /></Link>
             <ThemeButton theme={theme} toggleTheme={toggleTheme} compact />
           </div>
+          <div className="mt-1 w-full text-xs text-ink-muted dark:text-ink-night-muted">{settings.location.name} · <HijriDate inline timezone={settings.location.timezone} /></div>
         </div>
       </header>
 
