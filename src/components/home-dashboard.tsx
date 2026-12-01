@@ -51,6 +51,24 @@ export function HomeDashboard() {
     return { rows: day.entries, next: tomorrowSchedule.entries[0], source: day.source };
   }, [apiDay, now, settings, todayDate]);
 
+  const progress = useMemo(() => {
+    if (!schedule || now === null || !todayDate) return null;
+    const day = apiDay?.date === todayDate ? apiDay : localPrayerDay(settings.location, settings, todayDate);
+    const prayers = day.entries.filter((entry) => entry.isPrayer && entry.dateTime.getTime() <= now);
+    let previous = prayers[prayers.length - 1];
+    if (!previous) {
+      const [year, month, date] = todayDate.split("-").map(Number);
+      const y = new Date(Date.UTC(year, month - 1, date - 1));
+      const yesterdayDate = `${y.getUTCFullYear()}-${String(y.getUTCMonth() + 1).padStart(2, "0")}-${String(y.getUTCDate()).padStart(2, "0")}`;
+      const yesterday = localPrayerDay(settings.location, settings, yesterdayDate).entries.filter((entry) => entry.isPrayer);
+      previous = yesterday[yesterday.length - 1];
+    }
+    const start = previous.dateTime.getTime();
+    const end = schedule.next.dateTime.getTime();
+    const percent = Math.min(100, Math.max(0, Math.round(((now - start) / (end - start)) * 100)));
+    return { previous, percent };
+  }, [apiDay, now, schedule, settings, todayDate]);
+
   useEffect(() => {
     const firstFrame = window.requestAnimationFrame(() => {
       setSettings(getSettings());
@@ -97,133 +115,141 @@ export function HomeDashboard() {
         year: "numeric",
         timeZone: settings.location.timezone,
       }).format(now);
+  const hour = now === null ? 12 : Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hour12: false, timeZone: settings.location.timezone }).format(now)) % 24;
+  const azkarPeriod = hour < 12 ? "morning" : "evening";
+  const azkarLabel = hour < 12 ? "الصباح" : "المساء";
+  const currentKey = progress?.previous.key;
 
   return (
-    <div className="space-y-6 lg:space-y-8">
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+    <div className="space-y-5 lg:space-y-8">
+      <div className="hidden flex-col gap-1 lg:flex lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="mb-1 text-sm font-medium text-gold">{todayLabel || settings.location.name}</p>
-          <h1 className="text-2xl font-bold tracking-tight text-primary-900 dark:text-ink-night sm:text-3xl">يومك أقرب إلى السكينة</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-primary-900 dark:text-ink-night">يومك أقرب إلى السكينة</h1>
           <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">{hijriDate ? `${hijriDate} هـ` : "نسأل الله أن يتقبل طاعتكم"}</p>
         </div>
-        <p className="hidden items-center gap-2 rounded-full border border-outline bg-surface px-4 py-2 text-sm text-ink-muted dark:border-outline-night dark:bg-surface-night dark:text-ink-night-muted sm:flex">
+        <p className="flex items-center gap-2 rounded-full border border-outline bg-surface px-4 py-2 text-sm text-ink-muted dark:border-outline-night dark:bg-surface-night dark:text-ink-night-muted">
           <Icon name="location" className="size-4 text-gold" /> {settings.location.name} · {calculationMethodName(settings.calcMethod)}
         </p>
       </div>
 
-      <section className="grid gap-5 xl:grid-cols-[1.15fr_1fr]" aria-label="مواقيت الصلاة">
-        <article className="relative isolate overflow-hidden rounded-[24px] bg-primary-900 p-6 text-white shadow-calm sm:p-8">
-          <div aria-hidden="true" className="absolute -left-16 -top-24 -z-10 size-72 rounded-full border border-white/10" />
-          <div aria-hidden="true" className="absolute -left-6 -top-14 -z-10 size-52 rounded-full border border-white/10" />
+      <section aria-labelledby="hero-prayer-title">
+        <div className="relative isolate overflow-hidden rounded-2xl border border-primary-500/25 bg-gradient-to-bl from-primary-900 via-primary-700 to-primary-900 p-5 text-white shadow-calm sm:p-6 lg:p-8">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 opacity-[0.06] [background-image:radial-gradient(#F2CF66_1px,transparent_1px)] [background-size:14px_14px]" />
           <div className="flex items-center justify-between gap-3">
-            <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-white">الصلاة القادمة</span>
-            <span className="text-xs text-primary-100">{calculationMethodName(settings.calcMethod)}</span>
-          </div>
-          <div className="mt-7 flex flex-col justify-between gap-7 sm:flex-row sm:items-end">
-            <div>
-              <p className="text-sm text-primary-100">استعد للقاء ربك</p>
-              <h2 className="mt-1 text-3xl font-bold sm:text-4xl">{schedule?.next.label ?? "مواقيت اليوم"}</h2>
-              <p className="mt-3 text-lg font-semibold text-white">{schedule ? formatPrayerTime(schedule.next.dateTime, settings.location.timezone) : "جارٍ حساب المواقيت"}</p>
+            <div className="flex items-center gap-1.5">
+              <span className="size-2.5 animate-pulse rounded-full bg-[#F2CF66]" />
+              <span className="text-xs font-semibold text-[#F2CF66]">الصلاة القادمة</span>
             </div>
-            <div className="sm:text-left">
-              <p className="text-sm text-primary-100">الوقت المتبقي</p>
-              <p className="mt-1 font-mono text-3xl font-semibold tracking-wider text-[#F2CF66]" dir="ltr" aria-live="off">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F2CF66]/30 bg-[#F2CF66]/15 px-2.5 py-0.5 text-xs font-semibold text-[#F2CF66]">
+              <Icon name="clock" className="size-3.5" />
+              <span>متبقي</span>
+              <span className="tabular-nums" dir="ltr" aria-live="off">
                 {schedule && now !== null ? formatCountdown(schedule.next.dateTime.getTime() - now) : "--:--:--"}
-              </p>
-            </div>
+              </span>
+            </span>
           </div>
-          <Link href="/prayer-times" className="mt-7 inline-flex min-h-11 items-center gap-2 rounded-full bg-white/10 px-4 text-sm font-semibold transition hover:bg-white/20 focus-visible:outline-white">
-            عرض مواقيت الصلاة <Icon name="arrow" className="size-4 rotate-180" />
-          </Link>
-        </article>
-
-        <article className="rounded-[24px] border border-outline bg-surface p-5 shadow-calm dark:border-outline-night dark:bg-surface-night sm:p-6">
-          <div className="mb-4 flex items-center justify-between gap-3">
+          <div className="mt-4 flex items-end justify-between gap-3">
             <div>
-              <h2 className="font-bold text-primary-900 dark:text-ink-night">مواقيت صلاة اليوم</h2>
-              <p className="mt-1 text-xs text-ink-muted dark:text-ink-night-muted">التوقيت المحلي · {settings.location.name}</p>
+              <h2 id="hero-prayer-title" className="text-3xl font-bold sm:text-4xl">{schedule?.next.label ?? "مواقيت اليوم"}</h2>
+              <p className="mt-0.5 text-sm text-primary-100">الأذان القادم بحسب {calculationMethodName(settings.calcMethod)}</p>
             </div>
-            <span className="rounded-full bg-primary-100 px-3 py-1 text-[11px] font-bold text-primary-900 dark:bg-surface-night-high dark:text-primary-300">{schedule?.source === "ummahapi" ? "UmmahAPI" : "حساب محلي"}</span>
+            <p className="shrink-0 whitespace-nowrap text-2xl font-bold tabular-nums text-[#F2CF66] sm:text-4xl" dir="ltr">
+              {schedule ? formatPrayerTime(schedule.next.dateTime, settings.location.timezone) : "--:--"}
+            </p>
           </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-2 2xl:grid-cols-3">
-            {schedule?.rows.map((row) => {
-              const isNext = row.key === schedule.next.key;
-              const isPassed = row.isPrayer && now !== null && row.dateTime.getTime() < now && !isNext;
-              return (
-                <div key={row.key} className={`flex min-h-[4.4rem] items-center justify-between gap-2 rounded-2xl border px-3 py-2.5 ${isNext ? "border-primary-500 bg-primary-100 dark:bg-surface-night-high" : "border-outline bg-surface-canvas dark:border-outline-night dark:bg-surface-night-canvas"} ${row.key === "sunrise" ? "opacity-75" : ""}`}>
-                  <span>
-                    <span className={`block text-sm font-semibold ${isNext ? "text-primary-900 dark:text-primary-300" : "text-ink dark:text-ink-night"}`}>{row.label}</span>
-                    {row.key === "sunrise" ? <span className="text-[10px] text-ink-muted dark:text-ink-night-muted">ليست صلاة</span> : isNext ? <span className="text-[10px] font-semibold text-primary-700 dark:text-primary-300">القادمة</span> : null}
-                  </span>
-                  <span className={`text-sm font-semibold tabular-nums ${isPassed ? "text-ink-muted dark:text-ink-night-muted" : "text-ink dark:text-ink-night"}`} dir="ltr">{formatPrayerTime(row.dateTime, settings.location.timezone)}</span>
-                </div>
-              );
-            }) ?? prayerDefinitions.map((row) => (
-              <div key={row.key} className="flex min-h-[4.4rem] animate-pulse items-center justify-between rounded-2xl border border-outline bg-surface-canvas px-3 dark:border-outline-night dark:bg-surface-night-canvas">
-                <span className="text-sm font-semibold">{row.label}{row.key === "sunrise" ? <small className="block text-[10px] font-normal">ليست صلاة</small> : null}</span>
-                <span dir="ltr" className="text-sm text-ink-muted dark:text-ink-night-muted">--:--</span>
+          {progress ? (
+            <div className="mt-5 space-y-1.5">
+              <div className="flex justify-between text-xs text-primary-300">
+                <span>انقضى من {progress.previous.label} {progress.percent}٪</span>
+                <span>{progress.previous.label} <span dir="ltr" className="tabular-nums">{formatPrayerTime(progress.previous.dateTime, settings.location.timezone)}</span></span>
               </div>
-            ))}
-          </div>
-        </article>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-black/30" role="progressbar" aria-valuenow={progress.percent} aria-valuemin={0} aria-valuemax={100}>
+                <div className="h-full rounded-full bg-[#F2CF66] transition-all duration-700" style={{ width: `${progress.percent}%` }} />
+              </div>
+            </div>
+          ) : null}
+        </div>
       </section>
 
-      <section className="grid gap-5 lg:grid-cols-12" aria-label="اختصاراتك اليومية">
-        <article className="flex flex-col rounded-[24px] border border-outline bg-surface p-6 shadow-calm dark:border-outline-night dark:bg-surface-night lg:col-span-12 sm:p-7">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <span className="mb-3 grid size-11 place-items-center rounded-2xl bg-gold-light text-gold dark:bg-surface-night-high dark:text-[#F2CF66]"><Icon name="book" className="size-5" /></span>
-              <p className="text-xs font-semibold text-gold">وردك من القرآن الكريم</p>
-              <h2 className="mt-1 text-xl font-bold text-primary-900 dark:text-ink-night">{lastRead ? "متابعة القراءة" : "اجعل للقرآن نصيباً من يومك"}</h2>
-              <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">{lastRead ? prayerTitle(lastRead) : "ابدأ تلاوتك من أول المصحف، واحفظ موضعك لتعود إليه."}</p>
-            </div>
-            <span className="hidden rounded-full border border-outline px-3 py-1 text-xs text-ink-muted dark:border-outline-night dark:text-ink-night-muted sm:inline-flex">{lastRead ? `صفحة ${lastRead.page}` : "بداية مباركة"}</span>
-          </div>
-          <div className="mt-auto pt-7">
-            <Link href={lastRead ? `/quran?verse=${encodeURIComponent(lastRead.verseKey)}&page=${lastRead.page}` : "/quran?surah=1"} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary-700 px-6 text-sm font-bold text-white transition hover:bg-primary-900">
-              {lastRead ? "تابع التلاوة" : "ابدأ القراءة"}<Icon name="arrow" className="size-4 rotate-180" />
-            </Link>
-          </div>
-        </article>
-
-        <article className="rounded-[24px] border border-outline bg-surface p-6 shadow-calm dark:border-outline-night dark:bg-surface-night lg:col-span-6 sm:p-7">
-          <div className="flex items-center gap-3">
-            <span className="grid size-11 place-items-center rounded-2xl bg-primary-100 text-primary-700 dark:bg-surface-night-high dark:text-primary-300"><Icon name="sparkles" className="size-5" /></span>
-            <div>
-              <p className="text-xs font-semibold text-gold">لحظات ذكر</p>
-              <h2 className="text-lg font-bold text-primary-900 dark:text-ink-night">أذكار تحفظ يومك</h2>
-            </div>
-          </div>
-          <p className="mt-4 text-sm leading-7 text-ink-muted dark:text-ink-night-muted">ابدأ يومك بذكر الله، واختمه بما يطمئن قلبك.</p>
-          <div className="mt-4 grid grid-cols-2 gap-3">
-            <Link href="/azkar?period=morning" className="flex min-h-12 items-center justify-between gap-2 rounded-2xl border border-outline bg-surface-canvas px-3 text-sm font-semibold text-primary-900 transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night-canvas dark:text-primary-300">
-              أذكار الصباح <Icon name="chevron" className="size-4 rotate-180" />
-            </Link>
-            <Link href="/azkar?period=evening" className="flex min-h-12 items-center justify-between gap-2 rounded-2xl border border-outline bg-surface-canvas px-3 text-sm font-semibold text-primary-900 transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night-canvas dark:text-primary-300">
-              أذكار المساء <Icon name="chevron" className="size-4 rotate-180" />
-            </Link>
-          </div>
-          <Link href="/azkar" className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-primary-700 hover:text-primary-900 dark:text-primary-300">
-            تصفّح الأذكار <Icon name="arrow" className="size-4 rotate-180" />
+      <section className="space-y-2" aria-labelledby="prayer-strip-title">
+        <div className="flex items-center justify-between px-1">
+          <h3 id="prayer-strip-title" className="font-bold text-primary-900 dark:text-ink-night">صلوات اليوم</h3>
+          <Link href="/prayer-times" className="flex items-center gap-0.5 text-xs font-semibold text-primary-700 dark:text-primary-300">
+            كل المواقيت <Icon name="chevron" className="size-4 rotate-180" />
           </Link>
-        </article>
+        </div>
+        <div className="grid grid-cols-3 gap-2 lg:grid-cols-6 lg:gap-3">
+          {schedule?.rows.map((row) => {
+            const isNext = row.key === schedule.next.key;
+            const isCurrent = !isNext && row.key === currentKey;
+            const isSunrise = row.key === "sunrise";
+            const isPassed = row.isPrayer && now !== null && row.dateTime.getTime() < now && !isNext && !isCurrent;
+            const tile = isNext
+              ? "border-2 border-gold bg-gold-light shadow-calm dark:bg-surface-night-high"
+              : isCurrent
+                ? "border border-primary-500 bg-primary-100 shadow-calm dark:bg-surface-night-high"
+                : isSunrise
+                  ? "border border-dashed border-outline bg-surface-canvas dark:border-outline-night dark:bg-surface-night-canvas"
+                  : "border border-outline bg-surface dark:border-outline-night dark:bg-surface-night";
+            const status = isNext ? "القادمة" : isCurrent ? "الحالية" : isSunrise ? "ليست صلاة" : isPassed ? "انقضت" : "";
+            return (
+              <div key={row.key} className={`rounded-xl p-3 text-center ${tile} ${isPassed ? "opacity-60" : ""}`}>
+                <span className={`block text-xs ${isNext || isCurrent ? "font-bold text-primary-900 dark:text-primary-300" : "text-ink-muted dark:text-ink-night-muted"}`}>{row.label}</span>
+                <span className={`block text-sm font-bold tabular-nums ${isSunrise ? "text-ink-muted dark:text-ink-night-muted" : "text-ink dark:text-ink-night"}`} dir="ltr">{formatPrayerTime(row.dateTime, settings.location.timezone)}</span>
+                <span className={`mt-0.5 block min-h-[0.9rem] text-[10px] ${isNext ? "font-bold text-gold dark:text-[#F2CF66]" : isCurrent ? "font-bold text-primary-700 dark:text-primary-300" : "text-ink-muted dark:text-ink-night-muted"}`}>{status}</span>
+              </div>
+            );
+          }) ?? prayerDefinitions.map((row) => (
+            <div key={row.key} className="animate-pulse rounded-xl border border-outline bg-surface p-3 text-center dark:border-outline-night dark:bg-surface-night">
+              <span className="block text-xs text-ink-muted dark:text-ink-night-muted">{row.label}</span>
+              <span dir="ltr" className="block text-sm text-ink-muted dark:text-ink-night-muted">--:--</span>
+              <span className="block min-h-[0.9rem]" />
+            </div>
+          ))}
+        </div>
+        <p className="px-1 text-[10px] text-ink-muted dark:text-ink-night-muted">{schedule?.source === "ummahapi" ? "المصدر: UmmahAPI" : "حساب محلي"} · {settings.location.name}</p>
+      </section>
 
-        <Link href="/qibla" className="group flex flex-col justify-between rounded-[24px] border border-outline bg-surface p-6 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night sm:p-7 lg:col-span-6">
+      <section className="grid gap-4 lg:grid-cols-12" aria-label="اختصاراتك اليومية">
+        <article className="rounded-2xl border border-outline bg-surface p-4 shadow-calm dark:border-outline-night dark:bg-surface-night lg:col-span-8 lg:p-6">
           <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <span className="grid size-11 place-items-center rounded-2xl bg-gold-light text-gold dark:bg-surface-night-high dark:text-[#F2CF66]"><Icon name="compass" className="size-5" /></span>
+            <div className="flex items-center gap-2.5">
+              <span className="grid size-9 place-items-center rounded-lg bg-primary-100 text-primary-700 dark:bg-surface-night-high dark:text-primary-300"><Icon name="book" className="size-5" /></span>
               <div>
-                <p className="text-xs font-semibold text-gold">اتجاه مكة المكرمة</p>
-                <h2 className="text-lg font-bold text-primary-900 dark:text-ink-night">القبلة</h2>
+                <h2 className="font-bold text-primary-900 dark:text-ink-night">{lastRead ? "آخر قراءة" : "اجعل للقرآن نصيباً من يومك"}</h2>
+                <p className="text-xs text-ink-muted dark:text-ink-night-muted">{lastRead ? `${prayerTitle(lastRead)} · صفحة ${lastRead.page}` : "ابدأ تلاوتك من أول المصحف، واحفظ موضعك لتعود إليه."}</p>
               </div>
             </div>
-            <span className="grid size-10 place-items-center rounded-full bg-primary-100 text-primary-700 transition group-hover:bg-primary-700 group-hover:text-white dark:bg-surface-night-high dark:text-primary-300"><Icon name="arrow" className="size-4 rotate-180" /></span>
+            <Link href={lastRead ? `/quran?verse=${encodeURIComponent(lastRead.verseKey)}&page=${lastRead.page}` : "/quran?surah=1"} className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full bg-primary-100/70 px-4 text-xs font-bold text-primary-700 transition hover:bg-primary-100 dark:bg-surface-night-high dark:text-primary-300">
+              {lastRead ? "متابعة" : "ابدأ القراءة"} <Icon name="arrow" className="size-3.5 rotate-180" />
+            </Link>
           </div>
-          <div className="mt-6 flex items-end justify-between gap-3">
-            <p className="text-sm text-ink-muted dark:text-ink-night-muted">المسافة إلى الكعبة {formatDistance(qibla.distanceKm)} كم</p>
-            <p className="font-mono text-3xl font-bold text-primary-700 dark:text-primary-300" dir="ltr">{formatBearing(qibla.bearing)}°</p>
-          </div>
-        </Link>
+        </article>
+
+        <div className="grid grid-cols-2 gap-3 lg:col-span-4 lg:grid-cols-1">
+          <Link href="/qibla" className="flex flex-col justify-between rounded-2xl border border-outline bg-surface p-4 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="grid size-9 place-items-center rounded-full bg-primary-100 text-primary-700 dark:bg-surface-night-high dark:text-primary-300"><Icon name="compass" className="size-5" /></span>
+              <span className="text-xs font-bold text-gold dark:text-[#F2CF66]" dir="ltr">{formatBearing(qibla.bearing)}°</span>
+            </div>
+            <div>
+              <span className="block font-bold text-primary-900 dark:text-ink-night">بوصلة القبلة</span>
+              <span className="text-xs text-ink-muted dark:text-ink-night-muted">{formatDistance(qibla.distanceKm)} كم إلى الكعبة</span>
+            </div>
+          </Link>
+
+          <Link href={`/azkar?period=${azkarPeriod}`} className="flex flex-col justify-between rounded-2xl border border-outline bg-surface p-4 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="grid size-9 place-items-center rounded-full bg-gold-light text-gold dark:bg-surface-night-high dark:text-[#F2CF66]"><Icon name="sparkles" className="size-5" /></span>
+              <span className="rounded-full bg-primary-100 px-2 py-0.5 text-xs font-bold text-primary-700 dark:bg-surface-night-high dark:text-primary-300">{azkarLabel}</span>
+            </div>
+            <div>
+              <span className="block font-bold text-primary-900 dark:text-ink-night">أذكار {azkarLabel}</span>
+              <span className="text-xs text-ink-muted dark:text-ink-night-muted">الورد اليومي المقترح</span>
+            </div>
+          </Link>
+        </div>
       </section>
 
       <p className="pb-2 text-center text-xs text-ink-muted dark:text-ink-night-muted">اللهم اجعل هذا اليوم عامراً بذكرك وشكرك وحسن عبادتك</p>
