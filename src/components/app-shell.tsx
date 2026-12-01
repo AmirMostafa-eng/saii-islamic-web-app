@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/icons";
+import { Logo } from "@/components/logo";
 import { useTheme } from "@/components/theme-provider";
 import { defaultSettings, getSettings, type PrayerSettings } from "@/lib/storage";
 
@@ -33,12 +34,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-surface-canvas text-ink transition-colors dark:bg-surface-night-canvas dark:text-ink-night">
       <aside className="fixed inset-y-0 right-0 z-30 hidden w-[17rem] flex-col border-l border-outline bg-surface px-5 py-7 dark:border-outline-night dark:bg-surface-night lg:flex">
-        <Link href="/" className="mb-10 flex items-center gap-3 px-2" aria-label="سكينة، الرئيسية">
-          <span className="grid size-12 place-items-center rounded-2xl bg-primary-900 text-gold-light">
-            <Icon name="moon" className="size-6" />
-          </span>
+        <Link href="/" className="mb-10 flex items-center gap-3 px-2" aria-label="سعي، الرئيسية">
+          <Logo className="size-12" />
           <span>
-            <span className="block text-xl font-bold tracking-tight text-primary-900 dark:text-primary-300">سَكِينَة</span>
+            <span className="block text-xl font-bold tracking-tight text-primary-900 dark:text-primary-300">سعي</span>
             <span className="text-xs text-ink-muted dark:text-ink-night-muted">رفيقك للعبادة اليومية</span>
           </span>
         </Link>
@@ -79,10 +78,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <header className="sticky top-0 z-20 border-b border-outline bg-surface/95 px-4 py-3 backdrop-blur dark:border-outline-night dark:bg-surface-night/95 lg:hidden">
         <div className="mx-auto flex max-w-2xl items-center justify-between">
-          <Link href="/" className="flex items-center gap-2.5" aria-label="سكينة، الرئيسية">
-            <span className="grid size-10 place-items-center rounded-xl bg-primary-900 text-gold-light"><Icon name="moon" className="size-5" /></span>
+          <Link href="/" className="flex items-center gap-2.5" aria-label="سعي، الرئيسية">
+            <Logo className="size-10" />
             <span>
-              <span className="block text-base font-bold leading-tight text-primary-900 dark:text-primary-300">سَكِينَة</span>
+              <span className="block text-base font-bold leading-tight text-primary-900 dark:text-primary-300">سعي</span>
               <span className="text-xs text-ink-muted dark:text-ink-night-muted">{settings.location.name} · <HijriDate inline timezone={settings.location.timezone} /></span>
             </span>
           </Link>

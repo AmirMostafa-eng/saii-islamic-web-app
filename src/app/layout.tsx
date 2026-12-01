@@ -4,10 +4,11 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { ServiceWorkerRegistration } from "@/components/service-worker";
 
 export const metadata: Metadata = {
-  title: "سكينة — عبادتك اليومية في مكان واحد",
+  title: "سعي — عبادتك اليومية في مكان واحد",
   description:
-    "سكينة رفيقك اليومي لمواقيت الصلاة والقبلة والأذكار وقراءة القرآن الكريم.",
-  applicationName: "سكينة",
+    "سعي رفيقك اليومي لمواقيت الصلاة والقبلة والأذكار وقراءة القرآن الكريم.",
+  applicationName: "سعي",
+  icons: { icon: "/favicon.svg", apple: "/apple-icon.png" },
   manifest: "/manifest.webmanifest",
 };
 
