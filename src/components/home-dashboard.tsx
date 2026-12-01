@@ -194,7 +194,7 @@ export function HomeDashboard() {
                   : "border border-outline bg-surface dark:border-outline-night dark:bg-surface-night";
             const status = isNext ? "القادمة" : isCurrent ? "الحالية" : isSunrise ? "ليست صلاة" : isPassed ? "انقضت" : "";
             return (
-              <div key={row.key} className={`rounded-xl p-3 text-center ${tile} ${isPassed ? "opacity-60" : ""}`}>
+              <div key={row.key} className={`min-w-0 rounded-xl px-1.5 py-3 text-center min-[360px]:px-3 ${tile} ${isPassed ? "opacity-60" : ""}`}>
                 <span className={`block text-xs ${isNext || isCurrent ? "font-bold text-primary-900 dark:text-primary-300" : "text-ink-muted dark:text-ink-night-muted"}`}>{row.label}</span>
                 <span className={`block text-sm font-bold tabular-nums ${isSunrise ? "text-ink-muted dark:text-ink-night-muted" : "text-ink dark:text-ink-night"}`} dir="ltr">{formatPrayerTime(row.dateTime, settings.location.timezone)}</span>
                 <span className={`mt-0.5 block min-h-[0.9rem] text-[10px] ${isNext ? "font-bold text-gold dark:text-[#E8B04A]" : isCurrent ? "font-bold text-primary-700 dark:text-primary-300" : "text-ink-muted dark:text-ink-night-muted"}`}>{status}</span>

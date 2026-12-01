@@ -78,16 +78,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <header className="sticky top-0 z-20 border-b border-outline bg-surface/95 px-4 py-3 backdrop-blur dark:border-outline-night dark:bg-surface-night/95 lg:hidden">
         <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between">
-          <div className="min-w-0">
-            <Link href="/" className="flex items-center gap-2.5" aria-label="سعي، الرئيسية">
-              <Logo className="size-10 shrink-0" />
+          <div className="min-w-0 shrink">
+            <Link href="/" className="flex items-center gap-2" aria-label="سعي، الرئيسية">
+              <Logo className="size-9 shrink-0 min-[360px]:size-10" />
               <span className="font-brand text-2xl font-bold leading-none text-primary-900 dark:text-primary-300">سعي</span>
             </Link>
           </div>
-          <div className="flex items-center gap-1">
-            <button type="button" aria-label="البحث" className="grid size-11 place-items-center rounded-full text-ink-muted hover:bg-surface-canvas dark:text-ink-night-muted dark:hover:bg-surface-night-high"><Icon name="search" className="size-5" /></button>
-            <button type="button" aria-label="التنبيهات" className="grid size-11 place-items-center rounded-full text-ink-muted hover:bg-surface-canvas dark:text-ink-night-muted dark:hover:bg-surface-night-high"><Icon name="bell" className="size-5" /></button>
-            <Link href="/settings" aria-label="الإعدادات" className="grid size-11 place-items-center rounded-full text-ink-muted hover:bg-surface-canvas dark:text-ink-night-muted dark:hover:bg-surface-night-high"><Icon name="settings" className="size-5" /></Link>
+          <div className="flex shrink-0 items-center gap-0 min-[360px]:gap-1">
+            <button type="button" aria-label="البحث" className="grid size-9 place-items-center min-[360px]:size-11 rounded-full text-ink-muted hover:bg-surface-canvas dark:text-ink-night-muted dark:hover:bg-surface-night-high"><Icon name="search" className="size-5" /></button>
+            <button type="button" aria-label="التنبيهات" className="grid size-9 place-items-center min-[360px]:size-11 rounded-full text-ink-muted hover:bg-surface-canvas dark:text-ink-night-muted dark:hover:bg-surface-night-high"><Icon name="bell" className="size-5" /></button>
+            <Link href="/settings" aria-label="الإعدادات" className="grid size-9 place-items-center min-[360px]:size-11 rounded-full text-ink-muted hover:bg-surface-canvas dark:text-ink-night-muted dark:hover:bg-surface-night-high"><Icon name="settings" className="size-5" /></Link>
             <ThemeButton theme={theme} toggleTheme={toggleTheme} compact />
           </div>
           <div className="mt-1 w-full text-xs text-ink-muted dark:text-ink-night-muted">{settings.location.name} · <HijriDate inline timezone={settings.location.timezone} /></div>
@@ -114,13 +114,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
 
-      <nav aria-label="التنقل الرئيسي" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-outline bg-surface/95 px-1 pb-[max(env(safe-area-inset-bottom),0.25rem)] pt-1.5 backdrop-blur dark:border-outline-night dark:bg-surface-night/95 lg:hidden">
+      <nav aria-label="التنقل الرئيسي" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-[repeat(5,minmax(0,1fr))] border-t border-outline bg-surface/95 px-1 pb-[max(env(safe-area-inset-bottom),0.25rem)] pt-1.5 backdrop-blur dark:border-outline-night dark:bg-surface-night/95 lg:hidden">
         {navigation.map((item) => {
           const active = pathname === item.href;
           return (
-            <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={`flex min-h-[3.5rem] flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold ${active ? "text-primary-700 dark:text-primary-300" : "text-ink-muted dark:text-ink-night-muted"}`}>
+            <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={`flex min-h-[3.5rem] min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-0.5 text-center text-[9px] font-semibold leading-tight min-[360px]:text-[10px] ${active ? "text-primary-700 dark:text-primary-300" : "text-ink-muted dark:text-ink-night-muted"}`}>
               <Icon name={item.icon} className="size-5" />
-              <span>{item.label}</span>
+              <span className="max-w-full break-words">{item.label}</span>
             </Link>
           );
         })}
