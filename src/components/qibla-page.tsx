@@ -158,7 +158,7 @@ export function QiblaPage() {
             <p className="text-sm font-bold text-primary-900 dark:text-ink-night">دقة البوصلة</p>
             <p className="mt-2 text-xs leading-6 text-ink-muted dark:text-ink-night-muted">قد تختلف قراءة الهاتف بضع درجات بسبب الشمال المغناطيسي والمعادن القريبة. أبعِد الهاتف عن الأغطية المغناطيسية وحرّكه على شكل رقم ٨.</p>
           </div>
-          <p className="hidden rounded-2xl border border-outline px-4 py-3 text-xs leading-6 text-ink-muted dark:border-outline-night dark:text-ink-night-muted lg:block">تظهر هنا بوصلة ثابتة لأن الحاسوب لا يوفّر مستشعر اتجاه. افتح سكينة على هاتفك لاستخدام البوصلة الحية.</p>
+          <p className="hidden rounded-2xl border border-outline px-4 py-3 text-xs leading-6 text-ink-muted dark:border-outline-night dark:text-ink-night-muted lg:block">تظهر هنا بوصلة ثابتة لأن الحاسوب لا يوفّر مستشعر اتجاه. افتح سعي على هاتفك لاستخدام البوصلة الحية.</p>
         </aside>
       </section>
       <p className="text-center text-xs text-ink-muted dark:text-ink-night-muted">اتجاه القبلة محسوب من إحداثيات موقعك إلى الكعبة المشرفة في مكة المكرمة.</p>

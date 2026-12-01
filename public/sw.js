@@ -1,6 +1,6 @@
 const CACHE = "sakina-static-v1";
 const FONT_CACHE = "sakina-fonts-v1";
-const APP_ASSETS = ["/", "/quran", "/prayer-times", "/qibla", "/azkar", "/settings", "/bookmarks", "/manifest.webmanifest", "/icon.svg", "/data/surahs.json", "/data/reciters.json", "/data/quran-uthmani.json"];
+const APP_ASSETS = ["/", "/quran", "/prayer-times", "/qibla", "/azkar", "/settings", "/bookmarks", "/manifest.webmanifest", "/icon.svg", "/favicon.svg", "/data/surahs.json", "/data/reciters.json", "/data/quran-uthmani.json"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(APP_ASSETS)).then(() => self.skipWaiting()));
