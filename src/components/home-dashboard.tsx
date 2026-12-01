@@ -212,7 +212,7 @@ export function HomeDashboard() {
       </section>
 
       <section className="grid gap-4 lg:grid-cols-12" aria-label="اختصاراتك اليومية">
-        <article className="rounded-2xl border border-outline bg-surface p-4 shadow-calm dark:border-outline-night dark:bg-surface-night lg:col-span-8 lg:p-6">
+        <article className="rounded-2xl border border-outline bg-surface p-4 shadow-calm dark:border-outline-night dark:bg-surface-night lg:col-span-12 lg:p-6">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <span className="grid size-9 place-items-center rounded-lg bg-primary-100 text-primary-700 dark:bg-surface-night-high dark:text-primary-300"><Icon name="book" className="size-5" /></span>
@@ -227,7 +227,7 @@ export function HomeDashboard() {
           </div>
         </article>
 
-        <div className="grid grid-cols-2 gap-3 lg:col-span-4 lg:grid-cols-1">
+        <div className="grid grid-cols-2 gap-3 lg:col-span-12 lg:gap-4">
           <Link href="/qibla" className="flex flex-col justify-between rounded-2xl border border-outline bg-surface p-4 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night">
             <div className="mb-2 flex items-center justify-between">
               <span className="grid size-9 place-items-center rounded-full bg-primary-100 text-primary-700 dark:bg-surface-night-high dark:text-primary-300"><Icon name="compass" className="size-5" /></span>
@@ -239,7 +239,7 @@ export function HomeDashboard() {
             </div>
           </Link>
 
-          <Link href={`/azkar?period=${azkarPeriod}`} className="flex flex-col justify-between rounded-2xl border border-outline bg-surface p-4 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night">
+          <Link href={`/azkar?period=${azkarPeriod}`} className="order-first flex flex-col justify-between rounded-2xl border border-outline bg-surface p-4 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night">
             <div className="mb-2 flex items-center justify-between">
               <span className="grid size-9 place-items-center rounded-full bg-gold-light text-gold dark:bg-surface-night-high dark:text-[#E8B04A]"><Icon name="sparkles" className="size-5" /></span>
               <span className="rounded-full bg-primary-100 px-2 py-0.5 text-xs font-bold text-primary-700 dark:bg-surface-night-high dark:text-primary-300">{azkarLabel}</span>
