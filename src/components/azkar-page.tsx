@@ -209,7 +209,7 @@ export function AzkarPage() {
               <div className="flex items-center gap-3">
                 <div className="min-w-32">
                   <div className="flex justify-between text-xs"><span>إنجاز الورد</span><span>{progressPercent.toLocaleString("ar-EG")}٪</span></div>
-                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-[#F2CF66] transition-[width]" style={{ width: `${progressPercent}%` }} /></div>
+                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-[#E8B04A] transition-[width]" style={{ width: `${progressPercent}%` }} /></div>
                 </div>
                 <button type="button" onClick={resetChapter} aria-label="إعادة عدادات الباب" className="grid size-11 place-items-center rounded-full bg-white/10 hover:bg-white/20"><span aria-hidden="true">↻</span></button>
               </div>
@@ -227,7 +227,7 @@ export function AzkarPage() {
             return (
               <article key={`${selected}-${index}`} className={`rounded-[24px] border bg-surface p-5 shadow-calm transition-colors dark:bg-surface-night sm:p-7 ${completed ? "border-primary-300 dark:border-primary-700" : "border-outline dark:border-outline-night"}`}>
                 <div className="mb-4 flex items-center justify-between gap-3">
-                  <span className="rounded-full bg-gold-light px-3 py-1 text-xs font-bold text-gold dark:bg-surface-night-high dark:text-[#F2CF66]">الذكر {(index + 1).toLocaleString("ar-EG")}</span>
+                  <span className="rounded-full bg-gold-light px-3 py-1 text-xs font-bold text-gold dark:bg-surface-night-high dark:text-[#E8B04A]">الذكر {(index + 1).toLocaleString("ar-EG")}</span>
                   <span className="text-xs text-ink-muted dark:text-ink-night-muted">{completed ? "أتممت هذا الذكر" : `التكرار المطلوب: ${Math.max(1, dhikr.Count).toLocaleString("ar-EG")}`}</span>
                 </div>
                 <p lang="ar" className="font-quran text-xl leading-[2.15] text-primary-900 dark:text-ink-night sm:text-2xl">{dhikr.Text}</p>
