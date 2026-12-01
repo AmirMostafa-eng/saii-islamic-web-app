@@ -118,7 +118,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {navigation.map((item) => {
           const active = pathname === item.href;
           return (
-            <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={`flex min-h-[3.5rem] flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold ${active ? "text-primary-700 dark:text-primary-300" : "text-ink-muted dark:text-ink-night-muted"}`}>
+            <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={`flex min-h-[3.5rem] flex-col items-center justify-start gap-1 rounded-xl pt-2 text-center text-[10px] font-semibold ${active ? "text-primary-700 dark:text-primary-300" : "text-ink-muted dark:text-ink-night-muted"}`}>
               <Icon name={item.icon} className="size-5" />
               <span>{item.label}</span>
             </Link>
