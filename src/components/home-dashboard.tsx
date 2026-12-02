@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@/components/icons";
 import { dateInTimeZone, fetchPrayerDay, formatPrayerTime, localPrayerDay, prayerDefinitions, type PrayerDay } from "@/lib/prayer-times";
-import { formatDistance, localQibla } from "@/lib/qibla";
 import { defaultSettings, getLastRead, getSettings, type LastRead, type PrayerSettings } from "@/lib/storage";
 
 function formatCountdown(milliseconds: number) {
@@ -37,7 +36,6 @@ export function HomeDashboard() {
   const [lastRead, setLastRead] = useState<LastRead | null>(null);
   const [settings, setSettings] = useState<PrayerSettings>(defaultSettings);
   const [apiDay, setApiDay] = useState<PrayerDay | null>(null);
-  const qibla = useMemo(() => localQibla(settings.location), [settings.location]);
   const todayDate = now === null ? "" : dateInTimeZone(now, settings.location.timezone);
   const schedule = useMemo(() => {
     if (now === null || !todayDate) return null;
@@ -222,15 +220,7 @@ export function HomeDashboard() {
           </div>
         </Link>
 
-        <div className="grid grid-cols-3 gap-3 lg:col-span-12 lg:gap-4">
-          <Link href="/qibla" className="flex flex-row-reverse items-center justify-between gap-2 rounded-2xl border border-outline bg-surface p-3 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night lg:gap-3 lg:p-4">
-            <span className="grid size-8 shrink-0 place-items-center lg:size-9 rounded-full bg-primary-100 text-primary-700 dark:bg-surface-night-high dark:text-primary-300"><Icon name="compass" className="size-5" /></span>
-            <span className="min-w-0">
-              <span className="block text-sm font-bold text-primary-900 dark:text-ink-night lg:text-base">بوصلة القبلة</span>
-              <span className="block text-[10px] leading-snug text-ink-muted dark:text-ink-night-muted lg:text-xs">{formatDistance(qibla.distanceKm)} كم إلى الكعبة</span>
-            </span>
-          </Link>
-
+        <div className="grid grid-cols-2 gap-3 lg:col-span-12 lg:gap-4">
           <Link href={`/azkar?period=${azkarPeriod}`} className="order-first flex flex-row-reverse items-center justify-between gap-2 rounded-2xl border border-outline bg-surface p-3 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night lg:gap-3 lg:p-4">
             <span className="grid size-8 shrink-0 place-items-center lg:size-9 rounded-full bg-gold-light text-gold dark:bg-surface-night-high dark:text-[#E8B04A]"><Icon name="sparkles" className="size-5" /></span>
             <span className="min-w-0">
