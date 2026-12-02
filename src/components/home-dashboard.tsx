@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@/components/icons";
 import { dateInTimeZone, fetchPrayerDay, formatPrayerTime, localPrayerDay, prayerDefinitions, type PrayerDay } from "@/lib/prayer-times";
-import { formatBearing, formatDistance, localQibla } from "@/lib/qibla";
+import { formatDistance, localQibla } from "@/lib/qibla";
 import { defaultSettings, getLastRead, getSettings, type LastRead, type PrayerSettings } from "@/lib/storage";
 
 function formatCountdown(milliseconds: number) {
@@ -231,7 +231,6 @@ export function HomeDashboard() {
           <Link href="/qibla" className="flex flex-col justify-between rounded-2xl border border-outline bg-surface p-4 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night">
             <div className="mb-2 flex items-center justify-between">
               <span className="grid size-9 place-items-center rounded-full bg-primary-100 text-primary-700 dark:bg-surface-night-high dark:text-primary-300"><Icon name="compass" className="size-5" /></span>
-              <span className="text-xs font-bold text-gold dark:text-[#E8B04A]" dir="ltr">{formatBearing(qibla.bearing)}°</span>
             </div>
             <div>
               <span className="block font-bold text-primary-900 dark:text-ink-night">بوصلة القبلة</span>
@@ -242,7 +241,6 @@ export function HomeDashboard() {
           <Link href={`/azkar?period=${azkarPeriod}`} className="order-first flex flex-col justify-between rounded-2xl border border-outline bg-surface p-4 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night">
             <div className="mb-2 flex items-center justify-between">
               <span className="grid size-9 place-items-center rounded-full bg-gold-light text-gold dark:bg-surface-night-high dark:text-[#E8B04A]"><Icon name="sparkles" className="size-5" /></span>
-              <span className="rounded-full bg-primary-100 px-2 py-0.5 text-xs font-bold text-primary-700 dark:bg-surface-night-high dark:text-primary-300">{azkarLabel}</span>
             </div>
             <div>
               <span className="block font-bold text-primary-900 dark:text-ink-night">أذكار {azkarLabel}</span>
