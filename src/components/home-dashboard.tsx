@@ -159,7 +159,6 @@ export function HomeDashboard() {
           {progress ? (
             <div className="mt-5 space-y-1.5">
               <div className="flex justify-between text-xs text-primary-300">
-                <span>انقضى من {progress.previous.label} {progress.percent}٪</span>
                 <span>{progress.previous.label} <span dir="ltr" className="tabular-nums">{formatPrayerTime(progress.previous.dateTime, settings.location.timezone)}</span></span>
               </div>
               <div className="h-2 w-full overflow-hidden rounded-full bg-black/30" role="progressbar" aria-valuenow={progress.percent} aria-valuemin={0} aria-valuemax={100}>
