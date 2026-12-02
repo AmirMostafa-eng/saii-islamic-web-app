@@ -222,22 +222,30 @@ export function HomeDashboard() {
           </div>
         </Link>
 
-        <div className="grid grid-cols-2 gap-3 lg:col-span-12 lg:gap-4">
-          <Link href="/qibla" className="flex flex-row-reverse items-center justify-between gap-3 rounded-2xl border border-outline bg-surface p-4 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-100 text-primary-700 dark:bg-surface-night-high dark:text-primary-300"><Icon name="compass" className="size-5" /></span>
+        <div className="grid grid-cols-3 gap-3 lg:col-span-12 lg:gap-4">
+          <Link href="/qibla" className="flex flex-row-reverse items-center justify-between gap-2 rounded-2xl border border-outline bg-surface p-3 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night lg:gap-3 lg:p-4">
+            <span className="grid size-8 shrink-0 place-items-center lg:size-9 rounded-full bg-primary-100 text-primary-700 dark:bg-surface-night-high dark:text-primary-300"><Icon name="compass" className="size-5" /></span>
             <span className="min-w-0">
-              <span className="block font-bold text-primary-900 dark:text-ink-night">بوصلة القبلة</span>
-              <span className="block text-xs text-ink-muted dark:text-ink-night-muted">{formatDistance(qibla.distanceKm)} كم إلى الكعبة</span>
+              <span className="block text-sm font-bold text-primary-900 dark:text-ink-night lg:text-base">بوصلة القبلة</span>
+              <span className="block text-[10px] leading-snug text-ink-muted dark:text-ink-night-muted lg:text-xs">{formatDistance(qibla.distanceKm)} كم إلى الكعبة</span>
             </span>
           </Link>
 
-          <Link href={`/azkar?period=${azkarPeriod}`} className="order-first flex flex-row-reverse items-center justify-between gap-3 rounded-2xl border border-outline bg-surface p-4 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gold-light text-gold dark:bg-surface-night-high dark:text-[#E8B04A]"><Icon name="sparkles" className="size-5" /></span>
+          <Link href={`/azkar?period=${azkarPeriod}`} className="order-first flex flex-row-reverse items-center justify-between gap-2 rounded-2xl border border-outline bg-surface p-3 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night lg:gap-3 lg:p-4">
+            <span className="grid size-8 shrink-0 place-items-center lg:size-9 rounded-full bg-gold-light text-gold dark:bg-surface-night-high dark:text-[#E8B04A]"><Icon name="sparkles" className="size-5" /></span>
             <span className="min-w-0">
-              <span className="block font-bold text-primary-900 dark:text-ink-night">أذكار {azkarLabel}</span>
-              <span className="block text-xs text-ink-muted dark:text-ink-night-muted">الورد اليومي المقترح</span>
+              <span className="block text-sm font-bold text-primary-900 dark:text-ink-night lg:text-base">أذكار {azkarLabel}</span>
+              <span className="block text-[10px] leading-snug text-ink-muted dark:text-ink-night-muted lg:text-xs">الورد اليومي المقترح</span>
             </span>
           </Link>
+
+          <article className="flex flex-row-reverse items-center justify-between gap-2 rounded-2xl border border-outline bg-surface p-3 shadow-calm dark:border-outline-night dark:bg-surface-night lg:gap-3 lg:p-4">
+            <span className="grid size-8 shrink-0 place-items-center lg:size-9 rounded-full bg-primary-100 text-primary-700 dark:bg-surface-night-high dark:text-primary-300"><Icon name="play" className="size-5" /></span>
+            <span className="min-w-0">
+              <span className="block text-sm font-bold text-primary-900 dark:text-ink-night lg:text-base">الصوتيات</span>
+              <span className="block text-[10px] leading-snug text-ink-muted dark:text-ink-night-muted lg:text-xs">الاستماع للقرآن</span>
+            </span>
+          </article>
         </div>
       </section>
 
