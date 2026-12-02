@@ -212,20 +212,15 @@ export function HomeDashboard() {
       </section>
 
       <section className="grid gap-4 lg:grid-cols-12" aria-label="اختصاراتك اليومية">
-        <article className="rounded-2xl border border-outline bg-surface p-4 shadow-calm dark:border-outline-night dark:bg-surface-night lg:col-span-12 lg:p-6">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <span className="grid size-9 place-items-center rounded-lg bg-primary-100 text-primary-700 dark:bg-surface-night-high dark:text-primary-300"><Icon name="book" className="size-5" /></span>
-              <div>
-                <h2 className="font-bold text-primary-900 dark:text-ink-night">{lastRead ? "آخر قراءة" : "اجعل للقرآن نصيباً من يومك"}</h2>
-                <p className="text-xs text-ink-muted dark:text-ink-night-muted">{lastRead ? `${prayerTitle(lastRead)} · صفحة ${lastRead.page}` : "ابدأ تلاوتك من أول المصحف، واحفظ موضعك لتعود إليه."}</p>
-              </div>
+        <Link href={lastRead ? `/quran?verse=${encodeURIComponent(lastRead.verseKey)}&page=${lastRead.page}` : "/quran?surah=1"} className="block rounded-2xl border border-outline bg-surface p-4 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night lg:col-span-12 lg:p-6">
+          <div className="flex items-center gap-2.5">
+            <span className="grid size-9 place-items-center rounded-lg bg-primary-100 text-primary-700 dark:bg-surface-night-high dark:text-primary-300"><Icon name="book" className="size-5" /></span>
+            <div>
+              <h2 className="font-bold text-primary-900 dark:text-ink-night">{lastRead ? "آخر قراءة" : "اجعل للقرآن نصيباً من يومك"}</h2>
+              <p className="text-xs text-ink-muted dark:text-ink-night-muted">{lastRead ? `${prayerTitle(lastRead)} · صفحة ${lastRead.page}` : "ابدأ تلاوتك من أول المصحف، واحفظ موضعك لتعود إليه."}</p>
             </div>
-            <Link href={lastRead ? `/quran?verse=${encodeURIComponent(lastRead.verseKey)}&page=${lastRead.page}` : "/quran?surah=1"} className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full bg-primary-100/70 px-4 text-xs font-bold text-primary-700 transition hover:bg-primary-100 dark:bg-surface-night-high dark:text-primary-300">
-              {lastRead ? "متابعة" : "ابدأ القراءة"} <Icon name="arrow" className="size-3.5 rotate-180" />
-            </Link>
           </div>
-        </article>
+        </Link>
 
         <div className="grid grid-cols-2 gap-3 lg:col-span-12 lg:gap-4">
           <Link href="/qibla" className="flex flex-col justify-between rounded-2xl border border-outline bg-surface p-4 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night">
