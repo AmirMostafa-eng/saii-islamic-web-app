@@ -209,8 +209,8 @@ export function HomeDashboard() {
         <p className="px-1 text-[10px] text-ink-muted dark:text-ink-night-muted">{schedule?.source === "ummahapi" ? "المصدر: UmmahAPI" : "حساب محلي"} · {settings.location.name}</p>
       </section>
 
-      <section className="grid gap-4 lg:grid-cols-12" aria-label="اختصاراتك اليومية">
-        <Link href={lastRead ? `/quran?verse=${encodeURIComponent(lastRead.verseKey)}&page=${lastRead.page}` : "/quran?surah=1"} className="block rounded-2xl border border-outline bg-surface p-4 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night lg:col-span-12 lg:p-6">
+      <section className="grid gap-4 lg:grid-cols-12 xl:grid-cols-3" aria-label="اختصاراتك اليومية">
+        <Link href={lastRead ? `/quran?verse=${encodeURIComponent(lastRead.verseKey)}&page=${lastRead.page}` : "/quran?surah=1"} className="block rounded-2xl border border-outline bg-surface p-4 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night lg:col-span-12 lg:p-6 xl:col-span-1 xl:p-4">
           <div className="flex flex-row-reverse items-center justify-between gap-2.5">
             <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-100 text-primary-700 dark:bg-surface-night-high dark:text-primary-300"><Icon name="book" className="size-5" /></span>
             <div>
@@ -220,7 +220,7 @@ export function HomeDashboard() {
           </div>
         </Link>
 
-        <div className="grid grid-cols-2 gap-3 lg:col-span-12 lg:gap-4">
+        <div className="grid grid-cols-2 gap-3 lg:col-span-12 lg:gap-4 xl:col-span-2">
           <Link href={`/azkar?period=${azkarPeriod}`} className="order-first flex flex-row-reverse items-center justify-between gap-2 rounded-2xl border border-outline bg-surface p-3 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night lg:gap-3 lg:p-4">
             <span className="grid size-8 shrink-0 place-items-center lg:size-9 rounded-full bg-gold-light text-gold dark:bg-surface-night-high dark:text-[#E8B04A]"><Icon name="sparkles" className="size-5" /></span>
             <span className="min-w-0">
