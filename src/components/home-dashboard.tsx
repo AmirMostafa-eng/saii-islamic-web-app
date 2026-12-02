@@ -211,8 +211,8 @@ export function HomeDashboard() {
 
       <section className="grid gap-4 lg:grid-cols-12" aria-label="اختصاراتك اليومية">
         <Link href={lastRead ? `/quran?verse=${encodeURIComponent(lastRead.verseKey)}&page=${lastRead.page}` : "/quran?surah=1"} className="block rounded-2xl border border-outline bg-surface p-4 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night lg:col-span-12 lg:p-6">
-          <div className="flex items-center gap-2.5">
-            <span className="grid size-9 place-items-center rounded-lg bg-primary-100 text-primary-700 dark:bg-surface-night-high dark:text-primary-300"><Icon name="book" className="size-5" /></span>
+          <div className="flex flex-row-reverse items-center justify-between gap-2.5">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-100 text-primary-700 dark:bg-surface-night-high dark:text-primary-300"><Icon name="book" className="size-5" /></span>
             <div>
               <h2 className="font-bold text-primary-900 dark:text-ink-night">{lastRead ? "آخر قراءة" : "اجعل للقرآن نصيباً من يومك"}</h2>
               <p className="text-xs text-ink-muted dark:text-ink-night-muted">{lastRead ? `${prayerTitle(lastRead)} · صفحة ${lastRead.page}` : "ابدأ تلاوتك من أول المصحف، واحفظ موضعك لتعود إليه."}</p>
