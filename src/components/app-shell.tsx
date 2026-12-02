@@ -85,8 +85,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </Link>
           </div>
           <div className="flex items-center gap-1">
-            <button type="button" aria-label="البحث" className="grid size-11 place-items-center rounded-full text-ink-muted hover:bg-surface-canvas dark:text-ink-night-muted dark:hover:bg-surface-night-high"><Icon name="search" className="size-5" /></button>
-            <button type="button" aria-label="التنبيهات" className="grid size-11 place-items-center rounded-full text-ink-muted hover:bg-surface-canvas dark:text-ink-night-muted dark:hover:bg-surface-night-high"><Icon name="bell" className="size-5" /></button>
             <Link href="/settings" aria-label="الإعدادات" className="grid size-11 place-items-center rounded-full text-ink-muted hover:bg-surface-canvas dark:text-ink-night-muted dark:hover:bg-surface-night-high"><Icon name="settings" className="size-5" /></Link>
             <ThemeButton theme={theme} toggleTheme={toggleTheme} compact />
           </div>
@@ -103,10 +101,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <span>بتوقيت القاهرة</span>
             <span className="mx-2 h-4 w-px bg-outline dark:bg-outline-night" />
             <HijriDate />
-          </div>
-          <div className="flex items-center gap-2">
-            <button type="button" aria-label="البحث" className="grid size-11 place-items-center rounded-full text-ink-muted transition hover:bg-surface-canvas dark:text-ink-night-muted dark:hover:bg-surface-night-high"><Icon name="search" className="size-5" /></button>
-            <button type="button" aria-label="التنبيهات" className="grid size-11 place-items-center rounded-full text-ink-muted transition hover:bg-surface-canvas dark:text-ink-night-muted dark:hover:bg-surface-night-high"><Icon name="bell" className="size-5" /></button>
           </div>
         </header>
         <main id="main-content" className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
