@@ -5,7 +5,7 @@ import {
   Madhab,
   PrayerTimes,
 } from "adhan";
-import type { PrayerLocation, PrayerName, PrayerSettings } from "@/lib/storage";
+import type { PrayerLocation, PrayerSettings } from "@/lib/storage";
 
 export const prayerDefinitions = [
   { key: "fajr", label: "الفجر", isPrayer: true },
@@ -30,7 +30,7 @@ const methodFactory = {
 
 export function localPrayerDay(
   location: PrayerLocation,
-  settings: Pick<PrayerSettings, "calcMethod" | "asrSchool" | "highLatitudeRule" | "adjustments">,
+  settings: Pick<PrayerSettings, "calcMethod" | "asrSchool" | "highLatitudeRule">,
   date: string,
 ): PrayerDay {
   const [year, month, day] = date.split("-").map(Number);
@@ -44,9 +44,7 @@ export function localPrayerDay(
   }[settings.highLatitudeRule];
   const result = new PrayerTimes(new Coordinates(location.latitude, location.longitude), calculationDate, parameters);
   const entries = prayerDefinitions.map((prayer) => {
-    const raw = result[prayer.key];
-    const adjusted = prayer.key === "sunrise" ? raw : addMinutes(raw, settings.adjustments[prayer.key as PrayerName] ?? 0);
-    return { ...prayer, dateTime: adjusted };
+    return { ...prayer, dateTime: result[prayer.key] };
   });
   return { date, timezone: location.timezone, entries, source: "local" };
 }
@@ -76,8 +74,7 @@ export async function fetchPrayerDay(
       if (!raw) throw new Error("Prayer time is missing");
       const value = new Date(raw);
       if (Number.isNaN(value.getTime())) throw new Error("Invalid prayer time");
-      const adjusted = prayer.key === "sunrise" ? value : addMinutes(value, settings.adjustments[prayer.key as PrayerName] ?? 0);
-      return { ...prayer, dateTime: adjusted };
+      return { ...prayer, dateTime: value };
     });
     return { date, timezone: payload.data?.timezone || location.timezone, entries, source: "ummahapi" };
   } catch {
@@ -115,7 +112,7 @@ export async function fetchPrayerMonth(location: PrayerLocation, settings: Praye
         if (!raw) throw new Error("Monthly prayer time is missing");
         const time = new Date(raw);
         if (Number.isNaN(time.getTime())) throw new Error("Invalid monthly prayer time");
-        return { ...prayer, dateTime: prayer.key === "sunrise" ? time : addMinutes(time, settings.adjustments[prayer.key as PrayerName] ?? 0) };
+        return { ...prayer, dateTime: time };
       });
       return { date: day.date, timezone: location.timezone, entries, source: "ummahapi" as const };
     });
@@ -145,10 +142,6 @@ export function formatPrayerTime(date: Date, timezone: string) {
 export function formatArabicDate(date: string, timezone: string, options: Intl.DateTimeFormatOptions = {}) {
   const value = new Date(`${date}T12:00:00Z`);
   return new Intl.DateTimeFormat("ar-EG", { timeZone: timezone, ...options }).format(value);
-}
-
-export function addMinutes(date: Date, minutes: number) {
-  return new Date(date.getTime() + minutes * 60_000);
 }
 
 type PrayerApiPayload = {

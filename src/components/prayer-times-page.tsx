@@ -11,7 +11,6 @@ import {
   localPrayerDay,
   prayerDefinitions,
   type PrayerDay,
-  type PrayerKey,
 } from "@/lib/prayer-times";
 import {
   defaultSettings,
@@ -202,12 +201,6 @@ export function PrayerTimesPage() {
     );
   }
 
-  function setAdjustment(key: PrayerKey, value: number) {
-    if (key === "sunrise") return;
-    const nextSettings = { ...settings, adjustments: { ...settings.adjustments, [key]: Math.max(-60, Math.min(60, value)) } };
-    saveSettings(nextSettings);
-  }
-
   function changeMonth(delta: number) {
     if (!monthCursor) return;
     const nextMonth = new Date(Date.UTC(monthCursor.year, monthCursor.month - 1 + delta, 1));
@@ -294,7 +287,7 @@ export function PrayerTimesPage() {
               <div key={prayer.key} className={`flex min-h-[4.5rem] items-center justify-between gap-3 rounded-2xl border p-4 ${upcoming ? "border-primary-500 bg-primary-100 dark:bg-surface-night-high" : "border-outline bg-surface-canvas dark:border-outline-night dark:bg-surface-night-canvas"} ${!prayer.isPrayer ? "opacity-80" : ""}`}>
                 <div>
                   <p className="font-semibold text-ink dark:text-ink-night">{shownLabel}</p>
-                  <p className="mt-0.5 text-xs text-ink-muted dark:text-ink-night-muted">{prayer.key === "sunrise" ? "شروق الشمس · ليست صلاة" : upcoming ? "الصلاة القادمة" : ""}</p>
+                  <p className="mt-0.5 text-xs text-ink-muted dark:text-ink-night-muted">{prayer.key === "sunrise" ? "شروق الشمس" : upcoming ? "الصلاة القادمة" : ""}</p>
                 </div>
                 <span className="text-base font-semibold tabular-nums text-primary-900 dark:text-primary-300" dir="ltr">{entry ? formatPrayerTime(entry.dateTime, settings.location.timezone) : "--:--"}</span>
               </div>
@@ -331,17 +324,6 @@ export function PrayerTimesPage() {
             </select>
           </label>
         </div>
-        <div className="mt-6 border-t border-outline pt-5 dark:border-outline-night">
-          <h3 className="font-semibold text-ink dark:text-ink-night">تعديل المواقيت بالدقائق</h3>
-          <p className="mt-1 text-xs text-ink-muted dark:text-ink-night-muted">أضف أو اطرح دقائق لكل صلاة. التعديل محفوظ على هذا الجهاز.</p>
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {prayerDefinitions.filter((prayer) => prayer.isPrayer).map((prayer) => (
-              <label key={prayer.key} className="text-xs font-semibold text-ink-muted dark:text-ink-night-muted">{prayer.label}
-                <input type="number" min={-60} max={60} step={1} value={settings.adjustments[prayer.key as Exclude<PrayerKey, "sunrise">] ?? 0} onChange={(event) => setAdjustment(prayer.key, Number(event.target.value) || 0)} className={`${inputClass()} mt-1.5 text-center`} aria-label={`تعديل وقت صلاة ${prayer.label} بالدقائق`} />
-              </label>
-            ))}
-          </div>
-        </div>
       </section>
 
       {showMonth && (
@@ -367,7 +349,7 @@ export function PrayerTimesPage() {
               </tbody>
             </table>
           </div>
-          <p className="mt-3 text-xs text-ink-muted dark:text-ink-night-muted">المصدر: {monthDays[0]?.source === "ummahapi" ? "UmmahAPI" : monthDays.length ? "الحساب المحلي" : "جارٍ تحميل الجدول"} · يُعرض الشروق للتوضيح وهو ليس وقت صلاة.</p>
+          <p className="mt-3 text-xs text-ink-muted dark:text-ink-night-muted">المصدر: {monthDays[0]?.source === "ummahapi" ? "UmmahAPI" : monthDays.length ? "الحساب المحلي" : "جارٍ تحميل الجدول"}.</p>
         </section>
       )}
 

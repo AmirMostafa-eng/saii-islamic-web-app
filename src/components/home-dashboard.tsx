@@ -195,7 +195,7 @@ export function HomeDashboard() {
                 : isSunrise
                   ? "border border-dashed border-outline bg-surface-canvas dark:border-outline-night dark:bg-surface-night-canvas"
                   : "border border-outline bg-surface dark:border-outline-night dark:bg-surface-night";
-            const status = isNext ? "القادمة" : isCurrent ? "الحالية" : isSunrise ? "ليست صلاة" : isPassed ? "انقضت" : "";
+            const status = isNext ? "القادمة" : isCurrent ? "الحالية" : isSunrise ? "" : isPassed ? "انقضت" : "";
             return (
               <div key={row.key} className={`rounded-xl p-3 text-center ${tile} ${isPassed ? "opacity-60" : ""}`}>
                 <span className={`block text-xs ${isNext || isCurrent ? "font-bold text-primary-900 dark:text-primary-300" : "text-ink-muted dark:text-ink-night-muted"}`}>{row.label}</span>

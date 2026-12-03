@@ -16,13 +16,11 @@ export type PrayerLocation = {
   timezone: string;
 };
 
-export type PrayerName = "fajr" | "dhuhr" | "asr" | "maghrib" | "isha";
 export type PrayerSettings = {
   location: PrayerLocation;
   calcMethod: "Egyptian" | "MuslimWorldLeague" | "UmmAlQura" | "Karachi" | "NorthAmerica";
   asrSchool: "Shafi" | "Hanafi";
   highLatitudeRule: "MiddleOfTheNight" | "SeventhOfTheNight" | "TwilightAngle";
-  adjustments: Record<PrayerName, number>;
   reciterId: string;
   tafsirId: string;
   theme: "light" | "dark";
@@ -39,7 +37,6 @@ export const defaultSettings: PrayerSettings = {
   calcMethod: "Egyptian",
   asrSchool: "Shafi",
   highLatitudeRule: "MiddleOfTheNight",
-  adjustments: { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 },
   reciterId: "1",
   tafsirId: "muyassar",
   theme: "light",
@@ -112,7 +109,6 @@ export function getSettings(): PrayerSettings {
     ...defaultSettings,
     ...value,
     location: { ...defaultSettings.location, ...value?.location },
-    adjustments: { ...defaultSettings.adjustments, ...value?.adjustments },
   };
 }
 
@@ -124,7 +120,6 @@ export function updateSettings(patch: Partial<PrayerSettings>) {
       ...current,
       ...patch,
       location: { ...current.location, ...patch.location },
-      adjustments: { ...current.adjustments, ...patch.adjustments },
     }));
     window.dispatchEvent(new Event("sakina:settings-updated"));
   } catch {
