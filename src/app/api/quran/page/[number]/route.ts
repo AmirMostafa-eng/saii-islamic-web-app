@@ -1,5 +1,9 @@
 type Context = { params: Promise<{ number: string }> };
 
+type FoundationWord = { verse_key?: string; [key: string]: unknown };
+type FoundationVerse = { verse_key?: string; words?: FoundationWord[] };
+type FoundationPayload = { verses?: FoundationVerse[]; [key: string]: unknown };
+
 export const revalidate = 31536000;
 
 export async function GET(_request: Request, { params }: Context) {
@@ -9,8 +13,14 @@ export async function GET(_request: Request, { params }: Context) {
   try {
     const response = await fetch(quranFoundation, { next: { revalidate: 31536000 }, signal: AbortSignal.timeout(9000) });
     if (!response.ok) throw new Error("QCF page source unavailable");
-    const payload = await response.json();
-    return Response.json({ source: "quran-foundation", ...payload }, { headers: { "Cache-Control": "public, max-age=31536000, immutable" } });
+    const payload = (await response.json()) as FoundationPayload;
+    const verses = Array.isArray(payload.verses)
+      ? payload.verses.map((verse) => ({
+          ...verse,
+          words: (verse.words ?? []).map((word) => (word.verse_key || !verse.verse_key ? word : { ...word, verse_key: verse.verse_key })),
+        }))
+      : undefined;
+    return Response.json({ source: "quran-foundation", ...payload, ...(verses ? { verses } : {}) }, { headers: { "Cache-Control": "public, max-age=31536000, immutable" } });
   } catch {
     try {
       const response = await fetch(`https://ummahapi.com/api/quran/page/${page}`, { next: { revalidate: 31536000 }, signal: AbortSignal.timeout(9000) });
