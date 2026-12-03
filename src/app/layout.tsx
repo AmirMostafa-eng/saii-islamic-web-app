@@ -24,7 +24,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="ar" dir="rtl" suppressHydrationWarning>
-      <body>
+      <body suppressHydrationWarning>
         <ThemeProvider><ServiceWorkerRegistration />{children}</ThemeProvider>
       </body>
     </html>

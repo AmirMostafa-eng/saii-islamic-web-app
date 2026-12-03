@@ -367,7 +367,7 @@ export function PrayerTimesPage() {
         </section>
       )}
 
-      <p className="text-center text-xs text-ink-muted dark:text-ink-night-muted">تختلف المواقيت قليلاً بحسب الموقع وطريقة الحساب. صلاة الجمعة تحل محل الظهر يوم الجمعة.</p>
+      <p className="text-center text-xs text-ink-muted dark:text-ink-night-muted">تختلف المواقيت قليلاً بحسب الموقع وطريقة الحساب</p>
     </div>
   );
 }
