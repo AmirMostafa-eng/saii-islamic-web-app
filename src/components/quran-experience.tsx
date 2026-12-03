@@ -9,8 +9,8 @@ import { getLocalVerse, normalizeArabic, searchLocalQuran, type QuranVerse } fro
 
 type Surah = { number: number; name_arabic: string; name_english: string; verses_count: number; revelation_place: string; pages: [number, number] };
 type Reciter = { id: number; name: string; name_arabic: string; style: string };
-type Word = { code_v2?: string; text_uthmani: string; line_number: number; verse_key: string; surah_number: number; ayah_number: number; char_type_name: string };
-type PagePayload = { source?: string; verses?: Array<{ verse_key: string; verse_number: number; page_number: number; words: Word[] }>; data?: { words?: Word[] } };
+type Word = { code_v2?: string; text_uthmani: string; line_number: number; verse_key?: string; surah_number?: number; ayah_number?: number; char_type_name: string };
+type PagePayload = { source?: string; verses?: Array<{ verse_key?: string; verse_number: number; page_number: number; words?: Word[] }>; data?: { words?: Word[] } };
 type Tafsir = { text?: string; tafsir?: string; author_name?: string; name?: string; error?: string };
 
 const juzPages = [1, 22, 42, 62, 82, 102, 121, 142, 162, 182, 201, 222, 242, 262, 282, 302, 322, 342, 362, 382, 402, 422, 442, 462, 482, 502, 522, 542, 562, 582];
@@ -46,6 +46,18 @@ function highlightedAyah(text: string, query: string) {
   let end = offsets[index + needle.length] ?? text.length;
   if (end <= start) end = text.length;
   return <>{text.slice(0, start)}<mark className="rounded bg-gold/30 px-0.5">{text.slice(start, end)}</mark>{text.slice(end)}</>;
+}
+
+function verseKeyOf(word: Word, verseKey?: string) {
+  if (word.verse_key) return word.verse_key;
+  if (verseKey) return verseKey;
+  if (word.surah_number && word.ayah_number) return `${word.surah_number}:${word.ayah_number}`;
+  return "";
+}
+
+function withVerseKeys(verses?: PagePayload["verses"], words?: Word[]): Word[] {
+  if (verses) return verses.flatMap((verse) => (verse.words ?? []).map((word) => (word.verse_key ? word : { ...word, verse_key: verseKeyOf(word, verse.verse_key) })));
+  return (words ?? []).map((word) => (word.verse_key ? word : { ...word, verse_key: verseKeyOf(word) }));
 }
 
 export function QuranExperience() {
@@ -146,10 +158,7 @@ export function QuranExperience() {
     }).catch(() => undefined);
   }, [requestedVerse, requestedPage, surahs.length, openPage]);
 
-  const pageWords = useMemo(() => {
-    if (payload?.verses) return payload.verses.flatMap((verse) => verse.words ?? []);
-    return payload?.data?.words ?? [];
-  }, [payload]);
+  const pageWords = useMemo(() => withVerseKeys(payload?.verses, payload?.data?.words), [payload]);
   const pageFirstVerse = useMemo(() => pageWords[0]?.verse_key?.split(":").map(Number), [pageWords]);
   const filteredSurahs = useMemo(() => {
     const query = normalizeArabic(search);
@@ -165,7 +174,9 @@ export function QuranExperience() {
 
   useEffect(() => {
     if (!page || !pageWords.length || pageLoading) return;
-    saveLastRead({ verseKey: requestedVerse || pageWords[pageWords.length - 1].verse_key, page, updatedAt: new Date().toISOString() });
+    const lastKey = requestedVerse || pageWords.at(-1)?.verse_key;
+    if (!lastKey) return;
+    saveLastRead({ verseKey: lastKey, page, updatedAt: new Date().toISOString() });
   }, [page, pageWords, pageLoading, requestedVerse]);
 
   async function submitSearch(event: React.FormEvent) {
@@ -270,11 +281,14 @@ export function QuranExperience() {
               {!pageLoading && pageWords.length > 0 && <div dir="rtl" className="mx-auto max-w-3xl space-y-2 text-center" style={{ fontFamily: "QCFPage, Amiri, serif", fontSize: `${settings.fontSize}%` }}>
                 {pageFirstVerse?.[1] === 1 && currentSurah && <div className="mb-2"><div className="mx-auto mb-3 grid size-12 place-items-center rounded-full border border-gold/60 text-sm text-gold">{currentSurah.number}</div><h1 className="font-amiri text-2xl text-primary-900 dark:text-primary-200">سورة {currentSurah.name_arabic}</h1>{currentSurah.number !== 1 && currentSurah.number !== 9 && <p className="mt-3 font-amiri text-xl text-ink dark:text-ink-night">{bismillah}</p>}</div>}
                 {byLine.map(([lineNumber, words]) => <div key={lineNumber} className="min-h-10 text-[1.55rem] leading-[2.15] sm:text-[1.9rem]" dir="rtl">{words.map((word, index) => {
-                  const active = word.verse_key === activeVerse || word.verse_key === requestedVerse;
+                  const verseKey = word.verse_key ?? "";
+                  const active = Boolean(verseKey) && (verseKey === activeVerse || verseKey === requestedVerse);
                   const wordIndex = pageWords.indexOf(word);
-                  const startsNewVerse = wordIndex === 0 || pageWords[wordIndex - 1]?.verse_key !== word.verse_key;
-                  const endsVerse = wordIndex === pageWords.length - 1 || pageWords[wordIndex + 1]?.verse_key !== word.verse_key;
-                  return <span key={`${word.verse_key}-${lineNumber}-${index}`} className={active ? "rounded-md bg-gold/20" : ""}>{startsNewVerse && <span className="sr-only">الآية {word.verse_key}: </span>}<span className="font-qcf" style={{ fontFamily: "QCFPage, serif" }}>{word.code_v2 ?? word.text_uthmani}</span>{endsVerse && <button type="button" onClick={() => setSelected(selected === word.verse_key ? "" : word.verse_key)} aria-label={`خيارات الآية ${word.verse_key}`} className="mx-1 inline-flex size-8 translate-y-[-2px] items-center justify-center rounded-full border border-gold/60 bg-surface-paper align-middle font-sans text-xs text-primary-900 transition hover:bg-gold/20 dark:bg-surface-night-paper dark:text-gold-light">{Number(word.verse_key.split(":")[1]).toLocaleString("ar-EG")}</button>}{selected === word.verse_key && <span className="absolute z-10 mt-8 flex flex-wrap gap-1 rounded-xl border border-outline bg-surface p-2 text-[0.8rem] font-sans shadow-lg dark:border-outline-night dark:bg-surface-night"><button className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => void openTafsir(word.verse_key)}>التفسير</button><button className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => markStopped(word.verse_key)}>موضع توقفي</button><button className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => toggleBookmark(word.verse_key)}>{bookmarks.some((item) => item.verseKey === word.verse_key) ? "إزالة الحفظ" : "حفظ الآية"}</button><button className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => void playVerse(word.verse_key)}>استمع</button></span>}</span>;
+                  const startsNewVerse = wordIndex === 0 || pageWords[wordIndex - 1]?.verse_key !== verseKey;
+                  const endsVerse = wordIndex === pageWords.length - 1 || pageWords[wordIndex + 1]?.verse_key !== verseKey;
+                  const ayahNumber = verseKey ? Number(verseKey.split(":")[1]) : Number.NaN;
+                  const showAyah = endsVerse && Number.isFinite(ayahNumber);
+                  return <span key={`${verseKey || "word"}-${lineNumber}-${index}`} className={active ? "rounded-md bg-gold/20" : ""}>{startsNewVerse && verseKey ? <span className="sr-only">الآية {verseKey}: </span> : null}<span className="font-qcf" style={{ fontFamily: "QCFPage, serif" }}>{word.code_v2 ?? word.text_uthmani}</span>{showAyah ? <button type="button" onClick={() => setSelected(selected === verseKey ? "" : verseKey)} aria-label={`خيارات الآية ${verseKey}`} className="mx-1 inline-flex size-8 translate-y-[-2px] items-center justify-center rounded-full border border-gold/60 bg-surface-paper align-middle font-sans text-xs text-primary-900 transition hover:bg-gold/20 dark:bg-surface-night-paper dark:text-gold-light">{ayahNumber.toLocaleString("ar-EG")}</button> : null}{selected === verseKey && verseKey ? <span className="absolute z-10 mt-8 flex flex-wrap gap-1 rounded-xl border border-outline bg-surface p-2 text-[0.8rem] font-sans shadow-lg dark:border-outline-night dark:bg-surface-night"><button className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => void openTafsir(verseKey)}>التفسير</button><button className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => markStopped(verseKey)}>موضع توقفي</button><button className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => toggleBookmark(verseKey)}>{bookmarks.some((item) => item.verseKey === verseKey) ? "إزالة الحفظ" : "حفظ الآية"}</button><button className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => void playVerse(verseKey)}>استمع</button></span> : null}</span>;
                 })}</div>)}
               </div>}
               <div className="mt-7 flex items-center justify-between border-t border-gold/30 pt-4">
