@@ -228,7 +228,7 @@ export function PrayerTimesPage() {
       <section className="grid gap-5 xl:grid-cols-[1fr_20rem]">
         <article className="overflow-hidden rounded-[24px] bg-primary-900 p-6 text-white shadow-calm sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold">{settings.location.name}</span>
+            <span className="rounded-full border border-[#E8B04A]/60 bg-[#E8B04A]/10 px-3 py-1 text-xs font-semibold text-[#E8B04A]">{settings.location.name}</span>
             <span className="text-xs text-primary-100">طريقة الحساب: {methods.find((item) => item.value === settings.calcMethod)?.label}</span>
           </div>
           <div className="mt-7 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
