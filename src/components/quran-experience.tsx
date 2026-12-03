@@ -72,10 +72,6 @@ function ensurePageFont(page: number) {
     style.id = id;
     style.textContent = `@font-face{font-family:${qcfFamily(page)};src:url('/api/fonts/qcf-v2/${page}') format('woff2');font-display:block}`;
     document.head.appendChild(style);
-    document.querySelectorAll('style[id^="sakina-qcf-page-"]').forEach((node) => {
-      const stale = Number(node.id.replace("sakina-qcf-page-", ""));
-      if (stale !== page && stale !== page + 1 && stale !== page - 1) node.remove();
-    });
   }
   const preloadId = `sakina-qcf-preload-${page}`;
   if (!document.getElementById(preloadId)) {
@@ -87,12 +83,22 @@ function ensurePageFont(page: number) {
     preload.crossOrigin = "anonymous";
     preload.href = `/api/fonts/qcf-v2/${page}`;
     document.head.appendChild(preload);
-    document.querySelectorAll('link[id^="sakina-qcf-preload-"]').forEach((node) => {
-      const stale = Number(node.id.replace("sakina-qcf-preload-", ""));
-      if (stale !== page && stale !== page + 1 && stale !== page - 1) node.remove();
-    });
   }
   return document.fonts.load(`1em ${qcfFamily(page)}`).then(() => undefined).catch(() => undefined);
+}
+
+function PageSkeleton({ lines }: { lines: number }) {
+  const count = Math.max(6, Math.min(lines || 15, 15));
+  return (
+    <div role="status" aria-label="جارٍ تحميل الصفحة" dir="rtl" className="mx-auto max-w-3xl space-y-2">
+      <span className="sr-only">جارٍ تحميل الصفحة…</span>
+      {Array.from({ length: count }).map((_, index) => (
+        <div key={index} className="flex min-h-10 items-center justify-center">
+          <span className="h-4 animate-pulse rounded-full bg-primary-100 dark:bg-surface-night-high" style={{ width: `${68 + ((index * 37) % 27)}%` }} />
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export function QuranExperience() {
@@ -180,9 +186,26 @@ export function QuranExperience() {
 
   useEffect(() => {
     if (!page) return;
-    const timer = setTimeout(() => setFontPage((current) => (current === page ? current : page)), 5000);
+    const timer = setTimeout(() => setFontPage((current) => (current === page ? current : page)), 1200);
     return () => clearTimeout(timer);
   }, [page]);
+
+  useEffect(() => {
+    if (!page || fontPage !== page) return;
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (connection?.saveData) return;
+    if (connection?.effectiveType && ["slow-2g", "2g", "3g"].includes(connection.effectiveType)) return;
+    const timer = setTimeout(() => {
+      [page + 1, page + 2, page + 3, page - 1].forEach((target) => {
+        if (target >= 1 && target <= 604) void ensurePageFont(target);
+      });
+      document.querySelectorAll('style[id^="sakina-qcf-page-"], link[id^="sakina-qcf-preload-"]').forEach((node) => {
+        const target = Number(node.id.replace(/^sakina-qcf-(page|preload)-/, ""));
+        if (!(target >= page - 1 && target <= page + 3)) node.remove();
+      });
+    }, 900);
+    return () => clearTimeout(timer);
+  }, [page, fontPage]);
 
   useEffect(() => {
     if (!requestedVerse || !surahs.length || requestedPage) return;
@@ -309,10 +332,10 @@ export function QuranExperience() {
           <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
             <section className="relative rounded-[1.75rem] border border-gold/30 bg-surface-paper px-4 py-6 shadow-sm sm:px-8 sm:py-8 dark:bg-surface-night-paper" aria-label={`صفحة المصحف ${page}`} onTouchStart={(event) => { touchStartX.current = event.changedTouches[0]?.clientX ?? null; }} onTouchEnd={(event) => { if (touchStartX.current === null) return; const delta = event.changedTouches[0].clientX - touchStartX.current; touchStartX.current = null; if (delta < -55 && page < 604) void openPage(page + 1); else if (delta > 55 && page > 1) void openPage(page - 1); }}>
               <div className="mb-5 flex items-center justify-between border-b border-gold/30 pb-3 text-xs font-semibold text-ink-muted dark:text-ink-night-muted"><span>{currentSurah?.name_arabic ?? "المصحف الشريف"}</span><span>الصفحة {page} من 604</span></div>
-              {pageLoading && <p className="py-20 text-center text-sm text-ink-muted">جارٍ تحميل الصفحة…</p>}
+              {(pageLoading || (pageWords.length > 0 && fontPage !== page)) && <PageSkeleton lines={byLine.length} />}
               {pageError && <div role="status" className="rounded-2xl bg-gold/10 p-5 text-center text-sm">{pageError}<button onClick={() => void openPage(page, requestedVerse)} className="mt-3 block min-h-11 w-full font-bold text-primary-700 dark:text-primary-300">إعادة المحاولة</button></div>}
               {offlineVerse && <div className="mx-auto max-w-3xl py-5 text-center"><p className="text-xs font-semibold text-ink-muted dark:text-ink-night-muted">آية من النسخة المحفوظة على الجهاز · {surahs[offlineVerse.chapter - 1]?.name_arabic} {offlineVerse.chapter}:{offlineVerse.verse}</p><p className="my-5 font-amiri text-3xl leading-[2.3] text-ink dark:text-ink-night">{offlineVerse.text}</p><div className="flex flex-wrap justify-center gap-2"><button onClick={() => moveOfflineVerse(-1)} className="min-h-11 rounded-xl border border-outline px-4 text-sm dark:border-outline-night">الآية السابقة</button><button onClick={() => { const key = `${offlineVerse.chapter}:${offlineVerse.verse}`; saveLastRead({ verseKey: key, page, updatedAt: new Date().toISOString() }); }} className="min-h-11 rounded-xl bg-primary-900 px-4 text-sm font-bold text-white">احفظ موضع القراءة</button><button onClick={() => moveOfflineVerse(1)} className="min-h-11 rounded-xl border border-outline px-4 text-sm dark:border-outline-night">الآية التالية</button></div></div>}
-              {!pageLoading && pageWords.length > 0 && <div dir="rtl" className="mx-auto max-w-3xl space-y-2 text-center" style={{ fontFamily: `${qcfFamily(page)}, Amiri, serif`, fontSize: `${settings.fontSize}%`, visibility: fontPage === page ? "visible" : "hidden" }}>
+              {!pageLoading && pageWords.length > 0 && fontPage === page && <div dir="rtl" className="mx-auto max-w-3xl space-y-2 text-center" style={{ fontFamily: `${qcfFamily(page)}, Amiri, serif`, fontSize: `${settings.fontSize}%` }}>
                 {pageFirstVerse?.[1] === 1 && currentSurah && <div className="mb-2"><div className="mx-auto mb-3 grid size-12 place-items-center rounded-full border border-gold/60 text-sm text-gold dark:text-primary-300">{currentSurah.number}</div><h1 className="font-amiri text-2xl text-primary-900 dark:text-primary-200">سورة {currentSurah.name_arabic}</h1>{currentSurah.number !== 1 && currentSurah.number !== 9 && <p className="mt-3 font-amiri text-xl text-ink dark:text-ink-night">{bismillah}</p>}</div>}
                 {byLine.map(([lineNumber, words]) => <div key={lineNumber} className="min-h-10 text-[1.55rem] leading-[2.15] sm:text-[1.9rem]" dir="rtl">{words.map((word, index) => {
                   const verseKey = word.verse_key ?? "";
