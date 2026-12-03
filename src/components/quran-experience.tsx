@@ -150,7 +150,7 @@ export function QuranExperience() {
     if (payload?.verses) return payload.verses.flatMap((verse) => verse.words ?? []);
     return payload?.data?.words ?? [];
   }, [payload]);
-  const pageFirstVerse = useMemo(() => pageWords[0]?.verse_key.split(":").map(Number), [pageWords]);
+  const pageFirstVerse = useMemo(() => pageWords[0]?.verse_key?.split(":").map(Number), [pageWords]);
   const filteredSurahs = useMemo(() => {
     const query = normalizeArabic(search);
     if (!query) return surahs;
