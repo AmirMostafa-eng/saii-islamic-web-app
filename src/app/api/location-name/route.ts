@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 type ReverseGeocodeResult = {
   city?: string;
   locality?: string;
+  principalSubdivision?: string;
   countryName?: string;
 };
 
@@ -27,8 +28,9 @@ export async function GET(request: NextRequest) {
     if (!response.ok) throw new Error(`Reverse geocoding returned ${response.status}`);
     const payload = (await response.json()) as ReverseGeocodeResult;
     const city = (payload.city || payload.locality || "").trim();
+    const area = (payload.principalSubdivision || "").replace(/^محافظة\s+/, "").trim();
     const country = (payload.countryName || "").trim();
-    const name = city && country && city !== country ? `${city}، ${country}` : city || country;
+    const name = [city, area, country].filter(Boolean).join("، ");
     if (!name) throw new Error("No place name in the response");
     return NextResponse.json({ name }, {
       headers: { "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=604800" },
