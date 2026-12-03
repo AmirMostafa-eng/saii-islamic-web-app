@@ -124,7 +124,7 @@ export function HomeDashboard() {
         <div className="hidden lg:block">
           <p className="mb-1 text-sm font-medium text-gold">{todayLabel || settings.location.name}</p>
           <h1 className="text-3xl font-bold tracking-tight text-primary-900 dark:text-ink-night">يومك أقرب إلى السكينة</h1>
-          <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">{hijriDate ? `${hijriDate} هـ` : "نسأل الله أن يتقبل طاعتكم"}</p>
+          <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">{hijriDate ? `${hijriDate} ` : "نسأل الله أن يتقبل طاعتكم"}</p>
         </div>
         <p className="flex items-center gap-2 rounded-full border border-outline bg-surface px-4 py-2 text-sm text-ink-muted dark:border-outline-night dark:bg-surface-night dark:text-ink-night-muted">
           <Icon name="location" className="size-4 text-gold" /> {settings.location.name} · {calculationMethodName(settings.calcMethod)}
