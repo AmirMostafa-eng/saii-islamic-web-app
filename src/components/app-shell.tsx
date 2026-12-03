@@ -131,7 +131,7 @@ function HijriDate({ inline = false, timezone = "Africa/Cairo" }: { inline?: boo
     timeZone: timezone,
   }).format(new Date());
 
-  return <span className={inline ? "text-xs text-ink-muted dark:text-ink-night-muted" : "text-xs text-ink-muted dark:text-ink-night-muted"}>{date} هـ</span>;
+  return <span className={inline ? "text-xs text-ink-muted dark:text-ink-night-muted" : "text-xs text-ink-muted dark:text-ink-night-muted"}>{date}</span>;
 }
 
 function ThemeButton({ theme, toggleTheme, compact = false }: { theme: "light" | "dark"; toggleTheme: () => void; compact?: boolean }) {
