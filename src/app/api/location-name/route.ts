@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { formatPlaceName } from "@/lib/place-name";
 
 type ReverseGeocodeResult = {
   city?: string;
@@ -28,13 +29,12 @@ export async function GET(request: NextRequest) {
     });
     if (!response.ok) throw new Error(`Reverse geocoding returned ${response.status}`);
     const payload = (await response.json()) as ReverseGeocodeResult;
-    const city = (payload.city || payload.locality || "").trim();
-    const bareArea = (payload.principalSubdivision || "").replace(/^محافظة\s+/, "").trim();
-    // Egyptian governorates always carry "محافظة"; other countries keep the region name as given.
-    const isEgypt = (payload.countryCode || "").toUpperCase() === "EG";
-    const area = bareArea ? (isEgypt ? `محافظة ${bareArea}` : bareArea) : "";
-    const country = (payload.countryName || "").trim();
-    const name = [city, area, country].filter(Boolean).join("، ");
+    const name = formatPlaceName(
+      payload.city || payload.locality,
+      payload.principalSubdivision,
+      payload.countryName,
+      payload.countryCode,
+    );
     if (!name) throw new Error("No place name in the response");
     return NextResponse.json({ name }, {
       headers: { "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=604800" },

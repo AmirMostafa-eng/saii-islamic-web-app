@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { formatGovernorate } from "@/lib/place-name";
 
 type OpenMeteoResult = {
   id?: number;
@@ -7,6 +8,7 @@ type OpenMeteoResult = {
   longitude?: number;
   timezone?: string;
   country?: string;
+  country_code?: string;
   admin1?: string;
 };
 
@@ -33,7 +35,7 @@ export async function GET(request: NextRequest) {
       .map((place) => ({
         id: place.id,
         name: place.name ?? "",
-        area: place.admin1 ?? "",
+        area: formatGovernorate(place.admin1, place.country_code),
         country: place.country ?? "",
         latitude: place.latitude,
         longitude: place.longitude,
