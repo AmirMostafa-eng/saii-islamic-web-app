@@ -143,10 +143,10 @@ export function HomeDashboard() {
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 opacity-[0.06] [background-image:radial-gradient(#E8B04A_1px,transparent_1px)] [background-size:14px_14px]" />
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-1.5">
-              <span className="size-2.5 animate-pulse rounded-full bg-white sm:bg-[#E8B04A]" />
-              <span className="text-xs font-semibold text-white sm:text-[#E8B04A]">الصلاة القادمة</span>
+              <span className="size-2.5 animate-pulse rounded-full bg-white" />
+              <span className="text-xs font-semibold text-white">الصلاة القادمة</span>
             </div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-white sm:border-[#E8B04A]/30 sm:bg-[#E8B04A]/15 sm:text-[#E8B04A]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-white">
               <Icon name="clock" className="size-3.5" />
               <span>متبقي</span>
               <span className="tabular-nums" dir="ltr" aria-live="off">
@@ -158,7 +158,7 @@ export function HomeDashboard() {
             <div>
               <h2 id="hero-prayer-title" className="text-3xl font-bold sm:text-4xl">{schedule?.next.label ?? "مواقيت اليوم"}</h2>
             </div>
-            <p className="shrink-0 whitespace-nowrap text-2xl font-bold tabular-nums text-white sm:text-[#E8B04A] sm:text-4xl" dir="ltr">
+            <p className="shrink-0 whitespace-nowrap text-2xl font-bold tabular-nums text-white sm:text-4xl" dir="ltr">
               {schedule ? formatPrayerTime(schedule.next.dateTime, settings.location.timezone) : "--:--"}
             </p>
           </div>
@@ -168,7 +168,7 @@ export function HomeDashboard() {
                 <span>{progress.previous.label} <span dir="ltr" className="tabular-nums">{formatPrayerTime(progress.previous.dateTime, settings.location.timezone)}</span></span>
               </div>
               <div className="h-2 w-full overflow-hidden rounded-full bg-black/30" role="progressbar" aria-valuenow={progress.percent} aria-valuemin={0} aria-valuemax={100}>
-                <div className="h-full rounded-full bg-white transition-all duration-700 sm:bg-[#E8B04A]" style={{ width: `${progress.percent}%` }} />
+                <div className="h-full rounded-full bg-white transition-all duration-700" style={{ width: `${progress.percent}%` }} />
               </div>
             </div>
           ) : null}
