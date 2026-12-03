@@ -60,6 +60,41 @@ function withVerseKeys(verses?: PagePayload["verses"], words?: Word[]): Word[] {
   return (words ?? []).map((word) => (word.verse_key ? word : { ...word, verse_key: verseKeyOf(word) }));
 }
 
+function qcfFamily(page: number) {
+  return `QCFPage${page}`;
+}
+
+function ensurePageFont(page: number) {
+  if (typeof document === "undefined" || !page) return Promise.resolve();
+  const id = `sakina-qcf-page-${page}`;
+  if (!document.getElementById(id)) {
+    const style = document.createElement("style");
+    style.id = id;
+    style.textContent = `@font-face{font-family:${qcfFamily(page)};src:url('/api/fonts/qcf-v2/${page}') format('woff2');font-display:block}`;
+    document.head.appendChild(style);
+    document.querySelectorAll('style[id^="sakina-qcf-page-"]').forEach((node) => {
+      const stale = Number(node.id.replace("sakina-qcf-page-", ""));
+      if (stale !== page && stale !== page + 1 && stale !== page - 1) node.remove();
+    });
+  }
+  const preloadId = `sakina-qcf-preload-${page}`;
+  if (!document.getElementById(preloadId)) {
+    const preload = document.createElement("link");
+    preload.id = preloadId;
+    preload.rel = "preload";
+    preload.as = "font";
+    preload.type = "font/woff2";
+    preload.crossOrigin = "anonymous";
+    preload.href = `/api/fonts/qcf-v2/${page}`;
+    document.head.appendChild(preload);
+    document.querySelectorAll('link[id^="sakina-qcf-preload-"]').forEach((node) => {
+      const stale = Number(node.id.replace("sakina-qcf-preload-", ""));
+      if (stale !== page && stale !== page + 1 && stale !== page - 1) node.remove();
+    });
+  }
+  return document.fonts.load(`1em ${qcfFamily(page)}`).then(() => undefined).catch(() => undefined);
+}
+
 export function QuranExperience() {
   const router = useRouter();
   const query = useSearchParams();
@@ -74,6 +109,7 @@ export function QuranExperience() {
   const [page, setPage] = useState(0);
   const [payload, setPayload] = useState<PagePayload | null>(null);
   const [pageLoading, setPageLoading] = useState(false);
+  const [fontPage, setFontPage] = useState(0);
   const [pageError, setPageError] = useState("");
   const [offlineVerse, setOfflineVerse] = useState<QuranVerse | null>(null);
   const [selected, setSelected] = useState("");
@@ -103,7 +139,8 @@ export function QuranExperience() {
 
   const openPage = useCallback(async (target: number, verseKey = "") => {
     const safePage = Math.max(1, Math.min(604, Math.floor(target)));
-    setPage(safePage); setSelected(""); setPageError(""); setOfflineVerse(null); setPageLoading(true); setPayload(null);
+    setPage(safePage); setSelected(""); setPageError(""); setOfflineVerse(null); setPageLoading(true); setPayload(null); setFontPage(0);
+    void ensurePageFont(safePage).then(() => setFontPage(safePage));
     if (verseKey) setActiveVerse(verseKey);
     appNavigation.current = `${safePage}|${verseKey}`;
     router.replace(`/quran?page=${safePage}${verseKey ? `&verse=${encodeURIComponent(verseKey)}` : ""}`, { scroll: false });
@@ -128,6 +165,7 @@ export function QuranExperience() {
         } catch { setOfflineVerse(null); }
       }
     } finally { setPageLoading(false); }
+    if (safePage < 604) void ensurePageFont(safePage + 1);
     if (safePage < 604) fetch(`/api/quran/page/${safePage + 1}`).then((r) => r.ok ? r.json() : null).then((data) => { if (data) try { localStorage.setItem(`sakina:v1:quranPage:${safePage + 1}`, JSON.stringify(data)); } catch { /* cache is optional */ } }).catch(() => undefined);
   }, [router, surahs]);
 
@@ -140,14 +178,8 @@ export function QuranExperience() {
 
   useEffect(() => {
     if (!page) return;
-    const id = `sakina-qcf-page-${page}`;
-    if (document.getElementById(id)) return;
-    const style = document.createElement("style");
-    style.id = id;
-    style.textContent = `@font-face{font-family:QCFPage;src:url('/api/fonts/qcf-v2/${page}') format('woff2');font-display:swap}`;
-    document.head.appendChild(style);
-    if (page < 604) { const preload = document.createElement("link"); preload.rel = "preload"; preload.as = "font"; preload.type = "font/woff2"; preload.crossOrigin = "anonymous"; preload.href = `/api/fonts/qcf-v2/${page + 1}`; document.head.appendChild(preload); }
-    return () => style.remove();
+    const timer = setTimeout(() => setFontPage((current) => (current === page ? current : page)), 5000);
+    return () => clearTimeout(timer);
   }, [page]);
 
   useEffect(() => {
@@ -278,7 +310,7 @@ export function QuranExperience() {
               {pageLoading && <p className="py-20 text-center text-sm text-ink-muted">جارٍ تحميل الصفحة…</p>}
               {pageError && <div role="status" className="rounded-2xl bg-gold/10 p-5 text-center text-sm">{pageError}<button onClick={() => void openPage(page, requestedVerse)} className="mt-3 block min-h-11 w-full font-bold text-primary-700 dark:text-primary-300">إعادة المحاولة</button></div>}
               {offlineVerse && <div className="mx-auto max-w-3xl py-5 text-center"><p className="text-xs font-semibold text-ink-muted dark:text-ink-night-muted">آية من النسخة المحفوظة على الجهاز · {surahs[offlineVerse.chapter - 1]?.name_arabic} {offlineVerse.chapter}:{offlineVerse.verse}</p><p className="my-5 font-amiri text-3xl leading-[2.3] text-ink dark:text-ink-night">{offlineVerse.text}</p><div className="flex flex-wrap justify-center gap-2"><button onClick={() => moveOfflineVerse(-1)} className="min-h-11 rounded-xl border border-outline px-4 text-sm dark:border-outline-night">الآية السابقة</button><button onClick={() => { const key = `${offlineVerse.chapter}:${offlineVerse.verse}`; saveLastRead({ verseKey: key, page, updatedAt: new Date().toISOString() }); }} className="min-h-11 rounded-xl bg-primary-900 px-4 text-sm font-bold text-white">احفظ موضع القراءة</button><button onClick={() => moveOfflineVerse(1)} className="min-h-11 rounded-xl border border-outline px-4 text-sm dark:border-outline-night">الآية التالية</button></div></div>}
-              {!pageLoading && pageWords.length > 0 && <div dir="rtl" className="mx-auto max-w-3xl space-y-2 text-center" style={{ fontFamily: "QCFPage, Amiri, serif", fontSize: `${settings.fontSize}%` }}>
+              {!pageLoading && pageWords.length > 0 && <div dir="rtl" className="mx-auto max-w-3xl space-y-2 text-center" style={{ fontFamily: `${qcfFamily(page)}, Amiri, serif`, fontSize: `${settings.fontSize}%`, visibility: fontPage === page ? "visible" : "hidden" }}>
                 {pageFirstVerse?.[1] === 1 && currentSurah && <div className="mb-2"><div className="mx-auto mb-3 grid size-12 place-items-center rounded-full border border-gold/60 text-sm text-gold dark:text-primary-300">{currentSurah.number}</div><h1 className="font-amiri text-2xl text-primary-900 dark:text-primary-200">سورة {currentSurah.name_arabic}</h1>{currentSurah.number !== 1 && currentSurah.number !== 9 && <p className="mt-3 font-amiri text-xl text-ink dark:text-ink-night">{bismillah}</p>}</div>}
                 {byLine.map(([lineNumber, words]) => <div key={lineNumber} className="min-h-10 text-[1.55rem] leading-[2.15] sm:text-[1.9rem]" dir="rtl">{words.map((word, index) => {
                   const verseKey = word.verse_key ?? "";
@@ -288,7 +320,7 @@ export function QuranExperience() {
                   const endsVerse = wordIndex === pageWords.length - 1 || pageWords[wordIndex + 1]?.verse_key !== verseKey;
                   const ayahNumber = verseKey ? Number(verseKey.split(":")[1]) : Number.NaN;
                   const showAyah = endsVerse && Number.isFinite(ayahNumber);
-                  return <span key={`${verseKey || "word"}-${lineNumber}-${index}`} className={active ? "rounded-md bg-gold/20" : ""}>{startsNewVerse && verseKey ? <span className="sr-only">الآية {verseKey}: </span> : null}<span className="font-qcf" style={{ fontFamily: "QCFPage, serif" }}>{word.code_v2 ?? word.text_uthmani}</span>{showAyah ? <button type="button" onClick={() => setSelected(selected === verseKey ? "" : verseKey)} aria-label={`خيارات الآية ${verseKey}`} className="mx-1 inline-flex size-8 translate-y-[-2px] items-center justify-center rounded-full border border-gold/60 bg-surface-paper align-middle font-sans text-xs text-primary-900 transition hover:bg-gold/20 dark:bg-surface-night-paper dark:text-gold-light">{ayahNumber.toLocaleString("ar-EG")}</button> : null}{selected === verseKey && verseKey ? <span className="absolute z-10 mt-8 flex flex-wrap gap-1 rounded-xl border border-outline bg-surface p-2 text-[0.8rem] font-sans shadow-lg dark:border-outline-night dark:bg-surface-night"><button className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => void openTafsir(verseKey)}>التفسير</button><button className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => markStopped(verseKey)}>موضع توقفي</button><button className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => toggleBookmark(verseKey)}>{bookmarks.some((item) => item.verseKey === verseKey) ? "إزالة الحفظ" : "حفظ الآية"}</button><button className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => void playVerse(verseKey)}>استمع</button></span> : null}</span>;
+                  return <span key={`${verseKey || "word"}-${lineNumber}-${index}`} className={active ? "rounded-md bg-gold/20" : ""}>{startsNewVerse && verseKey ? <span className="sr-only">الآية {verseKey}: </span> : null}<span className="font-qcf" style={{ fontFamily: `${qcfFamily(page)}, serif` }}>{word.code_v2 ?? word.text_uthmani}</span>{showAyah ? <button type="button" onClick={() => setSelected(selected === verseKey ? "" : verseKey)} aria-label={`خيارات الآية ${verseKey}`} className="mx-1 inline-flex size-8 translate-y-[-2px] items-center justify-center rounded-full border border-gold/60 bg-surface-paper align-middle font-sans text-xs text-primary-900 transition hover:bg-gold/20 dark:bg-surface-night-paper dark:text-gold-light">{ayahNumber.toLocaleString("ar-EG")}</button> : null}{selected === verseKey && verseKey ? <span className="absolute z-10 mt-8 flex flex-wrap gap-1 rounded-xl border border-outline bg-surface p-2 text-[0.8rem] font-sans shadow-lg dark:border-outline-night dark:bg-surface-night"><button className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => void openTafsir(verseKey)}>التفسير</button><button className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => markStopped(verseKey)}>موضع توقفي</button><button className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => toggleBookmark(verseKey)}>{bookmarks.some((item) => item.verseKey === verseKey) ? "إزالة الحفظ" : "حفظ الآية"}</button><button className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => void playVerse(verseKey)}>استمع</button></span> : null}</span>;
                 })}</div>)}
               </div>}
               <div className="mt-7 flex items-center justify-between border-t border-gold/30 pt-4">
