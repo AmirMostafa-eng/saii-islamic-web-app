@@ -179,15 +179,23 @@ export function PrayerTimesPage() {
     }
     setLocationStatus("جارٍ تحديد موقعك…");
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
+      async ({ coords }) => {
+        let name = "موقعي الحالي";
+        try {
+          const response = await fetch(`/api/location-name?lat=${coords.latitude}&lng=${coords.longitude}`, { signal: AbortSignal.timeout(6_000) });
+          const payload = (await response.json()) as { name?: string | null };
+          if (response.ok && payload.name) name = payload.name;
+        } catch {
+          // Keep the generic name when the city lookup fails.
+        }
         const location = {
-          name: "موقعي الحالي",
+          name,
           latitude: coords.latitude,
           longitude: coords.longitude,
           timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
         };
         saveSettings({ ...settings, location });
-        setLocationStatus("تم حفظ موقعك على هذا الجهاز.");
+        setLocationStatus(name === "موقعي الحالي" ? "تم حفظ موقعك على هذا الجهاز." : `تم اختيار ${name}`);
       },
       () => setLocationStatus("لم نتمكن من الوصول إلى موقعك. ابحث عن مدينتك يدوياً."),
       { enableHighAccuracy: false, timeout: 8_000, maximumAge: 60_000 },
