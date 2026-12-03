@@ -149,6 +149,11 @@ export function PrayerTimesPage() {
     if (!today || now === null) return null;
     return getNextPrayer(today, now, settings);
   }, [today, now, settings]);
+  const currentKey = useMemo(() => {
+    if (!today || now === null) return null;
+    const passed = today.entries.filter((entry) => entry.isPrayer && entry.dateTime.getTime() <= now);
+    return passed.length ? passed[passed.length - 1].key : null;
+  }, [today, now]);
   const isFriday = todayDate
     ? new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: settings.location.timezone }).format(new Date(`${todayDate}T12:00:00Z`)) === "Friday"
     : false;
@@ -281,15 +286,24 @@ export function PrayerTimesPage() {
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {prayerDefinitions.map((prayer) => {
             const entry = today?.entries.find((item) => item.key === prayer.key);
-            const upcoming = next?.key === prayer.key;
+            const isNext = next?.key === prayer.key;
+            const isCurrent = !isNext && prayer.key === currentKey;
+            const isSunrise = prayer.key === "sunrise";
+            const isPassed = prayer.isPrayer && now !== null && entry !== undefined && entry.dateTime.getTime() < now && !isNext && !isCurrent;
             const shownLabel = prayer.key === "dhuhr" && isFriday ? "الجمعة / الظهر" : prayer.label;
+            const tile = isNext
+              ? "border-2 border-gold bg-gold-light shadow-calm dark:bg-surface-night-high"
+              : isCurrent
+                ? "border border-primary-500 bg-primary-100 shadow-calm dark:bg-surface-night-high"
+                : isSunrise
+                  ? "border border-dashed border-outline bg-surface-canvas dark:border-outline-night dark:bg-surface-night-canvas"
+                  : "border border-outline bg-surface dark:border-outline-night dark:bg-surface-night";
+            const status = isNext ? "القادمة" : isCurrent ? "الحالية" : isSunrise ? "" : isPassed ? "انقضت" : "";
             return (
-              <div key={prayer.key} className={`flex min-h-[4.5rem] items-center justify-between gap-3 rounded-2xl border p-4 ${upcoming ? "border-primary-500 bg-primary-100 dark:bg-surface-night-high" : "border-outline bg-surface-canvas dark:border-outline-night dark:bg-surface-night-canvas"} ${!prayer.isPrayer ? "opacity-80" : ""}`}>
-                <div>
-                  <p className="font-semibold text-ink dark:text-ink-night">{shownLabel}</p>
-                  <p className="mt-0.5 text-xs text-ink-muted dark:text-ink-night-muted">{prayer.key === "sunrise" ? "شروق الشمس" : upcoming ? "الصلاة القادمة" : ""}</p>
-                </div>
-                <span className="text-base font-semibold tabular-nums text-primary-900 dark:text-primary-300" dir="ltr">{entry ? formatPrayerTime(entry.dateTime, settings.location.timezone) : "--:--"}</span>
+              <div key={prayer.key} className={`rounded-xl p-3 text-center ${tile} ${isPassed ? "opacity-60" : ""}`}>
+                <span className={`block text-xs ${isNext || isCurrent ? "font-bold text-primary-900 dark:text-primary-300" : "text-ink-muted dark:text-ink-night-muted"}`}>{shownLabel}</span>
+                <span className={`block text-sm font-bold tabular-nums ${isSunrise ? "text-ink-muted dark:text-ink-night-muted" : "text-ink dark:text-ink-night"}`} dir="ltr">{entry ? formatPrayerTime(entry.dateTime, settings.location.timezone) : "--:--"}</span>
+                <span className={`mt-0.5 block min-h-[0.9rem] text-[10px] ${isNext ? "font-bold text-gold dark:text-[#E8B04A]" : isCurrent ? "font-bold text-primary-700 dark:text-primary-300" : "text-ink-muted dark:text-ink-night-muted"}`}>{status}</span>
               </div>
             );
           })}
