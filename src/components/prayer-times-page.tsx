@@ -246,7 +246,7 @@ export function PrayerTimesPage() {
             </div>
             <div>
               <p className="text-sm text-primary-100">الوقت المتبقي</p>
-              <p className="mt-1 font-mono text-3xl font-semibold tracking-wider text-[#E8B04A]" dir="ltr">{next && now !== null ? countdown(next.dateTime.getTime() - now) : "--:--:--"}</p>
+              <p className="mt-1 font-mono text-3xl font-semibold tracking-wider text-[#E8B04A]" dir="rtl">{next && now !== null ? countdown(next.dateTime.getTime() - now) : "--:--:--"}</p>
             </div>
           </div>
           <p className="mt-6 text-sm leading-7 text-primary-100">أوقات الصلاة تقديرية وقد تختلف بضع دقائق بحسب التقويم المحلي. راجع إمام مسجدك عند الحاجة.</p>
