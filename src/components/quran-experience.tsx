@@ -114,7 +114,7 @@ function SurahBanner({ surah }: { surah: Surah }) {
         </div>
       </div>
     </div>
-    {surah.number !== 1 && surah.number !== 9 && <p dir="rtl" aria-label={bismillah} className="mt-3 flex items-center justify-center text-ink dark:text-ink-night" style={{ fontFamily: "QCFBismillah", fontSize: "1.9rem", lineHeight: 1.5 }}><span aria-hidden="true">{"\u002a"}</span><span aria-hidden="true" className="text-[#c8312f] dark:text-[#ff6b68]">{"\u002b"}</span><span aria-hidden="true">{"\u002c"}</span><span aria-hidden="true">{"\u002d"}</span></p>}
+    {surah.number !== 1 && surah.number !== 9 && <p dir="rtl" aria-label={bismillah} className="mt-3 flex items-center justify-center text-ink dark:text-ink-night" style={{ fontFamily: "QCFBismillah", fontSize: "1.9rem", lineHeight: 1.5 }}><span aria-hidden="true">{"\u0021"}</span><span aria-hidden="true" className="relative inline-block"><span style={{ clipPath: "inset(0 48% 0 0)" }}>{"\u0022"}</span><span className="absolute left-0 top-0 text-[#c8312f] dark:text-[#ff6b68]" style={{ clipPath: "inset(0 0 0 52%)" }}>{"\u0022"}</span></span><span aria-hidden="true">{"\u0023"}</span></p>}
   </div>;
 }
 
