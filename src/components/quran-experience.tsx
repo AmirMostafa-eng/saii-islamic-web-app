@@ -114,9 +114,14 @@ function SurahBanner({ surah }: { surah: Surah }) {
         </div>
       </div>
     </div>
-    {surah.number !== 1 && surah.number !== 9 && <p dir="rtl" aria-label={bismillah} className="mt-3 flex items-center justify-center text-ink dark:text-ink-night" style={{ fontFamily: "QCFBismillah", fontSize: "1.9rem", lineHeight: 1.5 }}><span aria-hidden="true">{"\u0021"}</span><span aria-hidden="true" className="relative inline-block"><span style={{ clipPath: "inset(0 48% 0 0)" }}>{"\u0022"}</span><span className="absolute left-0 top-0 text-[#c8312f] dark:text-[#ff6b68]" style={{ clipPath: "inset(0 0 0 52%)" }}>{"\u0022"}</span></span><span aria-hidden="true">{"\u0023"}</span></p>}
+    {surah.number !== 1 && surah.number !== 9 && <p dir="rtl" aria-label={bismillah} className="-mt-1 flex items-center justify-center text-ink dark:text-ink-night" style={{ fontFamily: "QCFBismillah", fontSize: "1.55rem", lineHeight: 1, paddingBottom: "0.3em" }}><span aria-hidden="true">{"\u0021"}</span><span aria-hidden="true" className="relative inline-block"><span style={{ clipPath: BISMILLAH_BLACK_CLIP }}>{"\u0022"}</span><span className="absolute left-0 top-0 text-[#c8312f] dark:text-[#ff6b68]" style={{ clipPath: BISMILLAH_RED_CLIP }}>{"\u0022"}</span></span><span aria-hidden="true">{"\u0023"}</span></p>}
   </div>;
 }
+
+// QCF_BSML glyph 0x22 holds "الله" and "الرحمن" in one outline. These polygons (em units, glyph units / 2048)
+// split it at the gap before "الله" (x=3625, and x=3430 below y=-450 for its kasra) so only "الله" is red.
+const BISMILLAH_RED_CLIP = "polygon(1.77em -2em, 8em -2em, 8em 3em, 1.675em 3em, 1.675em 1.004em, 1.77em 1.004em)";
+const BISMILLAH_BLACK_CLIP = "polygon(-5em -2em, 1.77em -2em, 1.77em 1.004em, 1.675em 1.004em, 1.675em 3em, -5em 3em)";
 
 function PageSkeleton({ lines }: { lines: number }) {
   const count = Math.max(6, Math.min(lines || 15, 15));
