@@ -89,19 +89,29 @@ function ensurePageFont(page: number) {
   return document.fonts.load(`1em ${qcfFamily(page)}`).then(() => undefined).catch(() => undefined);
 }
 
+const SURAH_NAMES_TASHKEEL = ["الْفَاتِحَةِ","الْبَقَرَةِ","آلِ عِمْرَانَ","النِّسَاءِ","الْمَائِدَةِ","الْأَنْعَامِ","الْأَعْرَافِ","الْأَنْفَالِ","التَّوْبَةِ","يُونُسَ","هُودٍ","يُوسُفَ","الرَّعْدِ","إِبْرَاهِيمَ","الْحِجْرِ","النَّحْلِ","الْإِسْرَاءِ","الْكَهْفِ","مَرْيَمَ","طه","الْأَنْبِيَاءِ","الْحَجِّ","الْمُؤْمِنُونَ","النُّورِ","الْفُرْقَانِ","الشُّعَرَاءِ","النَّمْلِ","الْقَصَصِ","الْعَنْكَبُوتِ","الرُّومِ","لُقْمَانَ","السَّجْدَةِ","الْأَحْزَابِ","سَبَإٍ","فَاطِرٍ","يس","الصَّافَّاتِ","ص","الزُّمَرِ","غَافِرٍ","فُصِّلَتْ","الشُّورَىٰ","الزُّخْرُفِ","الدُّخَانِ","الْجَاثِيَةِ","الْأَحْقَافِ","مُحَمَّدٍ","الْفَتْحِ","الْحُجُرَاتِ","ق","الذَّارِيَاتِ","الطُّورِ","النَّجْمِ","الْقَمَرِ","الرَّحْمَٰنِ","الْوَاقِعَةِ","الْحَدِيدِ","الْمُجَادَلَةِ","الْحَشْرِ","الْمُمْتَحَنَةِ","الصَّفِّ","الْجُمُعَةِ","الْمُنَافِقُونَ","التَّغَابُنِ","الطَّلَاقِ","التَّحْرِيمِ","الْمُلْكِ","الْقَلَمِ","الْحَاقَّةِ","الْمَعَارِجِ","نُوحٍ","الْجِنِّ","الْمُزَّمِّلِ","الْمُدَّثِّرِ","الْقِيَامَةِ","الْإِنْسَانِ","الْمُرْسَلَاتِ","النَّبَإِ","النَّازِعَاتِ","عَبَسَ","التَّكْوِيرِ","الِانْفِطَارِ","الْمُطَفِّفِينَ","الِانْشِقَاقِ","الْبُرُوجِ","الطَّارِقِ","الْأَعْلَىٰ","الْغَاشِيَةِ","الْفَجْرِ","الْبَلَدِ","الشَّمْسِ","اللَّيْلِ","الضُّحَىٰ","الشَّرْحِ","التِّينِ","الْعَلَقِ","الْقَدْرِ","الْبَيِّنَةِ","الزَّلْزَلَةِ","الْعَادِيَاتِ","الْقَارِعَةِ","التَّكَاثُرِ","الْعَصْرِ","الْهُمَزَةِ","الْفِيلِ","قُرَيْشٍ","الْمَاعُونِ","الْكَوْثَرِ","الْكَافِرُونَ","النَّصْرِ","الْمَسَدِ","الْإِخْلَاصِ","الْفَلَقِ","النَّاسِ"];
+
+const bannerMask = (extra: Record<string, string>) => ({ WebkitMaskImage: "url(/banner-frame.svg)", maskImage: "url(/banner-frame.svg)", WebkitMaskRepeat: "no-repeat", maskRepeat: "no-repeat", ...extra });
+
 function SurahBanner({ surah }: { surah: Surah }) {
   const digits = (value: number) => value.toLocaleString("ar-EG");
+  const side = "calc(var(--bh) * 3.448)";
+  const label = "absolute flex flex-col items-center justify-center font-sans font-bold leading-none text-primary-900 dark:text-primary-300";
   return <div className="mb-1 mt-3 select-none" data-surah-banner={surah.number}>
-    <div className="relative mx-auto w-[86%] max-w-[28rem] [container-type:inline-size]" style={{ aspectRatio: "900 / 116" }}>
-      <span aria-hidden="true" className="absolute inset-0 bg-gold dark:bg-primary-300" style={{ WebkitMask: "url(/banner-frame.svg) center / 100% 100% no-repeat", mask: "url(/banner-frame.svg) center / 100% 100% no-repeat" }}/>
-      <h2 className="absolute top-[56%] -translate-y-1/2 whitespace-nowrap text-center font-amiri font-bold leading-none text-primary-900 dark:text-primary-300" style={{ left: "52%", transform: "translate(-50%, -50%)", fontSize: "5.6cqw" }}>سورة {surah.name_arabic}</h2>
-      <div className="absolute flex flex-col items-center justify-center font-sans font-bold leading-none text-primary-900 dark:text-primary-300" style={{ left: "79.3%", top: "56%", transform: "translate(-50%, -50%)", gap: "0.5cqw" }}>
-        <span className="font-medium" style={{ fontSize: "1.7cqw" }}>ترتيبها</span>
-        <span style={{ fontSize: "3.2cqw" }}>{digits(surah.number)}</span>
-      </div>
-      <div className="absolute flex flex-col items-center justify-center font-sans font-bold leading-none text-primary-900 dark:text-primary-300" style={{ left: "21%", top: "56%", transform: "translate(-50%, -50%)", gap: "0.5cqw" }}>
-        <span className="font-medium" style={{ fontSize: "1.7cqw" }}>آياتها</span>
-        <span style={{ fontSize: "3.2cqw" }}>{digits(surah.verses_count)}</span>
+    <div className="w-full [container-type:inline-size]">
+      <div dir="ltr" className="relative flex w-full" style={{ "--bh": "min(11.09cqw, 3.61rem)", height: "var(--bh)" } as React.CSSProperties}>
+        <span aria-hidden="true" className="bg-gold dark:bg-primary-300" style={{ width: side, ...bannerMask({ WebkitMaskSize: "calc(var(--bh) * 7.758621) 100%", maskSize: "calc(var(--bh) * 7.758621) 100%", WebkitMaskPosition: "0 0", maskPosition: "0 0" }) }}/>
+        <span aria-hidden="true" className="flex-1 bg-gold dark:bg-primary-300" style={bannerMask({ WebkitMaskSize: "900% 100%", maskSize: "900% 100%", WebkitMaskPosition: "50% 0", maskPosition: "50% 0" })}/>
+        <span aria-hidden="true" className="bg-gold dark:bg-primary-300" style={{ width: side, ...bannerMask({ WebkitMaskSize: "calc(var(--bh) * 7.758621) 100%", maskSize: "calc(var(--bh) * 7.758621) 100%", WebkitMaskPosition: "calc(var(--bh) * -4.310345) 0", maskPosition: "calc(var(--bh) * -4.310345) 0" }) }}/>
+        <h2 className="absolute whitespace-nowrap text-center font-amiri font-bold leading-none text-primary-900 dark:text-primary-300" style={{ left: "50%", top: "54%", transform: "translate(-50%, -50%)", fontSize: "calc(var(--bh) * 0.44)" }}>سُورَةُ {SURAH_NAMES_TASHKEEL[surah.number - 1] ?? surah.name_arabic}</h2>
+        <div className={label} style={{ right: "calc(var(--bh) * 1.606)", top: "56%", transform: "translate(50%, -50%)", gap: "calc(var(--bh) * 0.045)" }}>
+          <span className="font-medium" style={{ fontSize: "calc(var(--bh) * 0.132)" }}>ترتيبها</span>
+          <span style={{ fontSize: "calc(var(--bh) * 0.25)" }}>{digits(surah.number)}</span>
+        </div>
+        <div className={label} style={{ left: "calc(var(--bh) * 1.63)", top: "56%", transform: "translate(-50%, -50%)", gap: "calc(var(--bh) * 0.045)" }}>
+          <span className="font-medium" style={{ fontSize: "calc(var(--bh) * 0.132)" }}>آياتها</span>
+          <span style={{ fontSize: "calc(var(--bh) * 0.25)" }}>{digits(surah.verses_count)}</span>
+        </div>
       </div>
     </div>
     {surah.number !== 1 && surah.number !== 9 && <p className="mt-3 text-center font-amiri text-xl text-ink dark:text-ink-night">{bismillah}</p>}
