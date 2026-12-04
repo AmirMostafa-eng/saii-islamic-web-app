@@ -43,6 +43,13 @@ const hadith = {
     number: "854",
     url: "https://sunnah.com/muslim:854a",
   },
+  fridayEve: {
+    text: "مَنِ اغْتَسَلَ يَوْمَ الْجُمُعَةِ غُسْلَ الْجَنَابَةِ ثُمَّ رَاحَ فَكَأَنَّمَا قَرَّبَ بَدَنَةً",
+    narrator: "أبو هريرة",
+    source: "صحيح البخاري",
+    number: "881",
+    url: "https://sunnah.com/bukhari:881",
+  },
   arafah: {
     text: "صِيَامُ يَوْمِ عَرَفَةَ أَحْتَسِبُ عَلَى اللَّهِ أَنْ يُكَفِّرَ السَّنَةَ الَّتِي قَبْلَهُ وَالسَّنَةَ الَّتِي بَعْدَهُ",
     narrator: "أبو قتادة الأنصاري",
@@ -155,6 +162,10 @@ export function adviceForNow({ now, timeZone, fajr, sunrise, dhuhr, maghrib, pre
 
   if (daytime && today.weekday === "Fri") list.push(make("friday", "فضل يوم الجمعة", "اليوم الجمعة", "friday"));
   if (daytime && today.weekday === "Thu") list.push(make("thursday", "فضل يوم الخميس", "اليوم الخميس: تُفتح أبواب الجنة", "thursday"));
+
+  // Preparation for Friday: from Thursday Maghrib until Fajr on Friday.
+  if (beforeFajr && today.weekday === "Fri") list.push(make("friday-eve", "تجهّز للجمعة", "اليوم الجمعة: اغتسل وبكّر إلى الصلاة", "fridayEve"));
+  if (evening && parts(t + DAY, timeZone).weekday === "Fri") list.push(make("friday-eve", "تجهّز للجمعة", "غداً الجمعة: تجهّز بالغسل والتبكير", "fridayEve"));
 
   if (daytime || beforeFajr) {
     for (const fast of fastsOn(today)) {
