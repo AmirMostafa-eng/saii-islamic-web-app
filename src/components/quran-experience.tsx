@@ -89,28 +89,20 @@ function ensurePageFont(page: number) {
   return document.fonts.load(`1em ${qcfFamily(page)}`).then(() => undefined).catch(() => undefined);
 }
 
-function BannerOrnament() {
-  return <svg viewBox="0 0 48 40" aria-hidden="true" className="h-full w-11 shrink-0 text-gold dark:text-primary-300"><g fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinejoin="round"><path d="M24 3l9 8-9 8-9-8z"/><path d="M24 21l9 8-9 8-9-8z"/><path d="M4 20c6-8 10-8 14 0-4 8-8 8-14 0z"/><path d="M44 20c-6-8-10-8-14 0 4 8 8 8 14 0z"/></g><g fill="currentColor"><circle cx="24" cy="11" r="1.6"/><circle cx="24" cy="29" r="1.6"/><circle cx="11" cy="20" r="1.4"/><circle cx="37" cy="20" r="1.4"/></g></svg>;
-}
-
-function BannerBadge({ label, value }: { label: string; value: number }) {
-  return <div className="flex h-9 min-w-[3.1rem] shrink-0 flex-col items-center justify-center rounded-[40%] border border-gold/70 px-1.5 leading-none dark:border-primary-300/70">
-    <span className="font-sans text-[0.6rem] font-medium text-ink/70 dark:text-ink-night/70">{label}</span>
-    <span className="mt-1 font-sans text-[0.85rem] font-bold text-primary-900 dark:text-primary-300">{value.toLocaleString("ar-EG")}</span>
-  </div>;
-}
-
 function SurahBanner({ surah }: { surah: Surah }) {
+  const digits = (value: number) => value.toLocaleString("ar-EG");
   return <div className="mb-1 mt-3 select-none" data-surah-banner={surah.number}>
-    <div dir="rtl" className="relative mx-auto flex h-[3.6rem] items-stretch rounded-md border-2 border-gold/80 bg-gold/10 p-[3px] dark:border-primary-300/80">
-      <span aria-hidden="true" className="pointer-events-none absolute inset-[3px] rounded-[4px] border border-gold/40 dark:border-primary-300/40"/>
-      <BannerOrnament/>
-      <div className="relative z-10 my-1 flex flex-1 items-center justify-between gap-1.5 rounded-full border border-gold/70 bg-surface px-2 dark:border-primary-300/70 dark:bg-surface-night">
-        <BannerBadge label="ترتيبها" value={surah.number}/>
-        <h2 className="whitespace-nowrap font-amiri text-[1.45rem] font-bold leading-none text-primary-900 dark:text-primary-300">سورة {surah.name_arabic}</h2>
-        <BannerBadge label="آياتها" value={surah.verses_count}/>
+    <div className="relative mx-auto w-full [container-type:inline-size]" style={{ aspectRatio: "900 / 116" }}>
+      <span aria-hidden="true" className="absolute inset-0 bg-gold dark:bg-primary-300" style={{ WebkitMask: "url(/banner-frame.svg) center / 100% 100% no-repeat", mask: "url(/banner-frame.svg) center / 100% 100% no-repeat" }}/>
+      <h2 className="absolute top-[56%] -translate-y-1/2 whitespace-nowrap text-center font-amiri font-bold leading-none text-primary-900 dark:text-primary-300" style={{ left: "52%", transform: "translate(-50%, -50%)", fontSize: "5.6cqw" }}>سورة {surah.name_arabic}</h2>
+      <div className="absolute flex flex-col items-center justify-center font-sans font-bold leading-none text-primary-900 dark:text-primary-300" style={{ left: "79.5%", top: "56%", transform: "translate(-50%, -50%)", gap: "0.5cqw" }}>
+        <span className="font-medium" style={{ fontSize: "1.7cqw" }}>ترتيبها</span>
+        <span style={{ fontSize: "3.2cqw" }}>{digits(surah.number)}</span>
       </div>
-      <BannerOrnament/>
+      <div className="absolute flex flex-col items-center justify-center font-sans font-bold leading-none text-primary-900 dark:text-primary-300" style={{ left: "20.7%", top: "56%", transform: "translate(-50%, -50%)", gap: "0.5cqw" }}>
+        <span className="font-medium" style={{ fontSize: "1.7cqw" }}>آياتها</span>
+        <span style={{ fontSize: "3.2cqw" }}>{digits(surah.verses_count)}</span>
+      </div>
     </div>
     {surah.number !== 1 && surah.number !== 9 && <p className="mt-3 text-center font-amiri text-xl text-ink dark:text-ink-night">{bismillah}</p>}
   </div>;
