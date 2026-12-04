@@ -244,6 +244,10 @@ export function HomeDashboard() {
         </div>
       </section>
 
+      <Link href="/hadith" className="flex min-h-14 items-center justify-between rounded-2xl border border-outline bg-surface px-5 font-semibold text-primary-900 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night dark:text-ink-night">
+        الأحاديث النبوية <Icon name="chevron" className="size-4 rotate-180" />
+      </Link>
+
       <p className="pb-2 text-center text-xs text-ink-muted dark:text-ink-night-muted">اللهم اجعل هذا اليوم عامراً بذكرك وشكرك وحسن عبادتك</p>
     </div>
   );
