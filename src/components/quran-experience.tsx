@@ -114,7 +114,7 @@ function SurahBanner({ surah }: { surah: Surah }) {
         </div>
       </div>
     </div>
-    {surah.number !== 1 && surah.number !== 9 && <p dir="rtl" aria-label={bismillah} className="-mt-1 flex items-center justify-center text-ink dark:text-ink-night" style={{ fontFamily: "QCFBismillah", fontSize: "1.55rem", lineHeight: 1, paddingBottom: "0.3em" }}><span aria-hidden="true">{"\u0021"}</span><span aria-hidden="true" className="relative inline-block"><span style={{ clipPath: BISMILLAH_BLACK_CLIP }}>{"\u0022"}</span><span className="absolute left-0 top-0 text-[#c8312f] dark:text-[#ff6b68]" style={{ clipPath: BISMILLAH_RED_CLIP }}>{"\u0022"}</span></span><span aria-hidden="true">{"\u0023"}</span></p>}
+    {surah.number !== 1 && surah.number !== 9 && <p dir="rtl" aria-label={bismillah} className="mt-1 flex items-center justify-center text-ink dark:text-ink-night" style={{ fontFamily: "QCFBismillah", fontSize: "1.55rem", lineHeight: 1, paddingBottom: "0.3em" }}><span aria-hidden="true">{"\u0021"}</span><span aria-hidden="true" className="relative inline-block"><span style={{ clipPath: BISMILLAH_BLACK_CLIP }}>{"\u0022"}</span><span className="absolute left-0 top-0 text-[#c8312f] dark:text-[#ff6b68]" style={{ clipPath: BISMILLAH_RED_CLIP }}>{"\u0022"}</span></span><span aria-hidden="true">{"\u0023"}</span></p>}
   </div>;
 }
 
