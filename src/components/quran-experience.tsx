@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "@/components/icons";
 import { defaultSettings, getBookmarks, getLastRead, getSettings, removeBookmark, saveBookmark, saveLastRead, updateSettings, type Bookmark, type PrayerSettings } from "@/lib/storage";
@@ -87,6 +87,24 @@ function ensurePageFont(page: number) {
     document.head.appendChild(preload);
   }
   return document.fonts.load(`1em ${qcfFamily(page)}`).then(() => undefined).catch(() => undefined);
+}
+
+function BannerStar({ className = "" }: { className?: string }) {
+  return <svg viewBox="0 0 24 24" aria-hidden="true" className={`size-5 shrink-0 text-gold dark:text-primary-300 ${className}`}><path d="M12 1.5l2.6 6 6.4-1-3.9 5.2 3.9 5.2-6.4-1-2.6 6-2.6-6-6.4 1L9.4 11.7 5.5 6.5l6.4 1z" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>;
+}
+
+function SurahBanner({ surah }: { surah: Surah }) {
+  return <div className="mb-1 mt-3 select-none" data-surah-banner={surah.number}>
+    <div className="relative mx-auto flex h-14 items-center justify-center gap-3 rounded-lg border border-gold/70 bg-gold/10 px-4">
+      <span aria-hidden="true" className="pointer-events-none absolute inset-[3px] rounded-md border border-gold/40"/>
+      <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-l from-gold/70 to-transparent"/>
+      <BannerStar/>
+      <h2 className="whitespace-nowrap font-amiri text-[1.6rem] font-bold leading-none text-primary-900 dark:text-primary-300">سورة {surah.name_arabic}</h2>
+      <BannerStar/>
+      <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-r from-gold/70 to-transparent"/>
+    </div>
+    {surah.number !== 1 && surah.number !== 9 && <p className="mt-3 text-center font-amiri text-xl text-ink dark:text-ink-night">{bismillah}</p>}
+  </div>;
 }
 
 function PageSkeleton({ lines }: { lines: number }) {
@@ -294,6 +312,7 @@ export function QuranExperience() {
       const box = block.getBoundingClientRect().width;
       let widest = 0;
       for (const line of Array.from(block.children) as HTMLElement[]) {
+        if (!line.querySelector(".font-qcf")) continue;
         const previous = line.style.cssText;
         line.style.whiteSpace = "nowrap"; line.style.width = "max-content";
         widest = Math.max(widest, line.getBoundingClientRect().width);
@@ -426,8 +445,13 @@ export function QuranExperience() {
               {pageError && <div role="status" className="rounded-2xl bg-gold/10 p-5 text-center text-sm">{pageError}<button onClick={() => void openPage(page, requestedVerse)} className="mt-3 block min-h-11 w-full font-bold text-primary-700 dark:text-primary-300">إعادة المحاولة</button></div>}
               {offlineVerse && <div className="mx-auto max-w-3xl py-5 text-center"><p className="text-xs font-semibold text-ink-muted dark:text-ink-night-muted">آية من النسخة المحفوظة على الجهاز · {surahs[offlineVerse.chapter - 1]?.name_arabic} {offlineVerse.chapter}:{offlineVerse.verse}</p><p className="my-5 font-amiri text-3xl leading-[2.3] text-ink dark:text-ink-night">{offlineVerse.text}</p><div className="flex flex-wrap justify-center gap-2"><button onClick={() => moveOfflineVerse(-1)} className="min-h-11 rounded-xl border border-outline px-4 text-sm dark:border-outline-night">الآية السابقة</button><button onClick={() => { const key = `${offlineVerse.chapter}:${offlineVerse.verse}`; saveLastRead({ verseKey: key, page, updatedAt: new Date().toISOString() }); }} className="min-h-11 rounded-xl bg-primary-900 px-4 text-sm font-bold text-white">احفظ موضع القراءة</button><button onClick={() => moveOfflineVerse(1)} className="min-h-11 rounded-xl border border-outline px-4 text-sm dark:border-outline-night">الآية التالية</button></div></div>}
               {!pageLoading && pageWords.length > 0 && fontPage === page && <div ref={pageBlockRef} dir="rtl" className="mx-auto max-w-3xl space-y-2 text-center" style={{ containerType: "inline-size", fontFamily: `${qcfFamily(page)}, Amiri, serif`, fontSize: `${settings.fontSize}%` }}>
-                {pageFirstVerse?.[1] === 1 && currentSurah && <div className="mb-2"><div className="mx-auto mb-3 grid size-12 place-items-center rounded-full border border-gold/60 text-sm text-gold dark:text-primary-300">{currentSurah.number}</div><h1 className="font-amiri text-2xl text-primary-900 dark:text-primary-200">سورة {currentSurah.name_arabic}</h1>{currentSurah.number !== 1 && currentSurah.number !== 9 && <p className="mt-3 font-amiri text-xl text-ink dark:text-ink-night">{bismillah}</p>}</div>}
-                {byLine.map(([lineNumber, words]) => <div key={lineNumber} className="min-h-10 text-[min(calc(6.13cqw*var(--fit,1)),calc(1.9rem*var(--fit,1)))] leading-[2.15]" dir="rtl">{words.map((word, index) => {
+                {byLine.map(([lineNumber, words]) => {
+                  const firstWord = words[0];
+                  const firstIndex = firstWord ? pageWords.indexOf(firstWord) : -1;
+                  const [startSurah, startAyah] = (firstWord?.verse_key ?? "").split(":").map(Number);
+                  const opensSurah = Boolean(firstWord) && startAyah === 1 && (firstIndex === 0 || pageWords[firstIndex - 1]?.verse_key !== firstWord.verse_key);
+                  const bannerSurah = opensSurah ? surahs[startSurah - 1] : undefined;
+                  return <Fragment key={lineNumber}>{bannerSurah ? <SurahBanner surah={bannerSurah}/> : null}<div className="min-h-10 text-[min(calc(6.13cqw*var(--fit,1)),calc(1.9rem*var(--fit,1)))] leading-[2.15]" dir="rtl">{words.map((word, index) => {
                   const verseKey = word.verse_key ?? "";
                   const active = Boolean(verseKey) && (verseKey === activeVerse || verseKey === requestedVerse);
                   const wordIndex = pageWords.indexOf(word);
@@ -436,7 +460,8 @@ export function QuranExperience() {
                   const ayahNumber = verseKey ? Number(verseKey.split(":")[1]) : Number.NaN;
                   const showAyah = endsVerse && Number.isFinite(ayahNumber);
                   return <span key={`${verseKey || "word"}-${lineNumber}-${index}`} className={`${active ? "rounded-md bg-gold/20" : ""} relative me-[0.05em] last:me-0`}>{startsNewVerse && verseKey ? <span className="sr-only">الآية {verseKey}: </span> : null}<span className="font-qcf" style={{ fontFamily: `${qcfFamily(page)}, serif` }}>{word.code_v2 ?? word.text_uthmani}</span>{showAyah ? <button ref={(element) => { markerRefs.current[verseKey] = element; }} type="button" onClick={() => setSelected(selected === verseKey ? "" : verseKey)} aria-label={`خيارات الآية ${verseKey}`} aria-expanded={selected === verseKey} className="absolute left-0 top-1/2 size-8 -translate-y-1/2 rounded-full opacity-0">{ayahNumber.toLocaleString("ar-EG")}</button> : null}{showAyah && selected === verseKey && verseKey && typeof document !== "undefined" ? createPortal(<span ref={menuRef} dir="rtl" role="menu" aria-label={`خيارات الآية ${verseKey}`} style={{ position: "fixed", top: menuPos?.top ?? 0, left: menuPos?.left ?? 0, visibility: menuPos ? "visible" : "hidden" }} className="z-50 flex flex-wrap gap-1 rounded-xl border border-outline bg-surface p-2 text-[0.8rem] font-sans shadow-lg dark:border-outline-night dark:bg-surface-night"><button role="menuitem" className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => { setSelected(""); void openTafsir(verseKey); }}>التفسير</button><button role="menuitem" className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => markStopped(verseKey)}>موضع توقفي</button><button role="menuitem" className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => void playVerse(verseKey)}>استمع</button></span>, document.body) : null}</span>;
-                })}</div>)}
+                })}</div></Fragment>;
+                })}
               </div>}
               <div className="mx-3 mt-7 flex items-center justify-between border-t border-gold/30 pt-4 sm:mx-0">
                 <button type="button" aria-label="الصفحة السابقة" onClick={() => void openPage(page - 1)} disabled={page <= 1} className="grid size-12 place-items-center rounded-full border border-outline disabled:opacity-40 dark:border-outline-night"><Icon name="chevron" className="size-5"/></button>
