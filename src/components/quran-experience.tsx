@@ -360,7 +360,7 @@ export function QuranExperience() {
   }, [page, pageWords, pageLoading, requestedVerse]);
 
   const searchTerm = search.trim();
-  const searchActive = normalizeArabic(searchTerm).length >= 3;
+  const searchActive = normalizeArabic(searchTerm).length >= 2;
   const searchReady = searchActive && resultsFor === searchTerm;
 
   useEffect(() => {
