@@ -97,6 +97,7 @@ export type AdviceContext = {
   fajr: Date;
   sunrise: Date;
   dhuhr: Date;
+  maghrib: Date;
   previousMaghrib: Date;
 };
 
@@ -110,35 +111,59 @@ function parts(now: number, timeZone: string) {
   };
 }
 
-// Advice for the current moment first, then the rest of today's.
-export function adviceForNow({ now, timeZone, fajr, sunrise, dhuhr, previousMaghrib }: AdviceContext): Advice[] {
-  const { weekday, hijriDay, hijriMonth } = parts(now, timeZone);
+type DayParts = ReturnType<typeof parts>;
+
+// Voluntary fasts that fall on a given day. Empty on days when fasting is not allowed or already obligatory.
+function fastsOn({ weekday, hijriDay, hijriMonth }: DayParts) {
+  const noFast = hijriMonth === 9 || (hijriMonth === 12 && hijriDay >= 10 && hijriDay <= 13) || (hijriMonth === 10 && hijriDay === 1);
+  if (noFast) return [] as Array<{ id: string; title: string; key: keyof typeof hadith }>;
+  const list: Array<{ id: string; title: string; key: keyof typeof hadith }> = [];
+  if (hijriMonth === 12 && hijriDay === 9) list.push({ id: "arafah", title: "صيام يوم عرفة", key: "arafah" });
+  if (hijriMonth === 1 && hijriDay === 10) list.push({ id: "ashura", title: "صيام عاشوراء", key: "ashura" });
+  if (hijriMonth === 1 && hijriDay !== 10) list.push({ id: "muharram", title: "الصيام في المحرم", key: "muharram" });
+  if (hijriMonth === 10 && hijriDay >= 2) list.push({ id: "shawwal", title: "صيام ست من شوال", key: "shawwal" });
+  if (hijriDay >= 13 && hijriDay <= 15) list.push({ id: "white", title: "صيام الأيام البيض", key: "white" });
+  if (weekday === "Mon") list.push({ id: "monday", title: "صيام يوم الاثنين", key: "monday" });
+  return list;
+}
+
+const DAY = 24 * 60 * 60 * 1000;
+
+// Only what applies at this moment, most relevant first. Nothing is shown outside its time.
+//  - last third of the night until Fajr: night prayer
+//  - 15 minutes after sunrise until 10 minutes before Dhuhr: Duha
+//  - Fajr until Maghrib: Friday virtue and today's fast (if any)
+//  - from Maghrib until Fajr: the next day's fast, with a reminder to prepare
+//    (after midnight the "next day" is already today)
+export function adviceForNow({ now, timeZone, fajr, sunrise, dhuhr, maghrib, previousMaghrib }: AdviceContext): Advice[] {
   const list: Advice[] = [];
+  const t = now;
 
   const nightLength = fajr.getTime() - previousMaghrib.getTime();
   const lastThirdStart = fajr.getTime() - nightLength / 3;
+  if (nightLength > 0 && t >= lastThirdStart && t < fajr.getTime()) {
+    list.push(make("night", "قيام الليل", "الثلث الأخير من الليل", "night"));
+  }
   const duhaStart = sunrise.getTime() + 15 * 60 * 1000;
   const duhaEnd = dhuhr.getTime() - 10 * 60 * 1000;
-  const inLastThird = nightLength > 0 && now >= lastThirdStart && now < fajr.getTime();
-  const inDuha = now >= duhaStart && now < duhaEnd;
+  if (t >= duhaStart && t < duhaEnd) list.push(make("duha", "صلاة الضحى", "من بعد الشروق بربع ساعة إلى قبيل الظهر", "duha"));
 
-  if (inLastThird) list.push(make("night", "قيام الليل", "الثلث الأخير من الليل", "night"));
-  if (inDuha) list.push(make("duha", "صلاة الضحى", "الآن وقت الضحى", "duha"));
+  const today = parts(t, timeZone);
+  const beforeFajr = t < fajr.getTime();
+  const daytime = t >= fajr.getTime() && t < maghrib.getTime();
+  const evening = t >= maghrib.getTime();
 
-  if (hijriMonth === 12 && hijriDay === 9) list.push(make("arafah", "صيام يوم عرفة", "اليوم التاسع من ذي الحجة", "arafah"));
-  if (hijriMonth === 1 && hijriDay === 10) list.push(make("ashura", "صيام عاشوراء", "اليوم العاشر من المحرم", "ashura"));
-  if (hijriMonth === 1 && hijriDay !== 10) list.push(make("muharram", "الصيام في المحرم", "شهر الله المحرم", "muharram"));
-  if (hijriMonth === 10 && hijriDay >= 2) list.push(make("shawwal", "ست من شوال", "شهر شوال", "shawwal"));
-  if (hijriDay >= 13 && hijriDay <= 15 && !(hijriMonth === 12 && hijriDay >= 11 && hijriDay <= 13)) {
-    list.push(make("white", "صيام الأيام البيض", "الثالث عشر والرابع عشر والخامس عشر من الشهر الهجري", "white"));
+  if (daytime && today.weekday === "Fri") list.push(make("friday", "فضل يوم الجمعة", "اليوم الجمعة", "friday"));
+  if (daytime && today.weekday === "Thu") list.push(make("thursday", "فضل يوم الخميس", "اليوم الخميس: تُفتح أبواب الجنة", "thursday"));
+
+  if (daytime || beforeFajr) {
+    for (const fast of fastsOn(today)) {
+      list.push(make(fast.id, `اليوم: ${fast.title}`, beforeFajr ? "اليوم يوم صيام، انوِ الصيام" : "اليوم يوم صيام", fast.key));
+    }
+  } else if (evening) {
+    for (const fast of fastsOn(parts(t + DAY, timeZone))) {
+      list.push(make(fast.id, `غداً: ${fast.title}`, "غداً يوم صيام، تجهّز بالنية والسحور", fast.key));
+    }
   }
-  if (weekday === "Mon") list.push(make("monday", "صيام يوم الاثنين", "اليوم الاثنين", "monday"));
-  if (weekday === "Thu") list.push(make("thursday", "فضل يوم الخميس", "اليوم الخميس: تُفتح أبواب الجنة", "thursday"));
-  if (weekday === "Fri") list.push(make("friday", "فضل يوم الجمعة", "اليوم الجمعة", "friday"));
-
-  if (!inDuha) list.push(make("duha-day", "صلاة الضحى", "من بعد الشروق بربع ساعة إلى قبيل الظهر", "duha"));
-  if (!inLastThird) list.push(make("night-day", "قيام الليل", "الثلث الأخير من الليل", "night"));
-  const noFast = hijriMonth === 9 || (hijriMonth === 12 && hijriDay >= 10 && hijriDay <= 13) || (hijriMonth === 10 && hijriDay === 1);
-  const fasting = new Set(["arafah", "ashura", "muharram", "shawwal", "white", "monday", "thursday"]);
-  return noFast ? list.filter((item) => !fasting.has(item.id)) : list;
+  return list;
 }
