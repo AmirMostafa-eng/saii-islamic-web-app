@@ -318,7 +318,6 @@ export function QuranExperience() {
     };
   }, [selected]);
 
-  useEffect(() => { setSelected(""); }, [page]);
 
   useIsomorphicLayoutEffect(() => {
     const block = pageBlockRef.current;
@@ -481,7 +480,7 @@ export function QuranExperience() {
               </div>}
               <div className="mx-3 mt-7 flex items-center justify-between border-t border-gold/30 pt-4 sm:mx-0">
                 <button type="button" aria-label="الصفحة السابقة" onClick={() => void openPage(page - 1)} disabled={page <= 1} className="grid size-12 place-items-center rounded-full border border-outline disabled:opacity-40 dark:border-outline-night"><Icon name="chevron" className="size-5"/></button>
-                <div className="flex items-center gap-2"><input aria-label="رقم الصفحة" type="number" min={1} max={604} defaultValue={page} onKeyDown={(event) => { if (event.key === "Enter") void openPage(Number((event.target as HTMLInputElement).value)); }} className="h-11 w-20 rounded-xl border border-outline bg-transparent text-center text-sm dark:border-outline-night"/><button onClick={(event) => { const input = event.currentTarget.previousElementSibling as HTMLInputElement; void openPage(Number(input.value)); }} className="min-h-11 rounded-xl bg-primary-900 px-4 text-sm font-bold text-white">انتقال</button></div>
+                <div className="flex items-center gap-2"><input key={page} aria-label="رقم الصفحة" type="number" min={1} max={604} defaultValue={page} onKeyDown={(event) => { if (event.key === "Enter") void openPage(Number((event.target as HTMLInputElement).value)); }} className="h-11 w-20 rounded-xl border border-outline bg-transparent text-center text-sm dark:border-outline-night"/><button onClick={(event) => { const input = event.currentTarget.previousElementSibling as HTMLInputElement; void openPage(Number(input.value)); }} className="min-h-11 rounded-xl bg-primary-900 px-4 text-sm font-bold text-white">انتقال</button></div>
                 <button type="button" aria-label="الصفحة التالية" onClick={() => void openPage(page + 1)} disabled={page >= 604} className="grid size-12 place-items-center rounded-full border border-outline disabled:opacity-40 dark:border-outline-night"><Icon name="chevron" className="size-5 rotate-180"/></button>
               </div>
             </section>
