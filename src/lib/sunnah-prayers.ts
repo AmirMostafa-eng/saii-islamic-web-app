@@ -1,0 +1,70 @@
+// Sunnah prayers around each obligatory prayer.
+// Counts follow the hadith of Ibn Umar in Sahih al-Bukhari 1180 and the
+// hadith of Umm Habiba in Sahih Muslim 728. Arabic wording is copied from
+// sunnah.com. Asr has no sunnah in the two Sahih books, so none is shown.
+
+export const sunnahByPrayer: Record<string, string> = {
+  fajr: "سنة: ركعتان قبل الفرض",
+  sunrise: "الضحى: ركعتان فأكثر",
+  dhuhr: "سنة: ركعتان قبل وركعتان بعد",
+  maghrib: "سنة: ركعتان بعد الفرض",
+  isha: "سنة: ركعتان بعد الفرض ثم الوتر",
+};
+
+export type SunnahHadith = {
+  id: string;
+  title: string;
+  text: string;
+  narrator: string;
+  source: string;
+  number: string;
+  url: string;
+};
+
+export const sunnahHadiths: SunnahHadith[] = [
+  {
+    id: "rawatib",
+    title: "السنن الرواتب",
+    text: "حَفِظْتُ مِنَ النَّبِيِّ صلى الله عليه وسلم عَشْرَ رَكَعَاتٍ رَكْعَتَيْنِ قَبْلَ الظُّهْرِ، وَرَكْعَتَيْنِ بَعْدَهَا، وَرَكْعَتَيْنِ بَعْدَ الْمَغْرِبِ فِي بَيْتِهِ، وَرَكْعَتَيْنِ بَعْدَ الْعِشَاءِ فِي بَيْتِهِ، وَرَكْعَتَيْنِ قَبْلَ صَلاَةِ الصُّبْحِ",
+    narrator: "ابن عمر",
+    source: "صحيح البخاري",
+    number: "1180",
+    url: "https://sunnah.com/bukhari:1180",
+  },
+  {
+    id: "twelve",
+    title: "بيت في الجنة",
+    text: "مَنْ صَلَّى اثْنَتَىْ عَشْرَةَ رَكْعَةً فِي يَوْمٍ وَلَيْلَةٍ بُنِيَ لَهُ بِهِنَّ بَيْتٌ فِي الْجَنَّةِ",
+    narrator: "أم حبيبة",
+    source: "صحيح مسلم",
+    number: "728",
+    url: "https://sunnah.com/muslim:728a",
+  },
+  {
+    id: "fajr",
+    title: "سنة الفجر",
+    text: "رَكْعَتَا الْفَجْرِ خَيْرٌ مِنَ الدُّنْيَا وَمَا فِيهَا",
+    narrator: "عائشة",
+    source: "صحيح مسلم",
+    number: "725",
+    url: "https://sunnah.com/muslim:725a",
+  },
+  {
+    id: "duha",
+    title: "صلاة الضحى",
+    text: "يُصْبِحُ عَلَى كُلِّ سُلاَمَى مِنْ أَحَدِكُمْ صَدَقَةٌ فَكُلُّ تَسْبِيحَةٍ صَدَقَةٌ وَكُلُّ تَحْمِيدَةٍ صَدَقَةٌ وَكُلُّ تَهْلِيلَةٍ صَدَقَةٌ وَكُلُّ تَكْبِيرَةٍ صَدَقَةٌ وَأَمْرٌ بِالْمَعْرُوفِ صَدَقَةٌ وَنَهْىٌ عَنِ الْمُنْكَرِ صَدَقَةٌ وَيُجْزِئُ مِنْ ذَلِكَ رَكْعَتَانِ يَرْكَعُهُمَا مِنَ الضُّحَى",
+    narrator: "أبو ذر الغفاري",
+    source: "صحيح مسلم",
+    number: "720",
+    url: "https://sunnah.com/muslim:720",
+  },
+  {
+    id: "witr",
+    title: "الوتر",
+    text: "اجْعَلُوا آخِرَ صَلاَتِكُمْ بِاللَّيْلِ وِتْرًا",
+    narrator: "ابن عمر",
+    source: "صحيح البخاري",
+    number: "998",
+    url: "https://sunnah.com/bukhari:998",
+  },
+];
