@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Icon } from "@/components/icons";
 import { defaultSettings, getBookmarks, getLastRead, getSettings, removeBookmark, saveBookmark, saveLastRead, updateSettings, type Bookmark, type PrayerSettings } from "@/lib/storage";
 import { getLocalVerse, normalizeArabic, searchLocalQuran, type QuranVerse } from "@/lib/arabic-search";
@@ -21,6 +22,7 @@ const tafsirs = [
   { id: "tabari", label: "الطبري", author: "محمد بن جرير الطبري" },
 ];
 const bismillah = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ";
+const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 function cleanTafsirText(text: string, edition: string) {
   const cleaned = edition === "tabari" ? text.replace(/\[\[[\s\S]*?\]\]/g, "") : text;
@@ -113,6 +115,10 @@ export function QuranExperience() {
   const [pageError, setPageError] = useState("");
   const [offlineVerse, setOfflineVerse] = useState<QuranVerse | null>(null);
   const [selected, setSelected] = useState("");
+  const [menuPos, setMenuPos] = useState<{ top: number; left: number } | null>(null);
+  const cardRef = useRef<HTMLElement | null>(null);
+  const menuRef = useRef<HTMLSpanElement | null>(null);
+  const markerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const [settings, setSettings] = useState<PrayerSettings>(defaultSettings);
   const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
   const [lastRead, setLastRead] = useState<ReturnType<typeof getLastRead>>(null);
@@ -194,6 +200,67 @@ export function QuranExperience() {
 
   const pageWords = useMemo(() => withVerseKeys(payload?.verses, payload?.data?.words), [payload]);
   const pageFirstVerse = useMemo(() => pageWords[0]?.verse_key?.split(":").map(Number), [pageWords]);
+  const placeMenu = useCallback(() => {
+    if (!selected) return;
+    const marker = markerRefs.current[selected];
+    const menu = menuRef.current;
+    if (!marker || !menu) return;
+    const markerRect = marker.getBoundingClientRect();
+    const cardRect = cardRef.current?.getBoundingClientRect();
+    const cardLeft = cardRect ? cardRect.left : 0;
+    const cardTop = cardRect ? cardRect.top : 0;
+    const boundLeft = Math.max(cardLeft, 0);
+    const boundTop = Math.max(cardTop, 0);
+    const boundRight = Math.min(cardRect ? cardRect.right : window.innerWidth, window.innerWidth);
+    const bottomBars = Array.from(document.querySelectorAll("nav, footer")).filter((element) => {
+      const style = getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      return style.position === "fixed" && rect.height > 0 && rect.bottom >= window.innerHeight - 1;
+    });
+    const bottomChrome = bottomBars.reduce((tallest, element) => Math.max(tallest, element.getBoundingClientRect().height), 0);
+    const boundBottom = Math.min(cardRect ? cardRect.bottom : window.innerHeight, window.innerHeight - bottomChrome);
+    const width = menu.offsetWidth;
+    const height = menu.offsetHeight;
+    const gap = 10;
+    const margin = 6;
+    const roomBelow = boundBottom - markerRect.bottom;
+    const roomAbove = markerRect.top - boundTop;
+    const openBelow = roomBelow >= height + gap || roomBelow >= roomAbove;
+    const rawTop = openBelow ? markerRect.bottom + gap : markerRect.top - height - gap;
+    const rawLeft = markerRect.left + markerRect.width / 2 - width / 2;
+    setMenuPos({
+      top: Math.min(Math.max(rawTop, boundTop + margin), Math.max(boundTop + margin, boundBottom - height - margin)),
+      left: Math.min(Math.max(rawLeft, boundLeft + margin), Math.max(boundLeft + margin, boundRight - width - margin)),
+    });
+  }, [selected]);
+
+  useIsomorphicLayoutEffect(() => {
+    if (!selected) { setMenuPos(null); return; }
+    placeMenu();
+  }, [selected, placeMenu, payload]);
+
+  useEffect(() => {
+    if (!selected) return;
+    const close = () => setSelected("");
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (menuRef.current?.contains(target)) return;
+      if (markerRefs.current[selected]?.contains(target)) return;
+      close();
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+    };
+  }, [selected]);
+
+  useEffect(() => { setSelected(""); }, [page]);
+
   const filteredSurahs = useMemo(() => {
     const query = normalizeArabic(search);
     if (!query) return surahs;
@@ -307,7 +374,7 @@ export function QuranExperience() {
             </div>
           </div>
           <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
-            <section className="relative rounded-[1.75rem] border border-gold/30 bg-surface-paper px-4 py-6 shadow-sm sm:px-8 sm:py-8 dark:bg-surface-night-paper" aria-label={`صفحة المصحف ${page}`} onTouchStart={(event) => { touchStartX.current = event.changedTouches[0]?.clientX ?? null; }} onTouchEnd={(event) => { if (touchStartX.current === null) return; const delta = event.changedTouches[0].clientX - touchStartX.current; touchStartX.current = null; if (delta < -55 && page < 604) void openPage(page + 1); else if (delta > 55 && page > 1) void openPage(page - 1); }}>
+            <section ref={cardRef} className="relative rounded-[1.75rem] border border-gold/30 bg-surface-paper px-4 py-6 shadow-sm sm:px-8 sm:py-8 dark:bg-surface-night-paper" aria-label={`صفحة المصحف ${page}`} onTouchStart={(event) => { touchStartX.current = event.changedTouches[0]?.clientX ?? null; }} onTouchEnd={(event) => { if (touchStartX.current === null) return; const delta = event.changedTouches[0].clientX - touchStartX.current; touchStartX.current = null; if (delta < -55 && page < 604) void openPage(page + 1); else if (delta > 55 && page > 1) void openPage(page - 1); }}>
               <div className="mb-5 flex items-center justify-between border-b border-gold/30 pb-3 text-xs font-semibold text-ink-muted dark:text-ink-night-muted"><span>{currentSurah?.name_arabic ?? "المصحف الشريف"}</span><span>الصفحة {page} من 604</span></div>
               {pageLoading && <p className="py-20 text-center text-sm text-ink-muted">جارٍ تحميل الصفحة…</p>}
               {pageError && <div role="status" className="rounded-2xl bg-gold/10 p-5 text-center text-sm">{pageError}<button onClick={() => void openPage(page, requestedVerse)} className="mt-3 block min-h-11 w-full font-bold text-primary-700 dark:text-primary-300">إعادة المحاولة</button></div>}
@@ -322,7 +389,7 @@ export function QuranExperience() {
                   const endsVerse = wordIndex === pageWords.length - 1 || pageWords[wordIndex + 1]?.verse_key !== verseKey;
                   const ayahNumber = verseKey ? Number(verseKey.split(":")[1]) : Number.NaN;
                   const showAyah = endsVerse && Number.isFinite(ayahNumber);
-                  return <span key={`${verseKey || "word"}-${lineNumber}-${index}`} className={`${active ? "rounded-md bg-gold/20" : ""} relative`}>{startsNewVerse && verseKey ? <span className="sr-only">الآية {verseKey}: </span> : null}<span className="font-qcf" style={{ fontFamily: `${qcfFamily(page)}, serif` }}>{word.code_v2 ?? word.text_uthmani}</span>{showAyah ? <button type="button" onClick={() => setSelected(selected === verseKey ? "" : verseKey)} aria-label={`خيارات الآية ${verseKey}`} className="absolute left-0 top-1/2 size-8 -translate-y-1/2 rounded-full opacity-0">{ayahNumber.toLocaleString("ar-EG")}</button> : null}{showAyah && selected === verseKey && verseKey ? <span className="absolute z-10 mt-8 flex flex-wrap gap-1 rounded-xl border border-outline bg-surface p-2 text-[0.8rem] font-sans shadow-lg dark:border-outline-night dark:bg-surface-night"><button className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => void openTafsir(verseKey)}>التفسير</button><button className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => markStopped(verseKey)}>موضع توقفي</button><button className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => toggleBookmark(verseKey)}>{bookmarks.some((item) => item.verseKey === verseKey) ? "إزالة الحفظ" : "حفظ الآية"}</button><button className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => void playVerse(verseKey)}>استمع</button></span> : null}</span>;
+                  return <span key={`${verseKey || "word"}-${lineNumber}-${index}`} className={`${active ? "rounded-md bg-gold/20" : ""} relative`}>{startsNewVerse && verseKey ? <span className="sr-only">الآية {verseKey}: </span> : null}<span className="font-qcf" style={{ fontFamily: `${qcfFamily(page)}, serif` }}>{word.code_v2 ?? word.text_uthmani}</span>{showAyah ? <button ref={(element) => { markerRefs.current[verseKey] = element; }} type="button" onClick={() => setSelected(selected === verseKey ? "" : verseKey)} aria-label={`خيارات الآية ${verseKey}`} aria-expanded={selected === verseKey} className="absolute left-0 top-1/2 size-8 -translate-y-1/2 rounded-full opacity-0">{ayahNumber.toLocaleString("ar-EG")}</button> : null}{showAyah && selected === verseKey && verseKey && typeof document !== "undefined" ? createPortal(<span ref={menuRef} dir="rtl" role="menu" aria-label={`خيارات الآية ${verseKey}`} style={{ position: "fixed", top: menuPos?.top ?? 0, left: menuPos?.left ?? 0, visibility: menuPos ? "visible" : "hidden" }} className="z-50 flex flex-wrap gap-1 rounded-xl border border-outline bg-surface p-2 text-[0.8rem] font-sans shadow-lg dark:border-outline-night dark:bg-surface-night"><button role="menuitem" className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => { setSelected(""); void openTafsir(verseKey); }}>التفسير</button><button role="menuitem" className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => markStopped(verseKey)}>موضع توقفي</button><button role="menuitem" className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => toggleBookmark(verseKey)}>{bookmarks.some((item) => item.verseKey === verseKey) ? "إزالة الحفظ" : "حفظ الآية"}</button><button role="menuitem" className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => void playVerse(verseKey)}>استمع</button></span>, document.body) : null}</span>;
                 })}</div>)}
               </div>}
               <div className="mt-7 flex items-center justify-between border-t border-gold/30 pt-4">
