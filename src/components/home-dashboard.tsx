@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@/components/icons";
 import { dateInTimeZone, fetchPrayerDay, formatPrayerTime, localPrayerDay, prayerDefinitions, type PrayerDay } from "@/lib/prayer-times";
+import { adviceForNow } from "@/lib/sunnah-advice";
 import { defaultSettings, getLastRead, getSettings, type LastRead, type PrayerSettings } from "@/lib/storage";
 
 function formatCountdown(milliseconds: number) {
@@ -36,6 +37,7 @@ export function HomeDashboard() {
   const [lastRead, setLastRead] = useState<LastRead | null>(null);
   const [settings, setSettings] = useState<PrayerSettings>(defaultSettings);
   const [apiDay, setApiDay] = useState<PrayerDay | null>(null);
+  const [adviceOpen, setAdviceOpen] = useState(false);
   const todayDate = now === null ? "" : dateInTimeZone(now, settings.location.timezone);
   const schedule = useMemo(() => {
     if (now === null || !todayDate) return null;
@@ -95,6 +97,25 @@ export function HomeDashboard() {
     window.addEventListener("sakina:last-read-updated", syncLastRead);
     return () => window.removeEventListener("sakina:last-read-updated", syncLastRead);
   }, []);
+
+  const adviceList = useMemo(() => {
+    if (now === null || !todayDate) return [];
+    const day = apiDay?.date === todayDate ? apiDay : localPrayerDay(settings.location, settings, todayDate);
+    const [year, month, date] = todayDate.split("-").map(Number);
+    const y = new Date(Date.UTC(year, month - 1, date - 1));
+    const yesterdayDate = `${y.getUTCFullYear()}-${String(y.getUTCMonth() + 1).padStart(2, "0")}-${String(y.getUTCDate()).padStart(2, "0")}`;
+    const yesterday = localPrayerDay(settings.location, settings, yesterdayDate);
+    const at = (entries: PrayerDay["entries"], key: string) => entries.find((entry) => entry.key === key)?.dateTime;
+    const fajr = at(day.entries, "fajr");
+    const sunrise = at(day.entries, "sunrise");
+    const dhuhr = at(day.entries, "dhuhr");
+    const previousMaghrib = at(yesterday.entries, "maghrib");
+    if (!fajr || !sunrise || !dhuhr || !previousMaghrib) return [];
+    return adviceForNow({ now, timeZone: settings.location.timezone, fajr, sunrise, dhuhr, previousMaghrib });
+  }, [apiDay, now, settings, todayDate]);
+  const advice = adviceList[0];
+  const moreAdvice = adviceList.slice(1);
+  const adviceNumber = (value: string) => Number(value).toLocaleString("ar-EG", { useGrouping: false });
 
   const hijriDate = now === null
     ? ""
@@ -213,6 +234,35 @@ export function HomeDashboard() {
         </div>
         <p className="px-1 text-[10px] text-ink-muted dark:text-ink-night-muted">{schedule?.source === "ummahapi" ? "المصدر: UmmahAPI" : "حساب محلي"} · {settings.location.name}</p>
       </section>
+
+      {advice ? (
+        <section className="space-y-2" aria-labelledby="advice-title">
+          <div className="flex items-center justify-between px-1">
+            <h3 id="advice-title" className="font-bold text-primary-900 dark:text-ink-night">سنة اليوم</h3>
+            {moreAdvice.length > 0 ? (
+              <button type="button" onClick={() => setAdviceOpen((open) => !open)} aria-expanded={adviceOpen} className="flex min-h-11 items-center gap-0.5 px-1 text-xs font-semibold text-primary-700 dark:text-primary-300">
+                {adviceOpen ? "إخفاء" : "المزيد"} <Icon name="chevron" className={`size-4 ${adviceOpen ? "-rotate-90" : "rotate-90"}`} />
+              </button>
+            ) : null}
+          </div>
+          {[advice, ...(adviceOpen ? moreAdvice : [])].map((item) => (
+            <article key={item.id} className="rounded-2xl border border-outline bg-surface p-4 shadow-calm dark:border-outline-night dark:bg-surface-night">
+              <div className="flex flex-row-reverse items-center justify-between gap-2.5">
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gold-light text-gold dark:bg-surface-night-high dark:text-[#E8B04A]"><Icon name="sparkles" className="size-5" /></span>
+                <div className="min-w-0 flex-1">
+                  <h2 className="font-bold text-primary-900 dark:text-ink-night">{item.title}</h2>
+                  <p className="text-xs text-ink-muted dark:text-ink-night-muted">{item.when}</p>
+                </div>
+              </div>
+              <p lang="ar" className="mt-3 font-quran text-lg leading-[2.1] text-primary-900 dark:text-ink-night sm:text-xl">{item.text}</p>
+              <p className="mt-2 text-xs leading-6 text-ink-muted dark:text-ink-night-muted">
+                عن {item.narrator} رضي الله عنه · {item.source} · حديث {adviceNumber(item.number)} ·{" "}
+                <a href={item.url} target="_blank" rel="noreferrer" className="font-semibold text-primary-700 underline dark:text-primary-300">المصدر</a>
+              </p>
+            </article>
+          ))}
+        </section>
+      ) : null}
 
       <section className="grid gap-4 lg:grid-cols-12 xl:grid-cols-3" aria-label="اختصاراتك اليومية">
         <Link href={lastRead ? `/quran?verse=${encodeURIComponent(lastRead.verseKey)}&page=${lastRead.page}` : "/quran?surah=1"} className="block rounded-2xl border border-outline bg-surface p-4 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night lg:col-span-12 lg:p-6 xl:col-span-1 xl:p-4">
