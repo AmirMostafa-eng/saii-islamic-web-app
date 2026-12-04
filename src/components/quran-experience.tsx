@@ -106,11 +106,11 @@ function SurahBanner({ surah }: { surah: Surah }) {
         <h2 dir="rtl" aria-label={`سورة ${surah.name_arabic}`} className="absolute flex items-center whitespace-nowrap leading-none text-primary-900 dark:text-primary-300" style={{ left: "50%", top: "63%", transform: "translate(-50%, -50%)", fontFamily: "SurahNames", fontSize: "calc(var(--bh) * 0.68)", gap: "0.15em" }}><span aria-hidden="true">{String.fromCodePoint(SURAH_WORD_GLYPH)}</span><span aria-hidden="true">{String.fromCodePoint(SURAH_NAME_GLYPHS[surah.number - 1])}</span></h2>
         <div className={label} style={{ right: "calc(var(--bh) * 1.606)", top: "56%", transform: "translate(50%, -50%)", gap: "calc(var(--bh) * 0.045)" }}>
           <span className="font-amiri font-bold" style={{ fontSize: "calc(var(--bh) * 0.2)" }}>ترتيبها</span>
-          <span style={{ fontSize: "calc(var(--bh) * 0.25)" }}>{digits(surah.number)}</span>
+          <span className="font-amiri font-bold" style={{ fontSize: "calc(var(--bh) * 0.3)" }}>{digits(surah.number)}</span>
         </div>
         <div className={label} style={{ left: "calc(var(--bh) * 1.63)", top: "56%", transform: "translate(-50%, -50%)", gap: "calc(var(--bh) * 0.045)" }}>
-          <span className="font-amiri font-bold" style={{ fontSize: "calc(var(--bh) * 0.2)" }}>آياتها</span>
-          <span style={{ fontSize: "calc(var(--bh) * 0.25)" }}>{digits(surah.verses_count)}</span>
+          <span className="font-amiri font-bold" style={{ fontSize: "calc(var(--bh) * 0.2)", position: "relative", top: "calc(var(--bh) * 0.05)" }}>آياتها</span>
+          <span className="font-amiri font-bold" style={{ fontSize: "calc(var(--bh) * 0.3)" }}>{digits(surah.verses_count)}</span>
         </div>
       </div>
     </div>
