@@ -95,11 +95,11 @@ function SurahBanner({ surah }: { surah: Surah }) {
     <div className="relative mx-auto w-full [container-type:inline-size]" style={{ aspectRatio: "900 / 116" }}>
       <span aria-hidden="true" className="absolute inset-0 bg-gold dark:bg-primary-300" style={{ WebkitMask: "url(/banner-frame.svg) center / 100% 100% no-repeat", mask: "url(/banner-frame.svg) center / 100% 100% no-repeat" }}/>
       <h2 className="absolute top-[56%] -translate-y-1/2 whitespace-nowrap text-center font-amiri font-bold leading-none text-primary-900 dark:text-primary-300" style={{ left: "52%", transform: "translate(-50%, -50%)", fontSize: "5.6cqw" }}>سورة {surah.name_arabic}</h2>
-      <div className="absolute flex flex-col items-center justify-center font-sans font-bold leading-none text-primary-900 dark:text-primary-300" style={{ left: "79.5%", top: "56%", transform: "translate(-50%, -50%)", gap: "0.5cqw" }}>
+      <div className="absolute flex flex-col items-center justify-center font-sans font-bold leading-none text-primary-900 dark:text-primary-300" style={{ left: "79.3%", top: "56%", transform: "translate(-50%, -50%)", gap: "0.5cqw" }}>
         <span className="font-medium" style={{ fontSize: "1.7cqw" }}>ترتيبها</span>
         <span style={{ fontSize: "3.2cqw" }}>{digits(surah.number)}</span>
       </div>
-      <div className="absolute flex flex-col items-center justify-center font-sans font-bold leading-none text-primary-900 dark:text-primary-300" style={{ left: "20.7%", top: "56%", transform: "translate(-50%, -50%)", gap: "0.5cqw" }}>
+      <div className="absolute flex flex-col items-center justify-center font-sans font-bold leading-none text-primary-900 dark:text-primary-300" style={{ left: "21%", top: "56%", transform: "translate(-50%, -50%)", gap: "0.5cqw" }}>
         <span className="font-medium" style={{ fontSize: "1.7cqw" }}>آياتها</span>
         <span style={{ fontSize: "3.2cqw" }}>{digits(surah.verses_count)}</span>
       </div>
