@@ -10,6 +10,7 @@
 @tailwind utilities;
 
 @font-face{font-family:'SurahNames';src:url('/fonts/surah_names.ttf') format('truetype');font-display:block}
+@font-face{font-family:'QCFBismillah';src:url('/fonts/QCF_BSML.ttf') format('truetype');font-display:block}
 
 :root {
   color-scheme: light;
