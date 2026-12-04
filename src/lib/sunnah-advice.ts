@@ -133,7 +133,7 @@ export function adviceForNow({ now, timeZone, fajr, sunrise, dhuhr, previousMagh
     list.push(make("white", "صيام الأيام البيض", "الثالث عشر والرابع عشر والخامس عشر من الشهر الهجري", "white"));
   }
   if (weekday === "Mon") list.push(make("monday", "صيام يوم الاثنين", "اليوم الاثنين", "monday"));
-  if (weekday === "Thu") list.push(make("thursday", "صيام يوم الخميس", "اليوم الخميس", "thursday"));
+  if (weekday === "Thu") list.push(make("thursday", "فضل يوم الخميس", "اليوم الخميس: تُعرض الأعمال وتُفتح أبواب الجنة", "thursday"));
   if (weekday === "Fri") list.push(make("friday", "فضل يوم الجمعة", "اليوم الجمعة", "friday"));
 
   if (!inDuha) list.push(make("duha-day", "صلاة الضحى", "من بعد الشروق بربع ساعة إلى قبيل الظهر", "duha"));
