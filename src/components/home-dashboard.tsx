@@ -234,13 +234,13 @@ export function HomeDashboard() {
             </span>
           </Link>
 
-          <article className="flex flex-row-reverse items-center justify-between gap-2 rounded-2xl border border-outline bg-surface p-3 shadow-calm dark:border-outline-night dark:bg-surface-night lg:gap-3 lg:p-4">
+          <Link href="/listen" className="flex flex-row-reverse items-center justify-between gap-2 rounded-2xl border border-outline bg-surface p-3 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night lg:gap-3 lg:p-4">
             <span className="grid size-8 shrink-0 place-items-center lg:size-9 rounded-full bg-primary-100 text-primary-700 dark:bg-surface-night-high dark:text-primary-300"><Icon name="play" className="size-5" /></span>
             <span className="min-w-0">
               <span className="block text-sm font-bold text-primary-900 dark:text-ink-night lg:text-base">الصوتيات</span>
               <span className="block text-[10px] leading-snug text-ink-muted dark:text-ink-night-muted lg:text-xs">الاستماع للقرآن</span>
             </span>
-          </article>
+          </Link>
         </div>
       </section>
 

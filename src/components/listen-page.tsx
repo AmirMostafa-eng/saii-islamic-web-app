@@ -1,0 +1,172 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Icon } from "@/components/icons";
+import { defaultSettings, getSettings, updateSettings } from "@/lib/storage";
+
+type Surah = { number: number; name_arabic: string; name_english: string; verses_count: number };
+type Reciter = { id: number; name: string; name_arabic: string; style: string };
+type Verse = { chapter: number; verse: number; text: string };
+
+let quranCache: Verse[] | null = null;
+
+async function loadQuran() {
+  if (!quranCache) {
+    const response = await fetch("/data/quran-uthmani.json", { cache: "force-cache" });
+    if (!response.ok) throw new Error("quran");
+    quranCache = ((await response.json()) as { quran: Verse[] }).quran;
+  }
+  return quranCache;
+}
+
+const digits = (value: number) => value.toLocaleString("ar-EG", { useGrouping: false });
+
+export function ListenPage() {
+  const [surahs, setSurahs] = useState<Surah[]>([]);
+  const [reciters, setReciters] = useState<Reciter[]>([]);
+  const [reciterId, setReciterId] = useState(defaultSettings.reciterId);
+  const [surah, setSurah] = useState(1);
+  const [verses, setVerses] = useState<Verse[]>([]);
+  const [ayah, setAyah] = useState(1);
+  const [playing, setPlaying] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const urlCache = useRef(new Map<string, string>());
+  const token = useRef(0);
+  const reciterRef = useRef(reciterId);
+
+  useEffect(() => {
+    reciterRef.current = reciterId;
+    urlCache.current.clear();
+  }, [reciterId]);
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => setReciterId(getSettings().reciterId));
+    fetch("/data/surahs.json").then((r) => r.json()).then(setSurahs).catch(() => setError("تعذر تحميل قائمة السور."));
+    fetch("/data/reciters.json").then((r) => r.json()).then(setReciters).catch(() => undefined);
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    loadQuran().then((all) => { if (active) setVerses(all.filter((item) => item.chapter === surah)); }).catch(() => setError("تعذر تحميل نص القرآن."));
+    return () => { active = false; };
+  }, [surah]);
+
+  const audioUrl = useCallback(async (s: number, a: number) => {
+    const key = `${reciterRef.current}:${s}:${a}`;
+    const cached = urlCache.current.get(key);
+    if (cached) return cached;
+    const response = await fetch(`/api/quran/audio/${s}/${a}`);
+    const data = await response.json();
+    const list = data.data?.reciters ?? data.reciters ?? [];
+    const chosen = list.find((item: { id: number }) => String(item.id) === String(reciterRef.current)) ?? list[0];
+    if (!chosen?.audio_url) throw new Error("no audio");
+    urlCache.current.set(key, chosen.audio_url);
+    return chosen.audio_url as string;
+  }, []);
+
+  const play = useCallback(async (s: number, a: number) => {
+    const mine = ++token.current;
+    setSurah(s); setAyah(a); setError(""); setLoading(true);
+    try {
+      const url = await audioUrl(s, a);
+      if (mine !== token.current) return;
+      const audio = audioRef.current;
+      if (audio) { audio.src = url; await audio.play(); }
+      const count = surahs[s - 1]?.verses_count ?? 0;
+      if (a < count) void audioUrl(s, a + 1).then((next) => { const warm = new Audio(); warm.preload = "auto"; warm.src = next; }).catch(() => undefined);
+    } catch {
+      if (mine === token.current) { setPlaying(false); setError("تعذر تشغيل هذه الآية. تحقق من الاتصال وحاول مرة أخرى."); }
+    } finally {
+      if (mine === token.current) setLoading(false);
+    }
+  }, [audioUrl, surahs]);
+
+  const total = surahs[surah - 1]?.verses_count ?? verses.length;
+
+  function next() {
+    if (ayah < total) void play(surah, ayah + 1);
+    else if (surah < 114) void play(surah + 1, 1);
+    else setPlaying(false);
+  }
+  function previous() {
+    if (ayah > 1) void play(surah, ayah - 1);
+    else if (surah > 1) void play(surah - 1, surahs[surah - 2]?.verses_count ?? 1);
+  }
+  function toggle() {
+    const audio = audioRef.current;
+    if (audio?.src && audio.currentSrc && !audio.ended && audio.readyState > 0) { if (audio.paused) void audio.play(); else audio.pause(); }
+    else void play(surah, ayah);
+  }
+  function chooseSurah(number: number) {
+    token.current++;
+    audioRef.current?.pause();
+    setPlaying(false); setSurah(number); setAyah(1); setLoading(false); setError("");
+    if (audioRef.current) audioRef.current.removeAttribute("src");
+  }
+  function chooseReciter(id: string) {
+    setReciterId(id); updateSettings({ reciterId: id });
+    reciterRef.current = id; urlCache.current.clear();
+    if (playing || loading) void play(surah, ayah);
+  }
+
+  useEffect(() => {
+    if (!playing) return;
+    document.getElementById(`listen-ayah-${ayah}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [ayah, playing]);
+
+  const reciter = reciters.find((item) => String(item.id) === String(reciterId));
+  const current = surahs[surah - 1];
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-5 pb-28">
+      <header>
+        <h1 className="text-2xl font-bold text-primary-900 dark:text-ink-night lg:text-3xl">الاستماع للقرآن</h1>
+        <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">اختر السورة والقارئ، وتابع الآية أثناء التلاوة.</p>
+      </header>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="block text-sm font-semibold text-primary-900 dark:text-ink-night">
+          السورة
+          <select value={surah} onChange={(event) => chooseSurah(Number(event.target.value))} className="mt-2 min-h-12 w-full rounded-xl border border-outline bg-surface px-3 text-sm dark:border-outline-night dark:bg-surface-night">
+            {surahs.map((item) => <option key={item.number} value={item.number}>{digits(item.number)}. {item.name_arabic}</option>)}
+          </select>
+        </label>
+        <label className="block text-sm font-semibold text-primary-900 dark:text-ink-night">
+          القارئ
+          <select value={reciterId} onChange={(event) => chooseReciter(event.target.value)} className="mt-2 min-h-12 w-full rounded-xl border border-outline bg-surface px-3 text-sm dark:border-outline-night dark:bg-surface-night">
+            {reciters.map((item) => <option key={item.id} value={item.id}>{item.name_arabic}</option>)}
+          </select>
+        </label>
+      </div>
+
+      <section aria-label="نص السورة" className="rounded-2xl border border-outline bg-surface p-4 shadow-calm dark:border-outline-night dark:bg-surface-night sm:p-6">
+        {current ? <h2 className="mb-3 text-center text-lg font-bold text-primary-900 dark:text-ink-night">سورة {current.name_arabic}</h2> : null}
+        {error ? <p role="alert" className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">{error}</p> : null}
+        <div lang="ar" className="font-quran text-xl leading-[2.4] text-primary-900 dark:text-ink-night sm:text-2xl">
+          {verses.map((item) => (
+            <button key={item.verse} id={`listen-ayah-${item.verse}`} type="button" onClick={() => void play(surah, item.verse)} aria-current={item.verse === ayah ? "true" : undefined} className={`me-1 rounded-lg px-1 text-start transition-colors ${item.verse === ayah ? "bg-gold/25" : "hover:bg-gold/10"}`}>
+              {item.text} <span className="text-base text-gold">﴿{digits(item.verse)}﴾</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <audio ref={audioRef} className="hidden" onEnded={next} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => { setPlaying(false); setError("تعذر تشغيل ملف التلاوة. جرّب قارئاً آخر."); }} />
+
+      <div className="fixed inset-x-3 bottom-[5.5rem] z-40 mx-auto flex max-w-lg items-center justify-between gap-2 rounded-2xl border border-outline bg-surface p-2 shadow-xl dark:border-outline-night dark:bg-surface-night lg:bottom-5 lg:ms-[calc(17rem+0.75rem)]">
+        <div className="min-w-0 px-3">
+          <p className="truncate text-sm font-semibold">{current ? `${current.name_arabic} · ${digits(ayah)}/${digits(total)}` : ""}</p>
+          <p className="truncate text-xs text-ink-muted dark:text-ink-night-muted">{reciter?.name_arabic ?? ""}</p>
+        </div>
+        <div className="flex shrink-0 gap-1">
+          <button type="button" aria-label="الآية السابقة" onClick={previous} className="grid size-11 place-items-center rounded-full hover:bg-surface-canvas dark:hover:bg-surface-night-high"><Icon name="chevron" className="size-4" /></button>
+          <button type="button" aria-label={playing ? "إيقاف مؤقت" : "تشغيل"} onClick={toggle} className="grid size-11 place-items-center rounded-full bg-primary-900 text-white">{loading ? "…" : playing ? "Ⅱ" : "▶"}</button>
+          <button type="button" aria-label="الآية التالية" onClick={next} className="grid size-11 place-items-center rounded-full hover:bg-surface-canvas dark:hover:bg-surface-night-high"><Icon name="chevron" className="size-4 rotate-180" /></button>
+        </div>
+      </div>
+    </div>
+  );
+}
