@@ -29,6 +29,10 @@ async function loadVerseIndex() {
   return verseIndex;
 }
 
+export function preloadQuranSearch() {
+  void loadVerseIndex().catch(() => undefined);
+}
+
 export async function getLocalVerse(verseKey: string): Promise<QuranVerse | null> {
   const match = /^(\d{1,3}):(\d{1,3})$/.exec(verseKey);
   if (!match) return null;

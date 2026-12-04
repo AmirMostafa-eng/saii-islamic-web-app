@@ -7,7 +7,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import { createPortal } from "react-dom";
 import { Icon } from "@/components/icons";
 import { defaultSettings, getBookmarks, getLastRead, getSettings, removeBookmark, saveBookmark, saveLastRead, updateSettings, type Bookmark, type PrayerSettings } from "@/lib/storage";
-import { getLocalVerse, normalizeArabic, searchLocalQuran, type QuranVerse } from "@/lib/arabic-search";
+import { getLocalVerse, normalizeArabic, preloadQuranSearch, searchLocalQuran, type QuranVerse } from "@/lib/arabic-search";
 
 type Surah = { number: number; name_arabic: string; name_english: string; verses_count: number; revelation_place: string; pages: [number, number] };
 type Reciter = { id: number; name: string; name_arabic: string; style: string };
@@ -146,7 +146,7 @@ export function QuranExperience() {
   const [reciters, setReciters] = useState<Reciter[]>([]);
   const [search, setSearch] = useState("");
   const [results, setResults] = useState<QuranVerse[]>([]);
-  const [searching, setSearching] = useState(false);
+  const [resultsFor, setResultsFor] = useState("");
   const [searchError, setSearchError] = useState("");
   const [page, setPage] = useState(0);
   const [payload, setPayload] = useState<PagePayload | null>(null);
@@ -359,12 +359,25 @@ export function QuranExperience() {
     saveLastRead({ verseKey: lastKey, page, updatedAt: new Date().toISOString() });
   }, [page, pageWords, pageLoading, requestedVerse]);
 
+  const searchTerm = search.trim();
+  const searchActive = normalizeArabic(searchTerm).length >= 3;
+  const searchReady = searchActive && resultsFor === searchTerm;
+
+  useEffect(() => {
+    if (!searchActive) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      searchLocalQuran(searchTerm)
+        .then((found) => { if (!cancelled) { setResults(found); setResultsFor(searchTerm); setSearchError(""); } })
+        .catch(() => { if (!cancelled) setSearchError("تعذر تحميل نص البحث. حاول مرة أخرى عند عودة الاتصال."); });
+    }, 250);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [searchActive, searchTerm]);
+
   async function submitSearch(event: React.FormEvent) {
     event.preventDefault();
-    if (!search.trim()) { setResults([]); return; }
-    setSearching(true); setSearchError("");
-    try { setResults(await searchLocalQuran(search)); } catch { setSearchError("تعذر تحميل نص البحث. حاول مرة أخرى عند عودة الاتصال."); }
-    finally { setSearching(false); }
+    if (!searchActive) return;
+    try { setResults(await searchLocalQuran(searchTerm)); setResultsFor(searchTerm); setSearchError(""); } catch { setSearchError("تعذر تحميل نص البحث. حاول مرة أخرى عند عودة الاتصال."); }
   }
 
   async function goToVerse(verseKey: string) {
@@ -372,7 +385,7 @@ export function QuranExperience() {
       const response = await fetch(`/api/quran/locate/${encodeURIComponent(verseKey)}`);
       const data = await response.json();
       const verse = data.verses?.[0] ?? data.verse;
-      if (verse?.page_number) { setResults([]); await openPage(Number(verse.page_number), verseKey); return; }
+      if (verse?.page_number) { setResults([]); setResultsFor(""); setSearch(""); await openPage(Number(verse.page_number), verseKey); return; }
     } catch { /* fall back to the surah's first page */ }
     const surah = Number(verseKey.split(":")[0]);
     await openPage(surahs[surah - 1]?.pages?.[0] ?? 1, verseKey);
@@ -497,10 +510,10 @@ export function QuranExperience() {
           <header className="mb-7 flex flex-wrap items-end justify-between gap-4"><div><p className="mb-2 text-xs font-bold text-gold">وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا</p><h1 className="text-3xl font-bold text-primary-900 dark:text-primary-200">القرآن الكريم</h1><p className="mt-2 text-sm text-ink-muted dark:text-ink-night-muted">فهرس السور والبحث في آيات القرآن</p></div><button onClick={() => { if (lastRead) void openPage(lastRead.page, lastRead.verseKey); else void openPage(1, "1:1"); }} className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-primary-900 px-5 text-sm font-bold text-white"><Icon name="book" className="size-5"/><span className={mounted ? undefined : "invisible"}>{lastRead ? "متابعة القراءة" : "ابدأ من الفاتحة"}</span></button></header>
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
             <section className="space-y-5">
-              <form onSubmit={(e) => void submitSearch(e)} className="flex gap-2"><label htmlFor="quran-search" className="sr-only">ابحث في آيات القرآن</label><input id="quran-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ابحث في آيات القرآن" className="min-h-12 min-w-0 flex-1 rounded-xl border border-outline bg-surface px-4 text-sm outline-none focus:border-primary-600 dark:border-outline-night dark:bg-surface-night"/><button className="min-h-12 rounded-xl bg-primary-900 px-5 text-sm font-bold text-white" type="submit">{searching ? "جارٍ البحث" : "بحث"}</button></form>
+              <form onSubmit={(e) => void submitSearch(e)} className="flex gap-2"><label htmlFor="quran-search" className="sr-only">ابحث في آيات القرآن</label><input id="quran-search" value={search} onChange={(e) => setSearch(e.target.value)} onFocus={preloadQuranSearch} enterKeyHint="search" placeholder="ابحث في آيات القرآن" className="min-h-12 min-w-0 flex-1 rounded-xl border border-outline bg-surface px-4 text-sm outline-none focus:border-primary-600 dark:border-outline-night dark:bg-surface-night"/></form>
               {searchError && <p role="alert" className="text-sm text-primary-700 dark:text-gold-light">{searchError}</p>}
-              {results.length > 0 && <div className="rounded-2xl border border-outline bg-surface p-3 dark:border-outline-night dark:bg-surface-night"><h2 className="px-2 py-2 text-sm font-bold">نتائج البحث ({results.length})</h2>{results.map((result) => <button key={`${result.chapter}:${result.verse}`} onClick={() => void goToVerse(`${result.chapter}:${result.verse}`)} className="block w-full rounded-xl p-3 text-right hover:bg-surface-canvas dark:hover:bg-surface-night-high"><span className="text-xs font-bold text-primary-700 dark:text-primary-300">{surahs[result.chapter - 1]?.name_arabic ?? `سورة ${result.chapter}`} · الآية {result.verse}</span><span className="mt-1 block font-amiri text-lg leading-8">{highlightedAyah(result.text, search)}</span></button>)}</div>}
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{filteredSurahs.map((surah) => <button key={surah.number} onClick={() => void openPage(surah.pages[0], `${surah.number}:1`)} className="flex min-h-[6.3rem] items-center gap-4 rounded-2xl border border-outline bg-surface p-4 text-right transition hover:border-gold hover:shadow-sm dark:border-outline-night dark:bg-surface-night"><span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary-100 text-sm font-bold text-primary-900 dark:bg-surface-night-high dark:text-primary-300">{surah.number.toLocaleString("ar-EG")}</span><span className="min-w-0 flex-1"><span className="block text-base font-bold">{surah.name_arabic}</span><span className="mt-1 block text-xs text-ink-muted dark:text-ink-night-muted">{surah.name_english} · {surah.verses_count.toLocaleString("ar-EG")} آية</span></span><Icon name="chevron" className="size-4"/></button>)}</div>
+              
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{filteredSurahs.map((surah) => <button key={surah.number} onClick={() => void openPage(surah.pages[0], `${surah.number}:1`)} className="flex min-h-[6.3rem] items-center gap-4 rounded-2xl border border-outline bg-surface p-4 text-right transition hover:border-gold hover:shadow-sm dark:border-outline-night dark:bg-surface-night"><span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary-100 text-sm font-bold text-primary-900 dark:bg-surface-night-high dark:text-primary-300">{surah.number.toLocaleString("ar-EG")}</span><span className="min-w-0 flex-1"><span className="block text-base font-bold">{surah.name_arabic}</span><span className="mt-1 block text-xs text-ink-muted dark:text-ink-night-muted">{surah.name_english} · {surah.verses_count.toLocaleString("ar-EG")} آية</span></span><Icon name="chevron" className="size-4"/></button>)}</div>{searchActive && !searchReady && !searchError && <p role="status" className="text-sm text-ink-muted dark:text-ink-night-muted">جارٍ البحث…</p>}{searchReady && results.length === 0 && filteredSurahs.length === 0 && <p role="status" className="py-6 text-center text-sm text-ink-muted dark:text-ink-night-muted">لا توجد نتائج</p>}{searchReady && results.length > 0 && <div className="rounded-2xl border border-outline bg-surface p-3 dark:border-outline-night dark:bg-surface-night"><h2 className="px-2 py-2 text-sm font-bold">نتائج البحث ({results.length})</h2>{results.map((result) => <button key={`${result.chapter}:${result.verse}`} onClick={() => void goToVerse(`${result.chapter}:${result.verse}`)} className="block w-full rounded-xl p-3 text-right hover:bg-surface-canvas dark:hover:bg-surface-night-high"><span className="text-xs font-bold text-primary-700 dark:text-primary-300">{surahs[result.chapter - 1]?.name_arabic ?? `سورة ${result.chapter}`} · الآية {result.verse}</span><span className="mt-1 block font-amiri text-lg leading-8">{highlightedAyah(result.text, search)}</span></button>)}</div>}
             </section>
               <aside className="space-y-4"><div className="rounded-2xl border border-outline bg-surface p-5 dark:border-outline-night dark:bg-surface-night"><h2 className="font-bold">موضع القراءة المحفوظ</h2>{mounted && lastRead ? <><p className="mt-2 text-sm text-ink-muted dark:text-ink-night-muted">{lastRead.verseKey} · الصفحة {lastRead.page}</p><button onClick={() => void openPage(lastRead.page, lastRead.verseKey)} className="mt-3 min-h-11 w-full rounded-xl bg-primary-900 text-sm font-bold text-white">متابعة</button></> : <p className={`mt-2 text-sm text-ink-muted dark:text-ink-night-muted${mounted ? "" : " invisible"}`}>لم تحفظ موضع قراءة بعد.</p>}</div><Link href="/bookmarks" className="flex min-h-14 items-center justify-between rounded-2xl border border-outline bg-surface px-5 font-semibold dark:border-outline-night dark:bg-surface-night">الآيات المحفوظة <span>{bookmarks.length.toLocaleString("ar-EG")}</span></Link><p className="px-1 text-xs leading-6 text-ink-muted dark:text-ink-night-muted">نص القرآن: <a href="https://tanzil.net" target="_blank" rel="noreferrer" className="font-semibold text-primary-700 underline dark:text-primary-300">Tanzil، رواية حفص عن عاصم</a>، مع حفظ النص كما ورد.</p></aside>
           </div>
