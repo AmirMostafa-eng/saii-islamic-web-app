@@ -2,7 +2,8 @@
 // Counts follow the hadith of Ibn Umar in Sahih al-Bukhari 1180, the hadith
 // of Aisha in Sahih al-Bukhari 1182 (four before Dhuhr) and the hadith of
 // Umm Habiba in Sahih Muslim 728. Arabic wording is copied from sunnah.com.
-// Asr has no sunnah in the two Sahih books, so none is shown.
+// Asr has no sunnah in the two Sahih books, so its tile shows none; the
+// section below carries the hasan Abu Dawud report of four before Asr.
 
 export const sunnahByPrayer: Record<string, string> = {
   fajr: "سنة: ركعتان قبل الفرض",
@@ -29,6 +30,7 @@ export type SunnahHadith = {
   source: string;
   number: string;
   url: string;
+  grade?: string;
 };
 
 export const sunnahHadiths: SunnahHadith[] = [
@@ -49,6 +51,16 @@ export const sunnahHadiths: SunnahHadith[] = [
     source: "صحيح البخاري",
     number: "1182",
     url: "https://sunnah.com/bukhari:1182",
+  },
+  {
+    id: "asr-four",
+    title: "أربع قبل العصر",
+    text: "رَحِمَ اللَّهُ امْرَأً صَلَّى قَبْلَ الْعَصْرِ أَرْبَعًا",
+    narrator: "ابن عمر",
+    source: "سنن أبي داود",
+    number: "1271",
+    url: "https://sunnah.com/abudawud:1271",
+    grade: "حسن (الألباني)",
   },
   {
     id: "twelve",

@@ -323,7 +323,7 @@ export function PrayerTimesPage() {
               <p lang="ar" className="mt-2 font-quran text-lg leading-[2.1] text-primary-900 dark:text-ink-night">{item.text}</p>
               <p className="mt-2 text-xs leading-6 text-ink-muted dark:text-ink-night-muted">
                 عن {item.narrator} رضي الله عنه · {item.source} · حديث {Number(item.number).toLocaleString("ar-EG", { useGrouping: false })} ·{" "}
-                <a href={item.url} target="_blank" rel="noreferrer" className="font-semibold text-primary-700 underline dark:text-primary-300">المصدر</a>
+                <a href={item.url} target="_blank" rel="noreferrer" className="font-semibold text-primary-700 underline dark:text-primary-300">المصدر</a>{item.grade ? <> · الدرجة: {item.grade}</> : null}
               </p>
             </article>
           ))}
