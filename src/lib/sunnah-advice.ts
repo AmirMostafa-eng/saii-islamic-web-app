@@ -290,7 +290,142 @@ const hadith = {
     number: "1145",
     url: "https://sunnah.com/bukhari:1145",
   },
-} as const;
+  kursi: {
+    text: "إِذَا أَوَيْتَ إِلَى فِرَاشِكَ فَاقْرَأْ آيَةَ الْكُرْسِيِّ حَتَّى تَخْتِمَ الآيَةَ، فَإِنَّكَ لَنْ يَزَالَ عَلَيْكَ مِنَ اللَّهِ حَافِظٌ وَلاَ يَقْرَبَنَّكَ شَيْطَانٌ حَتَّى تُصْبِحَ",
+    narrator: "أبو هريرة",
+    source: "صحيح البخاري",
+    number: "2311",
+    url: "https://sunnah.com/bukhari:2311",
+  },
+  kursiConfirm: {
+    text: "أَمَا إِنَّهُ قَدْ صَدَقَكَ وَهُوَ كَذُوبٌ ... ذَاكَ شَيْطَانٌ",
+    narrator: "أبو هريرة",
+    source: "صحيح البخاري",
+    number: "2311",
+    url: "https://sunnah.com/bukhari:2311",
+  },
+  baqarahEnd: {
+    text: "مَنْ قَرَأَ بِالآيَتَيْنِ مِنْ آخِرِ سُورَةِ الْبَقَرَةِ فِي لَيْلَةٍ كَفَتَاهُ",
+    narrator: "أبو مسعود الأنصاري",
+    source: "صحيح البخاري",
+    number: "5009",
+    url: "https://sunnah.com/bukhari:5009",
+  },
+  muawwidhat: {
+    text: "أَنَّ النَّبِيَّ صلى الله عليه وسلم كَانَ إِذَا أَوَى إِلَى فِرَاشِهِ كُلَّ لَيْلَةٍ جَمَعَ كَفَّيْهِ ثُمَّ نَفَثَ فِيهِمَا فَقَرَأَ فِيهِمَا {قُلْ هُوَ اللَّهُ أَحَدٌ} وَ{قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ} وَ{قُلْ أَعُوذُ بِرَبِّ النَّاسِ} ثُمَّ يَمْسَحُ بِهِمَا مَا اسْتَطَاعَ مِنْ جَسَدِهِ يَبْدَأُ بِهِمَا عَلَى رَأْسِهِ وَوَجْهِهِ وَمَا أَقْبَلَ مِنْ جَسَدِهِ يَفْعَلُ ذَلِكَ ثَلاَثَ مَرَّاتٍ",
+    narrator: "عائشة",
+    source: "صحيح البخاري",
+    number: "5017",
+    url: "https://sunnah.com/bukhari:5017",
+  },
+  sleepDua: {
+    text: "بِاسْمِكَ أَمُوتُ وَأَحْيَا · الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُورُ",
+    narrator: "حذيفة بن اليمان",
+    source: "صحيح البخاري",
+    number: "6312",
+    url: "https://sunnah.com/bukhari:6312",
+  },
+  jamaah: {
+    text: "مَنْ صَلَّى الْعِشَاءَ فِي جَمَاعَةٍ فَكَأَنَّمَا قَامَ نِصْفَ اللَّيْلِ وَمَنْ صَلَّى الصُّبْحَ فِي جَمَاعَةٍ فَكَأَنَّمَا صَلَّى اللَّيْلَ كُلَّهُ",
+    narrator: "عثمان بن عفان",
+    source: "صحيح مسلم",
+    number: "656",
+    url: "https://sunnah.com/muslim:656a",
+  },
+  fajrTwo: {
+    text: "رَكْعَتَا الْفَجْرِ خَيْرٌ مِنَ الدُّنْيَا وَمَا فِيهَا",
+    narrator: "عائشة",
+    source: "صحيح مسلم",
+    number: "725",
+    url: "https://sunnah.com/muslim:725a",
+  },
+  bardayn: {
+    text: "مَنْ صَلَّى الْبَرْدَيْنِ دَخَلَ الْجَنَّةَ",
+    narrator: "أبو موسى الأشعري",
+    source: "صحيح البخاري",
+    number: "574",
+    url: "https://sunnah.com/bukhari:574",
+  },
+  angels: {
+    text: "مَا مِنْ يَوْمٍ يُصْبِحُ الْعِبَادُ فِيهِ إِلاَّ مَلَكَانِ يَنْزِلاَنِ فَيَقُولُ أَحَدُهُمَا اللَّهُمَّ أَعْطِ مُنْفِقًا خَلَفًا، وَيَقُولُ الآخَرُ اللَّهُمَّ أَعْطِ مُمْسِكًا تَلَفًا",
+    narrator: "أبو هريرة",
+    source: "صحيح البخاري",
+    number: "1442",
+    url: "https://sunnah.com/bukhari:1442",
+  },
+  adhanDua: {
+    text: "لاَ يُرَدُّ الدُّعَاءُ بَيْنَ الأَذَانِ وَالإِقَامَةِ",
+    narrator: "أنس بن مالك",
+    source: "سنن أبي داود",
+    number: "521",
+    url: "https://sunnah.com/abudawud:521",
+    grade: "صحيح (الألباني)",
+  },
+  adhanDuaT: {
+    text: "الدُّعَاءَ لاَ يُرَدُّ بَيْنَ الأَذَانِ وَالإِقَامَةِ",
+    narrator: "أنس بن مالك",
+    source: "جامع الترمذي",
+    number: "212",
+    url: "https://sunnah.com/tirmidhi:212",
+    grade: "صحيح (دار السلام)",
+  },
+  eveningHome: {
+    text: "إِذَا كَانَ جُنْحُ اللَّيْلِ ـ أَوْ أَمْسَيْتُمْ ـ فَكُفُّوا صِبْيَانَكُمْ، فَإِنَّ الشَّيَاطِينَ تَنْتَشِرُ حِينَئِذٍ، فَإِذَا ذَهَبَ سَاعَةٌ مِنَ اللَّيْلِ فَحُلُّوهُمْ، وَأَغْلِقُوا الأَبْوَابَ، وَاذْكُرُوا اسْمَ اللَّهِ، فَإِنَّ الشَّيْطَانَ لاَ يَفْتَحُ بَابًا مُغْلَقًا",
+    narrator: "جابر بن عبد الله",
+    source: "صحيح البخاري",
+    number: "3304",
+    url: "https://sunnah.com/bukhari:3304",
+  },
+  eveningHomeM: {
+    text: "غَطُّوا الإِنَاءَ وَأَوْكُوا السِّقَاءَ وَأَغْلِقُوا الْبَابَ وَأَطْفِئُوا السِّرَاجَ فَإِنَّ الشَّيْطَانَ لاَ يَحُلُّ سِقَاءً وَلاَ يَفْتَحُ بَابًا وَلاَ يَكْشِفُ إِنَاءً.",
+    narrator: "جابر بن عبد الله",
+    source: "صحيح مسلم",
+    number: "2012",
+    url: "https://sunnah.com/muslim:2012a",
+  },
+  fridayHour: {
+    text: "ذَكَرَ يَوْمَ الْجُمُعَةِ فَقَالَ فِيهِ سَاعَةٌ لاَ يُوَافِقُهَا عَبْدٌ مُسْلِمٌ، وَهْوَ قَائِمٌ يُصَلِّي، يَسْأَلُ اللَّهَ تَعَالَى شَيْئًا إِلاَّ أَعْطَاهُ إِيَّاهُ",
+    narrator: "أبو هريرة",
+    source: "صحيح البخاري",
+    number: "935",
+    url: "https://sunnah.com/bukhari:935",
+  },
+  fridayHourAD: {
+    text: "وَفِيهِ سَاعَةٌ لاَ يُصَادِفُهَا عَبْدٌ مُسْلِمٌ وَهُوَ يُصَلِّي يَسْأَلُ اللَّهَ حَاجَةً إِلاَّ أَعْطَاهُ إِيَّاهَا.",
+    narrator: "أبو هريرة",
+    source: "سنن أبي داود",
+    number: "1046",
+    url: "https://sunnah.com/abudawud:1046",
+    grade: "صحيح (الألباني)",
+  },
+  hairNails: {
+    text: "إِذَا دَخَلَتِ الْعَشْرُ وَأَرَادَ أَحَدُكُمْ أَنْ يُضَحِّيَ فَلاَ يَمَسَّ مِنْ شَعَرِهِ وَبَشَرِهِ شَيْئًا",
+    narrator: "أم سلمة",
+    source: "صحيح مسلم",
+    number: "1977",
+    url: "https://sunnah.com/muslim:1977c",
+  },
+  hairNails2: {
+    text: "إِذَا رَأَيْتُمْ هِلاَلَ ذِي الْحِجَّةِ وَأَرَادَ أَحَدُكُمْ أَنْ يُضَحِّيَ فَلْيُمْسِكْ عَنْ شَعْرِهِ وَأَظْفَارِهِ",
+    narrator: "أم سلمة",
+    source: "صحيح مسلم",
+    number: "1977",
+    url: "https://sunnah.com/muslim:1977e",
+  },
+  lastTen: {
+    text: "كَانَ النَّبِيُّ صلى الله عليه وسلم إِذَا دَخَلَ الْعَشْرُ شَدَّ مِئْزَرَهُ، وَأَحْيَا لَيْلَهُ، وَأَيْقَظَ أَهْلَهُ",
+    narrator: "عائشة",
+    source: "صحيح البخاري",
+    number: "2024",
+    url: "https://sunnah.com/bukhari:2024",
+  },
+  fastingShield: {
+    text: "الصِّيَامُ جُنَّةٌ، فَلاَ يَرْفُثْ وَلاَ يَجْهَلْ، وَإِنِ امْرُؤٌ قَاتَلَهُ أَوْ شَاتَمَهُ فَلْيَقُلْ إِنِّي صَائِمٌ. مَرَّتَيْنِ",
+    narrator: "أبو هريرة",
+    source: "صحيح البخاري",
+    number: "1894",
+    url: "https://sunnah.com/bukhari:1894",
+  },} as const;
 
 type Card = Advice;
 
@@ -311,6 +446,7 @@ export type AdviceContext = {
   dhuhr: Date;
   asr: Date;
   maghrib: Date;
+  isha: Date;
   previousMaghrib: Date;
 };
 
@@ -346,11 +482,20 @@ const DAY = 24 * 60 * 60 * 1000;
 
 // Only what applies at this moment, most relevant first. Nothing is shown outside its time.
 //  - last third of the night until Fajr: night prayer
+//  - after Isha until Fajr: the sleep sunnahs and the two prayers in congregation
+//  - Fajr until sunrise, and Asr until Maghrib: al-Bardan
+//  - Fajr until Dhuhr: the two angels
+//  - 20 minutes after each adhan: the dua between adhan and iqama
+//  - Maghrib until Isha: closing up the house
+//  - Friday: the hour of acceptance
+//  - 1-10 Dhul Hijjah: abstaining from hair and nails for the one sacrificing
+//  - last ten nights of Ramadan: the Prophet's effort and waking his family
+//  - fasting hours on a fast day: fasting is a shield
 //  - 15 minutes after sunrise until 10 minutes before Dhuhr: Duha
 //  - Fajr until Maghrib: Friday virtue and today's fast (if any)
 //  - from Maghrib until Fajr: the next day's fast, with a reminder to prepare
 //    (after midnight the "next day" is already today)
-export function adviceForNow({ now, timeZone, fajr, sunrise, dhuhr, asr, maghrib, previousMaghrib }: AdviceContext): Advice[] {
+export function adviceForNow({ now, timeZone, fajr, sunrise, dhuhr, asr, maghrib, isha, previousMaghrib }: AdviceContext): Advice[] {
   const list: Card[] = [];
   const t = now;
   const today = parts(t, timeZone);
@@ -369,6 +514,34 @@ export function adviceForNow({ now, timeZone, fajr, sunrise, dhuhr, asr, maghrib
   const inLastThird = nightLength > 0 && t >= lastThirdStart && t < fajr.getTime();
   if (inLastThird) list.push(more(make("night", "فضل قيام الليل", "في الثلث الأخير من الليل ينزل ربنا إلى السماء الدنيا", "night"), "nightClose"));
   if (inLastThird && today.hijriMonth === 9) list.push(make("suhoor", "فضل السحور", "تسحّروا، ففي السحور بركة", "suhoor"));
+
+  // Night, after Isha until Fajr: the sleep sunnahs and the two prayers in congregation.
+  const night = t >= isha.getTime() || t < fajr.getTime();
+  if (night) {
+    list.push(more(make("kursi", "آية الكرسي قبل النوم", "من قرأها عند نومه لم يزل عليه من الله حافظ، ولم يقربه شيطان حتى يصبح", "kursi"), "kursiConfirm"));
+    list.push(make("baqarah-end", "آخر آيتين من سورة البقرة", "من قرأهما في ليلة كفتاه", "baqarahEnd"));
+    list.push(make("muawwidhat", "المعوذات قبل النوم", "يجمع كفيه وينفث فيهما ويقرأ الإخلاص والفلق والناس ثم يمسح بهما جسده، ثلاث مرات", "muawwidhat"));
+    list.push(make("sleep-dua", "دعاء النوم والاستيقاظ", "يقوله إذا أوى إلى فراشه، ويقول إذا قام: الحمد لله الذي أحيانا", "sleepDua"));
+  }
+  if (t >= maghrib.getTime() || t < fajr.getTime()) list.push(make("jamaah", "العشاء والفجر في جماعة", "من صلى العشاء في جماعة فكأنما قام نصف الليل، ومن صلى الفجر في جماعة فكأنما قام الليل كله", "jamaah"));
+
+  // Fajr until sunrise, and again from Asr until Maghrib: al-Bardan.
+  const afterFajr = t >= fajr.getTime() && t < sunrise.getTime();
+  const afterAsr = t >= asr.getTime() && t < maghrib.getTime();
+  if (afterFajr) list.push(make("fajr-two", "ركعتا الفجر", "ركعتا سنة الفجر خير من الدنيا وما فيها", "fajrTwo"));
+  if (afterFajr || afterAsr) list.push(make("bardayn", "البردان: الفجر والعصر", "من صلى البردين دخل الجنة، وهما الفجر والعصر", "bardayn"));
+
+  // Morning: the two angels who call for the spender and against the miser.
+  if (t >= fajr.getTime() && t < dhuhr.getTime()) list.push(make("angels", "الملَكان كل يوم", "مَلَكان ينزلان كل يوم: أحدهما يدعو للمنفق بالخلف، والآخر على الممسك بالتلف", "angels"));
+
+  // Twenty minutes after each adhan: the dua between adhan and iqama.
+  const iqamaWindow = 20 * 60 * 1000;
+  const afterAdhan = (at: Date) => t >= at.getTime() && t < at.getTime() + iqamaWindow;
+  if ([fajr, dhuhr, asr, maghrib, isha].some(afterAdhan)) list.push(more(make("adhan-dua", "الدعاء بين الأذان والإقامة", "الدعاء بين الأذان والإقامة لا يُرد", "adhanDua"), "adhanDuaT"));
+
+  // From Maghrib until Isha: closing up the house.
+  if (t >= maghrib.getTime() && t < isha.getTime()) list.push(more(make("evening-home", "إغلاق الأبواب وتغطية الآنية", "إذا أمسيت: اكفف صبيانك، وأغلق الباب واذكر اسم الله، وغطِّ الإناء وأطفئ السراج", "eveningHome"), "eveningHomeM"));
+
   const duhaStart = sunrise.getTime() + 15 * 60 * 1000;
   const duhaEnd = dhuhr.getTime() - 10 * 60 * 1000;
   if (t >= duhaStart && t < duhaEnd) list.push(make("duha", "فضل صلاة الضحى", "تُجزئ ركعتان من الضحى عن صدقة كل مفصل", "duha"));
@@ -377,6 +550,7 @@ export function adviceForNow({ now, timeZone, fajr, sunrise, dhuhr, asr, maghrib
   if (t >= asr.getTime() && t < maghrib.getTime()) list.push(more(make("adhkar-evening", "فضل أذكار المساء", "علّم النبي ﷺ أصحابه ما يقولونه إذا أمسوا", "eveningAdhkar"), "basmala"));
 
   if (daytime && today.weekday === "Fri") list.push(more(make("friday", "فضل يوم الجمعة", "اليوم الجمعة خير يوم طلعت عليه الشمس، فأكثِر من الصلاة على النبي ﷺ", "friday"), "fridaySalawat"));
+  if (daytime && today.weekday === "Fri") list.push(more(make("friday-hour", "ساعة الإجابة يوم الجمعة", "فيها ساعة لا يوافقها عبد مسلم يسأل الله شيئاً إلا أعطاه، وأرجى ما تكون آخر ساعة قبل المغرب", "fridayHour"), "fridayHourAD"));
   if (daytime && today.weekday === "Thu") list.push(make("thursday", "فضل يوم الخميس", "تُفتح فيه أبواب الجنة", "thursday"));
 
   // Preparation for Friday: from Thursday Maghrib until Fajr on Friday.
@@ -388,6 +562,7 @@ export function adviceForNow({ now, timeZone, fajr, sunrise, dhuhr, asr, maghrib
   if (daytime && today.hijriMonth === 9 && t >= maghrib.getTime() - 60 * 60 * 1000) list.push(more(make("iftar", "فضل تعجيل الفطر", "لا يزال الناس بخير ما عجّلوا الفطر، وكان النبي ﷺ يقول عند الإفطار دعاءً", "iftar"), "iftarDua"));
   const oddNight = (p: DayParts) => p.hijriMonth === 9 && [21, 23, 25, 27, 29].includes(p.hijriDay);
   if (coming && oddNight(coming)) list.push(more(make("qadr", "تحرَّ ليلة القدر", evening ? "الليلة ليلة وتر من العشر الأواخر، فادعُ بدعاء العفو" : "هذه الليلة ليلة وتر من العشر الأواخر، فادعُ بدعاء العفو", "qadr"), "qadrDua"));
+  if (night && today.hijriMonth === 9 && today.hijriDay >= 21) list.push(make("last-ten", "اجتهاد النبي ﷺ في العشر الأواخر", "كان إذا دخل العشر شد مئزره وأحيا ليله وأيقظ أهله", "lastTen"));
   if (daytime && mh(today, 8, 1, 27)) list.push(make("shaban", "فضل الصيام في شعبان", "قالت عائشة: ما رأيته أكثر صياماً منه في شعبان", "shaban"));
 
   // Eid and Dhul Hijjah
@@ -395,6 +570,7 @@ export function adviceForNow({ now, timeZone, fajr, sunrise, dhuhr, asr, maghrib
   if (beforeDhuhr && mh(today, 10, 1)) list.push(more(make("fitr-day", "سنة صباح عيد الفطر", "كُل تمرات قبل الخروج إلى الصلاة", "fitrDay"), "eidEat"));
   if (beforeDhuhr && mh(today, 12, 10)) list.push(more(make("adha-day", "سنة صباح عيد الأضحى", "ابدأ بالصلاة ثم الأضحية، ولا تأكل قبل الصلاة", "adhaDay"), "eidEat"));
   if (mh(today, 12, 1, 9) || (evening && mh(tomorrow, 12, 1))) list.push(more(make("ten-days", "فضل العشر الأوائل من ذي الحجة", "ما العمل في أيام العشر أفضل من العمل في هذه، فأكثِر من العمل الصالح", "tenDays"), "tenDays2"));
+  if (mh(today, 12, 1, 10)) list.push(more(make("hair-nails", "الإمساك عن الشعر والأظفار لمن أراد الأضحية", "من أول ذي الحجة لا يأخذ من شعره ولا من أظفاره حتى يضحي", "hairNails"), "hairNails2"));
   if (daytime && mh(today, 12, 11, 13)) list.push(make("tashreeq", "أيام التشريق", "أيام أكل وشرب", "tashreeq"));
 
   // Fasting: today's fast until Maghrib, tomorrow's fast from Maghrib.
@@ -407,6 +583,8 @@ export function adviceForNow({ now, timeZone, fajr, sunrise, dhuhr, asr, maghrib
     list.push(card);
   }
 
+  // On a fast day, the fasting itself is the reminder.
+  if (daytime && (today.hijriMonth === 9 || fastsOn(today).length > 0)) list.push(make("fasting-shield", "الصيام جُنّة", "الصائم لا يرفث ولا يجهل، وإن شاتمه أحد قال: إني صائم", "fastingShield"));
   // On a Thursday fast the virtue hadith is inside the fasting card, so the separate virtue card goes.
   if (list.some((c) => c.id === "thursday-fast")) {
     const i = list.findIndex((c) => c.id === "thursday");
