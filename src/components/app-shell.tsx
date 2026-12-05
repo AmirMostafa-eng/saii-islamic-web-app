@@ -16,6 +16,16 @@ const navigation = [
   { href: "/azkar", label: "الأذكار", icon: "sparkles" as const },
 ];
 
+// الصوتيات is a desktop sidebar entry only, the mobile bottom bar keeps five items.
+const sidebarNavigation = [
+  navigation[0],
+  navigation[1],
+  navigation[2],
+  navigation[3],
+  { href: "/listen", label: "الصوتيات", icon: "play" as const },
+  navigation[4],
+];
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { theme, toggleTheme } = useTheme();
@@ -43,7 +53,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
 
         <nav aria-label="التنقل الرئيسي" className="space-y-1.5">
-          {navigation.map((item) => {
+          {sidebarNavigation.map((item) => {
             const active = pathname === item.href;
             return (
               <Link
