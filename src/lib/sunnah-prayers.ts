@@ -1,14 +1,24 @@
 // Sunnah prayers around each obligatory prayer.
-// Counts follow the hadith of Ibn Umar in Sahih al-Bukhari 1180 and the
-// hadith of Umm Habiba in Sahih Muslim 728. Arabic wording is copied from
-// sunnah.com. Asr has no sunnah in the two Sahih books, so none is shown.
+// Counts follow the hadith of Ibn Umar in Sahih al-Bukhari 1180, the hadith
+// of Aisha in Sahih al-Bukhari 1182 (four before Dhuhr) and the hadith of
+// Umm Habiba in Sahih Muslim 728. Arabic wording is copied from sunnah.com.
+// Asr has no sunnah in the two Sahih books, so none is shown.
 
 export const sunnahByPrayer: Record<string, string> = {
   fajr: "سنة: ركعتان قبل الفرض",
   sunrise: "الضحى: ركعتان فأكثر",
-  dhuhr: "سنة: ركعتان قبل وركعتان بعد",
+  dhuhr: "سنة: ٢+٢ قبل الفرض، وركعتان بعده",
   maghrib: "سنة: ركعتان بعد الفرض",
   isha: "سنة: ركعتان بعد الفرض ثم الوتر",
+};
+
+// Fard rak'ahs of each obligatory prayer, shown on the tile.
+export const fardByPrayer: Record<string, string> = {
+  fajr: "ركعتان فرض",
+  dhuhr: "أربع ركعات فرض",
+  asr: "أربع ركعات فرض",
+  maghrib: "ثلاث ركعات فرض",
+  isha: "أربع ركعات فرض",
 };
 
 export type SunnahHadith = {
@@ -30,6 +40,15 @@ export const sunnahHadiths: SunnahHadith[] = [
     source: "صحيح البخاري",
     number: "1180",
     url: "https://sunnah.com/bukhari:1180",
+  },
+  {
+    id: "dhuhr-four",
+    title: "أربع قبل الظهر",
+    text: "أَنَّ النَّبِيَّ صلى الله عليه وسلم كَانَ لاَ يَدَعُ أَرْبَعًا قَبْلَ الظُّهْرِ وَرَكْعَتَيْنِ قَبْلَ الْغَدَاةِ",
+    narrator: "عائشة",
+    source: "صحيح البخاري",
+    number: "1182",
+    url: "https://sunnah.com/bukhari:1182",
   },
   {
     id: "twelve",
