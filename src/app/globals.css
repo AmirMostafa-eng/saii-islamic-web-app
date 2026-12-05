@@ -39,6 +39,7 @@ html.dark {
 html {
   min-width: 280px;
   scroll-behavior: smooth;
+  scrollbar-gutter: stable;
 }
 
 body {
