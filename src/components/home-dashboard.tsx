@@ -108,10 +108,11 @@ export function HomeDashboard() {
     const fajr = at(day.entries, "fajr");
     const sunrise = at(day.entries, "sunrise");
     const dhuhr = at(day.entries, "dhuhr");
+    const asr = at(day.entries, "asr");
     const maghrib = at(day.entries, "maghrib");
     const previousMaghrib = at(yesterday.entries, "maghrib");
-    if (!fajr || !sunrise || !dhuhr || !maghrib || !previousMaghrib) return [];
-    return adviceForNow({ now, timeZone: settings.location.timezone, fajr, sunrise, dhuhr, maghrib, previousMaghrib });
+    if (!fajr || !sunrise || !dhuhr || !asr || !maghrib || !previousMaghrib) return [];
+    return adviceForNow({ now, timeZone: settings.location.timezone, fajr, sunrise, dhuhr, asr, maghrib, previousMaghrib });
   }, [apiDay, now, settings, todayDate]);
   const adviceNumber = (value: string) => Number(value).toLocaleString("ar-EG", { useGrouping: false });
 
