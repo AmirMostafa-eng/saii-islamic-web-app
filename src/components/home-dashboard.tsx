@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@/components/icons";
 import { dateInTimeZone, fetchPrayerDay, formatPrayerTime, localPrayerDay, prayerDefinitions, type PrayerDay } from "@/lib/prayer-times";
+import { adviceForNow } from "@/lib/sunnah-advice";
 import { defaultSettings, getLastRead, getSettings, type LastRead, type PrayerSettings } from "@/lib/storage";
 
 function formatCountdown(milliseconds: number) {
@@ -95,6 +96,25 @@ export function HomeDashboard() {
     window.addEventListener("sakina:last-read-updated", syncLastRead);
     return () => window.removeEventListener("sakina:last-read-updated", syncLastRead);
   }, []);
+
+  const adviceList = useMemo(() => {
+    if (now === null || !todayDate) return [];
+    const day = apiDay?.date === todayDate ? apiDay : localPrayerDay(settings.location, settings, todayDate);
+    const [year, month, date] = todayDate.split("-").map(Number);
+    const y = new Date(Date.UTC(year, month - 1, date - 1));
+    const yesterdayDate = `${y.getUTCFullYear()}-${String(y.getUTCMonth() + 1).padStart(2, "0")}-${String(y.getUTCDate()).padStart(2, "0")}`;
+    const yesterday = localPrayerDay(settings.location, settings, yesterdayDate);
+    const at = (entries: PrayerDay["entries"], key: string) => entries.find((entry) => entry.key === key)?.dateTime;
+    const fajr = at(day.entries, "fajr");
+    const sunrise = at(day.entries, "sunrise");
+    const dhuhr = at(day.entries, "dhuhr");
+    const asr = at(day.entries, "asr");
+    const maghrib = at(day.entries, "maghrib");
+    const previousMaghrib = at(yesterday.entries, "maghrib");
+    if (!fajr || !sunrise || !dhuhr || !asr || !maghrib || !previousMaghrib) return [];
+    return adviceForNow({ now, timeZone: settings.location.timezone, fajr, sunrise, dhuhr, asr, maghrib, previousMaghrib });
+  }, [apiDay, now, settings, todayDate]);
+  const adviceNumber = (value: string) => Number(value).toLocaleString("ar-EG", { useGrouping: false });
 
   const hijriDate = now === null
     ? ""
@@ -245,6 +265,46 @@ export function HomeDashboard() {
       </section>
 
       <p className="pb-2 text-center text-xs text-ink-muted dark:text-ink-night-muted">اللهم اجعل هذا اليوم عامراً بذكرك وشكرك وحسن عبادتك</p>
+
+      {adviceList.length > 0 ? (
+        <section className="space-y-2" aria-labelledby="advice-title">
+          <h3 id="advice-title" className="px-1 font-bold text-primary-900 dark:text-ink-night">سنة اليوم</h3>
+          {adviceList.map((item) => (
+            <article key={item.id} className="rounded-2xl border border-outline bg-surface p-4 shadow-calm dark:border-outline-night dark:bg-surface-night">
+              <div className="flex flex-row-reverse items-center justify-between gap-2.5">
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gold-light text-gold dark:bg-surface-night-high dark:text-[#E8B04A]"><Icon name="sparkles" className="size-5" /></span>
+                <div className="min-w-0 flex-1 mb-1">
+                  <h2 className="font-bold text-primary-900 dark:text-ink-night pb-1">{item.title}</h2>
+                  <p className="text-xs text-ink-muted dark:text-ink-night-muted">{item.when}</p>
+                </div>
+              </div>
+              {[item.narrator && item.url ? { text: item.text, narrator: item.narrator, source: item.source ?? "", number: item.number ?? "", url: item.url, grade: item.grade } : null, ...(item.more ?? [])].map((h, index) =>
+                h ? (
+                  <div key={index} className={index > 0 ? "mt-3 border-t border-outline pt-3 dark:border-outline-night" : ""}>
+                    <p lang="ar" className={`${index > 0 ? "" : "mt-3 "}font-quran text-lg leading-[2.1] text-primary-900 dark:text-ink-night sm:text-[1.25rem]`}>{h.text}</p>
+                    <p className="mt-2 text-xs leading-6 text-ink-muted dark:text-ink-night-muted">
+                      عن {h.narrator} رضي الله عنه · {h.source} · حديث {adviceNumber(h.number)} ·{" "}
+                      <a href={h.url} target="_blank" rel="noreferrer" className="font-semibold text-primary-700 underline dark:text-primary-300">المصدر</a>
+                      {h.grade ? <> · الدرجة: {h.grade}</> : null}
+                    </p>
+                  </div>
+                ) : null,
+              )}
+              {!item.narrator && item.text ? <p lang="ar" className="mt-3 font-quran text-lg leading-[2.1] text-primary-900 dark:text-ink-night sm:text-xl">{item.text}</p> : null}
+              {item.sacred ? (
+                <div className="mt-3 rounded-xl bg-gold-light/60 p-3 dark:bg-surface-night-high">
+                  <p className="text-sm font-bold text-primary-900 dark:text-ink-night">قال تعالى في الأشهر الحرم ({item.sacred.month} منها):</p>
+                  <p lang="ar" className="mt-1 font-quran text-lg leading-[2.1] text-primary-900 dark:text-ink-night">{item.sacred.verse}</p>
+                  <p className="text-xs leading-6 text-ink-muted dark:text-ink-night-muted">
+                    {item.sacred.ref} ·{" "}
+                    <a href={item.sacred.url} target="_blank" rel="noreferrer" className="font-semibold text-primary-700 underline dark:text-primary-300">المصدر</a>
+                  </p>
+                </div>
+              ) : null}
+            </article>
+          ))}
+        </section>
+      ) : null}
     </div>
   );
 }
