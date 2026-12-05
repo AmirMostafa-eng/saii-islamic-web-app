@@ -273,15 +273,15 @@ export function HomeDashboard() {
             <article key={item.id} className="rounded-2xl border border-outline bg-surface p-4 shadow-calm dark:border-outline-night dark:bg-surface-night">
               <div className="flex flex-row-reverse items-center justify-between gap-2.5">
                 <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gold-light text-gold dark:bg-surface-night-high dark:text-[#E8B04A]"><Icon name="sparkles" className="size-5" /></span>
-                <div className="min-w-0 flex-1">
-                  <h2 className="font-bold text-primary-900 dark:text-ink-night">{item.title}</h2>
+                <div className="min-w-0 flex-1 mb-1">
+                  <h2 className="font-bold text-primary-900 dark:text-ink-night pb-1">{item.title}</h2>
                   <p className="text-xs text-ink-muted dark:text-ink-night-muted">{item.when}</p>
                 </div>
               </div>
               {[item.narrator && item.url ? { text: item.text, narrator: item.narrator, source: item.source ?? "", number: item.number ?? "", url: item.url, grade: item.grade } : null, ...(item.more ?? [])].map((h, index) =>
                 h ? (
                   <div key={index} className={index > 0 ? "mt-3 border-t border-outline pt-3 dark:border-outline-night" : ""}>
-                    <p lang="ar" className={`${index > 0 ? "" : "mt-3 "}font-quran text-lg leading-[2.1] text-primary-900 dark:text-ink-night sm:text-xl`}>{h.text}</p>
+                    <p lang="ar" className={`${index > 0 ? "" : "mt-3 "}font-quran text-lg leading-[2.1] text-primary-900 dark:text-ink-night sm:text-[1.25rem]`}>{h.text}</p>
                     <p className="mt-2 text-xs leading-6 text-ink-muted dark:text-ink-night-muted">
                       عن {h.narrator} رضي الله عنه · {h.source} · حديث {adviceNumber(h.number)} ·{" "}
                       <a href={h.url} target="_blank" rel="noreferrer" className="font-semibold text-primary-700 underline dark:text-primary-300">المصدر</a>
