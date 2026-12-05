@@ -12,8 +12,12 @@ export type Advice = {
   source?: string;
   number?: string;
   url?: string;
+  grade?: string;
+  more?: HadithRef[];
   sacred?: Sacred;
 };
+
+export type HadithRef = { text: string; narrator: string; source: string; number: string; url: string; grade?: string };
 
 // Shown inside a card when the day falls in one of the four sacred months.
 export type Sacred = { month: string; verse: string; ref: string; url: string };
@@ -141,6 +145,14 @@ const hadith = {
     number: "3197",
     url: "https://sunnah.com/bukhari:3197",
   },
+  thursdayFast: {
+    text: "تُعْرَضُ الأَعْمَالُ يَوْمَ الاِثْنَيْنِ وَالْخَمِيسِ فَأُحِبُّ أَنْ يُعْرَضَ عَمَلِي وَأَنَا صَائِمٌ",
+    narrator: "أبو هريرة",
+    source: "جامع الترمذي",
+    number: "747",
+    url: "https://sunnah.com/tirmidhi:747",
+    grade: "حسن",
+  },
   fridayEve: {
     text: "مَنِ اغْتَسَلَ يَوْمَ الْجُمُعَةِ غُسْلَ الْجَنَابَةِ ثُمَّ رَاحَ فَكَأَنَّمَا قَرَّبَ بَدَنَةً",
     narrator: "أبو هريرة",
@@ -223,14 +235,15 @@ type DayParts = ReturnType<typeof parts>;
 // Voluntary fasts that fall on a given day. Empty on days when fasting is not allowed or already obligatory.
 function fastsOn({ weekday, hijriDay, hijriMonth }: DayParts) {
   const noFast = hijriMonth === 9 || (hijriMonth === 12 && hijriDay >= 10 && hijriDay <= 13) || (hijriMonth === 10 && hijriDay === 1);
-  if (noFast) return [] as Array<{ id: string; title: string; benefit: string; key: keyof typeof hadith }>;
-  const list: Array<{ id: string; title: string; benefit: string; key: keyof typeof hadith }> = [];
+  if (noFast) return [] as Array<{ id: string; title: string; benefit: string; key: keyof typeof hadith; second?: keyof typeof hadith }>;
+  const list: Array<{ id: string; title: string; benefit: string; key: keyof typeof hadith; second?: keyof typeof hadith }> = [];
   if (hijriMonth === 12 && hijriDay === 9) list.push({ id: "arafah", title: "فضل صيام يوم عرفة", benefit: "يُرجى به تكفير السنة التي قبله والسنة التي بعده", key: "arafah" });
   if (hijriMonth === 1 && hijriDay === 10) list.push({ id: "ashura", title: "فضل صيام عاشوراء", benefit: "يُرجى به تكفير السنة التي قبله", key: "ashura" });
   if (hijriMonth === 1 && hijriDay === 9) list.push({ id: "tasua", title: "صيام تاسوعاء، التاسع من المحرم", benefit: "نوى النبي ﷺ صيام التاسع في العام المقبل", key: "muharram9" });
   if (hijriMonth === 1 && hijriDay !== 10 && hijriDay !== 9) list.push({ id: "muharram", title: "فضل الصيام في المحرم", benefit: "أفضل الصيام بعد رمضان شهر الله المحرم", key: "muharram" });
   if (hijriMonth === 10 && hijriDay >= 2) list.push({ id: "shawwal", title: "فضل صيام ست من شوال", benefit: "من صام رمضان ثم أتبعه ستاً من شوال كان كصيام الدهر", key: "shawwal" });
   if (hijriDay >= 13 && hijriDay <= 15) list.push({ id: "white", title: "فضل صيام الأيام البيض", benefit: "أوصى النبي ﷺ بصيام ثلاثة أيام من كل شهر", key: "white" });
+  if (weekday === "Thu") list.push({ id: "thursday-fast", title: "فضل صيام يوم الخميس", benefit: "تُفتح فيه أبواب الجنة وتُعرض فيه الأعمال، وأحبَّ النبي ﷺ أن يُعرض عمله وهو صائم", key: "thursday", second: "thursdayFast" });
   if (weekday === "Mon") list.push({ id: "monday", title: "فضل صيام يوم الاثنين", benefit: "ففيه وُلد النبي ﷺ وأُنزل عليه", key: "monday" });
   return list;
 }
@@ -292,7 +305,15 @@ export function adviceForNow({ now, timeZone, fajr, sunrise, dhuhr, maghrib, pre
   const fastsTitle = daytime || beforeFajr ? "اليوم" : "غداً";
   for (const fast of fastsOn(fastDay)) {
     const prep = beforeFajr ? " · انوِ الصيام" : daytime ? "" : " · تجهّز بالنية والسحور";
-    list.push(make(fast.id, `${fastsTitle}: ${fast.title}`, `${fast.benefit}${prep}`, fast.key));
+    const card = make(fast.id, `${fastsTitle}: ${fast.title}`, `${fast.benefit}${prep}`, fast.key);
+    if (fast.second) card.more = [hadith[fast.second]];
+    list.push(card);
+  }
+
+  // On a Thursday fast the virtue hadith is inside the fasting card, so the separate virtue card goes.
+  if (list.some((c) => c.id === "thursday-fast")) {
+    const i = list.findIndex((c) => c.id === "thursday");
+    if (i >= 0) list.splice(i, 1);
   }
 
   // One card for the whole of a sacred month: Quran 9:36 and the hadith that names the four sacred months.

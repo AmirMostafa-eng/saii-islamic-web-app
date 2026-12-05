@@ -277,13 +277,19 @@ export function HomeDashboard() {
                   <p className="text-xs text-ink-muted dark:text-ink-night-muted">{item.when}</p>
                 </div>
               </div>
-              {item.text ? <p lang="ar" className="mt-3 font-quran text-lg leading-[2.1] text-primary-900 dark:text-ink-night sm:text-xl">{item.text}</p> : null}
-              {item.narrator && item.url ? (
-                <p className="mt-2 text-xs leading-6 text-ink-muted dark:text-ink-night-muted">
-                  عن {item.narrator} رضي الله عنه · {item.source} · حديث {adviceNumber(item.number ?? "")} ·{" "}
-                  <a href={item.url} target="_blank" rel="noreferrer" className="font-semibold text-primary-700 underline dark:text-primary-300">المصدر</a>
-                </p>
-              ) : null}
+              {[item.narrator && item.url ? { text: item.text, narrator: item.narrator, source: item.source ?? "", number: item.number ?? "", url: item.url, grade: item.grade } : null, ...(item.more ?? [])].map((h, index) =>
+                h ? (
+                  <div key={index} className={index > 0 ? "mt-3 border-t border-outline pt-3 dark:border-outline-night" : ""}>
+                    <p lang="ar" className={`${index > 0 ? "" : "mt-3 "}font-quran text-lg leading-[2.1] text-primary-900 dark:text-ink-night sm:text-xl`}>{h.text}</p>
+                    <p className="mt-2 text-xs leading-6 text-ink-muted dark:text-ink-night-muted">
+                      عن {h.narrator} رضي الله عنه · {h.source} · حديث {adviceNumber(h.number)} ·{" "}
+                      <a href={h.url} target="_blank" rel="noreferrer" className="font-semibold text-primary-700 underline dark:text-primary-300">المصدر</a>
+                      {h.grade ? <> · الدرجة: {h.grade}</> : null}
+                    </p>
+                  </div>
+                ) : null,
+              )}
+              {!item.narrator && item.text ? <p lang="ar" className="mt-3 font-quran text-lg leading-[2.1] text-primary-900 dark:text-ink-night sm:text-xl">{item.text}</p> : null}
               {item.sacred ? (
                 <div className="mt-3 rounded-xl bg-gold-light/60 p-3 dark:bg-surface-night-high">
                   <p className="text-sm font-bold text-primary-900 dark:text-ink-night">قال تعالى في الأشهر الحرم ({item.sacred.month} منها):</p>
