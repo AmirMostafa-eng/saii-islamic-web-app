@@ -277,11 +277,23 @@ export function HomeDashboard() {
                   <p className="text-xs text-ink-muted dark:text-ink-night-muted">{item.when}</p>
                 </div>
               </div>
-              <p lang="ar" className="mt-3 font-quran text-lg leading-[2.1] text-primary-900 dark:text-ink-night sm:text-xl">{item.text}</p>
-              <p className="mt-2 text-xs leading-6 text-ink-muted dark:text-ink-night-muted">
-                عن {item.narrator} رضي الله عنه · {item.source} · حديث {adviceNumber(item.number)} ·{" "}
-                <a href={item.url} target="_blank" rel="noreferrer" className="font-semibold text-primary-700 underline dark:text-primary-300">المصدر</a>
-              </p>
+              {item.text ? <p lang="ar" className="mt-3 font-quran text-lg leading-[2.1] text-primary-900 dark:text-ink-night sm:text-xl">{item.text}</p> : null}
+              {item.narrator && item.url ? (
+                <p className="mt-2 text-xs leading-6 text-ink-muted dark:text-ink-night-muted">
+                  عن {item.narrator} رضي الله عنه · {item.source} · حديث {adviceNumber(item.number ?? "")} ·{" "}
+                  <a href={item.url} target="_blank" rel="noreferrer" className="font-semibold text-primary-700 underline dark:text-primary-300">المصدر</a>
+                </p>
+              ) : null}
+              {item.sacred ? (
+                <div className="mt-3 rounded-xl bg-gold-light/60 p-3 dark:bg-surface-night-high">
+                  <p className="text-sm font-bold text-primary-900 dark:text-ink-night">قال تعالى في الأشهر الحرم ({item.sacred.month} منها):</p>
+                  <p lang="ar" className="mt-1 font-quran text-lg leading-[2.1] text-primary-900 dark:text-ink-night">{item.sacred.verse}</p>
+                  <p className="text-xs leading-6 text-ink-muted dark:text-ink-night-muted">
+                    {item.sacred.ref} ·{" "}
+                    <a href={item.sacred.url} target="_blank" rel="noreferrer" className="font-semibold text-primary-700 underline dark:text-primary-300">المصدر</a>
+                  </p>
+                </div>
+              ) : null}
             </article>
           ))}
         </section>

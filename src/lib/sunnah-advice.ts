@@ -8,11 +8,18 @@ export type Advice = {
   title: string;
   when: string;
   text: string;
-  narrator: string;
-  source: string;
-  number: string;
-  url: string;
+  narrator?: string;
+  source?: string;
+  number?: string;
+  url?: string;
+  sacred?: Sacred;
 };
+
+// Shown inside a card when the day falls in one of the four sacred months.
+export type Sacred = { month: string; verse: string; ref: string; url: string };
+
+const SACRED_MONTHS: Record<number, string> = { 1: "المحرم", 7: "رجب", 11: "ذو القعدة", 12: "ذو الحجة" };
+const SACRED_VERSE = "إِنَّ عِدَّةَ ٱلشُّهُورِ عِندَ ٱللَّهِ ٱثۡنَا عَشَرَ شَهۡرࣰ ا فِي كِتَٰبِ ٱللَّهِ يَوۡمَ خَلَقَ ٱلسَّمَٰوَٰتِ وَٱلۡأَرۡضَ مِنۡهَآ أَرۡبَعَةٌ حُرُمࣱۚ ذَٰلِكَ ٱلدِّينُ ٱلۡقَيِّمُۚ فَلَا تَظۡلِمُواْ فِيهِنَّ أَنفُسَكُمۡۚ";
 
 const hadith = {
   monday: {
@@ -42,6 +49,97 @@ const hadith = {
     source: "صحيح مسلم",
     number: "854",
     url: "https://sunnah.com/muslim:854a",
+  },
+  muharram9: {
+    text: "فَإِذَا كَانَ الْعَامُ الْمُقْبِلُ - إِنْ شَاءَ اللَّهُ - صُمْنَا الْيَوْمَ التَّاسِعَ",
+    narrator: "ابن عباس",
+    source: "صحيح مسلم",
+    number: "1134",
+    url: "https://sunnah.com/muslim:1134a",
+  },
+  fitrEve: {
+    text: "فَرَضَ رَسُولُ اللَّهِ صلى الله عليه وسلم زَكَاةَ الْفِطْرِ صَاعًا مِنْ تَمْرٍ، أَوْ صَاعًا مِنْ شَعِيرٍ ... وَأَمَرَ بِهَا أَنْ تُؤَدَّى قَبْلَ خُرُوجِ النَّاسِ إِلَى الصَّلاَةِ",
+    narrator: "ابن عمر",
+    source: "صحيح البخاري",
+    number: "1503",
+    url: "https://sunnah.com/bukhari:1503",
+  },
+  fitrDay: {
+    text: "كَانَ رَسُولُ اللَّهِ صلى الله عليه وسلم لاَ يَغْدُو يَوْمَ الْفِطْرِ حَتَّى يَأْكُلَ تَمَرَاتٍ",
+    narrator: "أنس بن مالك",
+    source: "صحيح البخاري",
+    number: "953",
+    url: "https://sunnah.com/bukhari:953",
+  },
+  adhaDay: {
+    text: "إِنَّ أَوَّلَ مَا نَبْدَأُ مِنْ يَوْمِنَا هَذَا أَنْ نُصَلِّيَ، ثُمَّ نَرْجِعَ فَنَنْحَرَ، فَمَنْ فَعَلَ فَقَدْ أَصَابَ سُنَّتَنَا",
+    narrator: "البراء بن عازب",
+    source: "صحيح البخاري",
+    number: "951",
+    url: "https://sunnah.com/bukhari:951",
+  },
+  tenDays: {
+    text: "مَا الْعَمَلُ فِي أَيَّامِ الْعَشْرِ أَفْضَلَ مِنَ الْعَمَلِ فِي هَذِهِ",
+    narrator: "ابن عباس",
+    source: "صحيح البخاري",
+    number: "969",
+    url: "https://sunnah.com/bukhari:969",
+  },
+  tashreeq: {
+    text: "أَيَّامُ التَّشْرِيقِ أَيَّامُ أَكْلٍ وَشُرْبٍ",
+    narrator: "نبيشة الهذلي",
+    source: "صحيح مسلم",
+    number: "1141",
+    url: "https://sunnah.com/muslim:1141a",
+  },
+  ramadanEve: {
+    text: "إِذَا دَخَلَ شَهْرُ رَمَضَانَ فُتِّحَتْ أَبْوَابُ السَّمَاءِ، وَغُلِّقَتْ أَبْوَابُ جَهَنَّمَ، وَسُلْسِلَتِ الشَّيَاطِينُ",
+    narrator: "أبو هريرة",
+    source: "صحيح البخاري",
+    number: "1899",
+    url: "https://sunnah.com/bukhari:1899",
+  },
+  ramadan: {
+    text: "مَنْ صَامَ رَمَضَانَ إِيمَانًا وَاحْتِسَابًا غُفِرَ لَهُ مَا تَقَدَّمَ مِنْ ذَنْبِهِ",
+    narrator: "أبو هريرة",
+    source: "صحيح البخاري",
+    number: "1901",
+    url: "https://sunnah.com/bukhari:1901",
+  },
+  suhoor: {
+    text: "تَسَحَّرُوا فَإِنَّ فِي السَّحُورِ بَرَكَةً",
+    narrator: "أنس بن مالك",
+    source: "صحيح البخاري",
+    number: "1923",
+    url: "https://sunnah.com/bukhari:1923",
+  },
+  iftar: {
+    text: "لاَ يَزَالُ النَّاسُ بِخَيْرٍ مَا عَجَّلُوا الْفِطْرَ",
+    narrator: "سهل بن سعد",
+    source: "صحيح البخاري",
+    number: "1957",
+    url: "https://sunnah.com/bukhari:1957",
+  },
+  qadr: {
+    text: "تَحَرَّوْا لَيْلَةَ الْقَدْرِ فِي الْوِتْرِ مِنَ الْعَشْرِ الأَوَاخِرِ مِنْ رَمَضَانَ",
+    narrator: "عائشة",
+    source: "صحيح البخاري",
+    number: "2017",
+    url: "https://sunnah.com/bukhari:2017",
+  },
+  shaban: {
+    text: "وَمَا رَأَيْتُهُ أَكْثَرَ صِيَامًا مِنْهُ فِي شَعْبَانَ",
+    narrator: "عائشة",
+    source: "صحيح البخاري",
+    number: "1969",
+    url: "https://sunnah.com/bukhari:1969",
+  },
+  sacredMonth: {
+    text: "السَّنَةُ اثْنَا عَشَرَ شَهْرًا، مِنْهَا أَرْبَعَةٌ حُرُمٌ، ثَلاَثَةٌ مُتَوَالِيَاتٌ ذُو الْقَعْدَةِ وَذُو الْحِجَّةِ وَالْمُحَرَّمُ، وَرَجَبُ مُضَرَ الَّذِي بَيْنَ جُمَادَى وَشَعْبَانَ",
+    narrator: "أبو بكرة",
+    source: "صحيح البخاري",
+    number: "3197",
+    url: "https://sunnah.com/bukhari:3197",
   },
   fridayEve: {
     text: "مَنِ اغْتَسَلَ يَوْمَ الْجُمُعَةِ غُسْلَ الْجَنَابَةِ ثُمَّ رَاحَ فَكَأَنَّمَا قَرَّبَ بَدَنَةً",
@@ -94,7 +192,9 @@ const hadith = {
   },
 } as const;
 
-function make(id: string, title: string, when: string, key: keyof typeof hadith): Advice {
+type Card = Advice;
+
+function make(id: string, title: string, when: string, key: keyof typeof hadith): Card {
   return { id, title, when, ...hadith[key] };
 }
 
@@ -127,7 +227,8 @@ function fastsOn({ weekday, hijriDay, hijriMonth }: DayParts) {
   const list: Array<{ id: string; title: string; key: keyof typeof hadith }> = [];
   if (hijriMonth === 12 && hijriDay === 9) list.push({ id: "arafah", title: "صيام يوم عرفة", key: "arafah" });
   if (hijriMonth === 1 && hijriDay === 10) list.push({ id: "ashura", title: "صيام عاشوراء", key: "ashura" });
-  if (hijriMonth === 1 && hijriDay !== 10) list.push({ id: "muharram", title: "الصيام في المحرم", key: "muharram" });
+  if (hijriMonth === 1 && hijriDay === 9) list.push({ id: "tasua", title: "صيام تاسوعاء (التاسع من المحرم)", key: "muharram9" });
+  if (hijriMonth === 1 && hijriDay !== 10 && hijriDay !== 9) list.push({ id: "muharram", title: "الصيام في المحرم", key: "muharram" });
   if (hijriMonth === 10 && hijriDay >= 2) list.push({ id: "shawwal", title: "صيام ست من شوال", key: "shawwal" });
   if (hijriDay >= 13 && hijriDay <= 15) list.push({ id: "white", title: "صيام الأيام البيض", key: "white" });
   if (weekday === "Mon") list.push({ id: "monday", title: "صيام يوم الاثنين", key: "monday" });
@@ -143,38 +244,62 @@ const DAY = 24 * 60 * 60 * 1000;
 //  - from Maghrib until Fajr: the next day's fast, with a reminder to prepare
 //    (after midnight the "next day" is already today)
 export function adviceForNow({ now, timeZone, fajr, sunrise, dhuhr, maghrib, previousMaghrib }: AdviceContext): Advice[] {
-  const list: Advice[] = [];
+  const list: Card[] = [];
   const t = now;
-
-  const nightLength = fajr.getTime() - previousMaghrib.getTime();
-  const lastThirdStart = fajr.getTime() - nightLength / 3;
-  if (nightLength > 0 && t >= lastThirdStart && t < fajr.getTime()) {
-    list.push(make("night", "قيام الليل", "الثلث الأخير من الليل", "night"));
-  }
-  const duhaStart = sunrise.getTime() + 15 * 60 * 1000;
-  const duhaEnd = dhuhr.getTime() - 10 * 60 * 1000;
-  if (t >= duhaStart && t < duhaEnd) list.push(make("duha", "صلاة الضحى", "من بعد الشروق بربع ساعة إلى قبيل الظهر", "duha"));
-
   const today = parts(t, timeZone);
+  const tomorrow = parts(t + DAY, timeZone);
   const beforeFajr = t < fajr.getTime();
   const daytime = t >= fajr.getTime() && t < maghrib.getTime();
   const evening = t >= maghrib.getTime();
+  const beforeDhuhr = daytime && t < dhuhr.getTime();
+  // The coming day, while it is still being prepared for: after Maghrib it is tomorrow, after midnight it is today.
+  const coming = evening ? tomorrow : beforeFajr ? today : null;
+  const comingWord = evening ? "غداً" : "اليوم";
+  const mh = (p: DayParts, month: number, from: number, to = from) => p.hijriMonth === month && p.hijriDay >= from && p.hijriDay <= to;
+
+  const nightLength = fajr.getTime() - previousMaghrib.getTime();
+  const lastThirdStart = fajr.getTime() - nightLength / 3;
+  const inLastThird = nightLength > 0 && t >= lastThirdStart && t < fajr.getTime();
+  if (inLastThird) list.push(make("night", "قيام الليل", "الثلث الأخير من الليل", "night"));
+  if (inLastThird && today.hijriMonth === 9) list.push(make("suhoor", "السحور", "رمضان: وقت السحور قبل الفجر", "suhoor"));
+  const duhaStart = sunrise.getTime() + 15 * 60 * 1000;
+  const duhaEnd = dhuhr.getTime() - 10 * 60 * 1000;
+  if (t >= duhaStart && t < duhaEnd) list.push(make("duha", "صلاة الضحى", "من بعد الشروق بربع ساعة إلى قبيل الظهر", "duha"));
 
   if (daytime && today.weekday === "Fri") list.push(make("friday", "فضل يوم الجمعة", "اليوم الجمعة", "friday"));
   if (daytime && today.weekday === "Thu") list.push(make("thursday", "فضل يوم الخميس", "اليوم الخميس: تُفتح أبواب الجنة", "thursday"));
 
   // Preparation for Friday: from Thursday Maghrib until Fajr on Friday.
-  if (beforeFajr && today.weekday === "Fri") list.push(make("friday-eve", "تجهّز للجمعة", "اليوم الجمعة: اغتسل وبكّر إلى الصلاة", "fridayEve"));
-  if (evening && parts(t + DAY, timeZone).weekday === "Fri") list.push(make("friday-eve", "تجهّز للجمعة", "غداً الجمعة: تجهّز بالغسل والتبكير", "fridayEve"));
+  if (coming && coming.weekday === "Fri") list.push(make("friday-eve", "تجهّز للجمعة", evening ? "غداً الجمعة: تجهّز بالغسل والتبكير" : "اليوم الجمعة: اغتسل وبكّر إلى الصلاة", "fridayEve"));
 
-  if (daytime || beforeFajr) {
-    for (const fast of fastsOn(today)) {
-      list.push(make(fast.id, `اليوم: ${fast.title}`, beforeFajr ? "اليوم يوم صيام، انوِ الصيام" : "اليوم يوم صيام", fast.key));
-    }
-  } else if (evening) {
-    for (const fast of fastsOn(parts(t + DAY, timeZone))) {
-      list.push(make(fast.id, `غداً: ${fast.title}`, "غداً يوم صيام، تجهّز بالنية والسحور", fast.key));
-    }
+  // Ramadan
+  if (coming && mh(coming, 9, 1)) list.push(make("ramadan-eve", `${comingWord} أول أيام رمضان`, `${comingWord} رمضان: استعدّ بالنية والسحور`, "ramadanEve"));
+  if (daytime && today.hijriMonth === 9) list.push(make("ramadan", "فضل صيام رمضان", "شهر رمضان", "ramadan"));
+  if (daytime && today.hijriMonth === 9 && t >= maghrib.getTime() - 60 * 60 * 1000) list.push(make("iftar", "تعجيل الفطر", "قرب المغرب: عجّل الفطر", "iftar"));
+  const oddNight = (p: DayParts) => p.hijriMonth === 9 && [21, 23, 25, 27, 29].includes(p.hijriDay);
+  if (coming && oddNight(coming)) list.push(make("qadr", "تحرَّ ليلة القدر", evening ? "الليلة ليلة وتر من العشر الأواخر" : "هذه الليلة ليلة وتر من العشر الأواخر", "qadr"));
+  if (daytime && mh(today, 8, 1, 27)) list.push(make("shaban", "الإكثار من الصيام في شعبان", "شهر شعبان", "shaban"));
+
+  // Eid and Dhul Hijjah
+  if (coming && mh(coming, 10, 1)) list.push(make("fitr-eve", `${comingWord} عيد الفطر`, `${comingWord} العيد: أدِّ زكاة الفطر قبل صلاة العيد`, "fitrEve"));
+  if (beforeDhuhr && mh(today, 10, 1)) list.push(make("fitr-day", "عيد الفطر", "اليوم العيد: كُل تمرات قبل الخروج إلى الصلاة", "fitrDay"));
+  if (beforeDhuhr && mh(today, 12, 10)) list.push(make("adha-day", "عيد الأضحى", "اليوم العيد: ابدأ بالصلاة ثم الأضحية", "adhaDay"));
+  if (mh(today, 12, 1, 9) || (evening && mh(tomorrow, 12, 1))) list.push(make("ten-days", "العشر الأوائل من ذي الحجة", "أكثِر من العمل الصالح هذه الأيام", "tenDays"));
+  if (daytime && mh(today, 12, 11, 13)) list.push(make("tashreeq", "أيام التشريق", "أيام أكل وشرب، لا صيام فيها", "tashreeq"));
+
+  // Fasting: today's fast until Maghrib, tomorrow's fast from Maghrib.
+  const fastDay = daytime || beforeFajr ? today : tomorrow;
+  const fastsTitle = daytime || beforeFajr ? "اليوم" : "غداً";
+  for (const fast of fastsOn(fastDay)) {
+    list.push(make(fast.id, `${fastsTitle}: ${fast.title}`, beforeFajr ? "اليوم يوم صيام، انوِ الصيام" : daytime ? "اليوم يوم صيام" : "غداً يوم صيام، تجهّز بالنية والسحور", fast.key));
+  }
+
+  // One card for the whole of a sacred month: Quran 9:36 and the hadith that names the four sacred months.
+  const sacredName = SACRED_MONTHS[today.hijriMonth];
+  if (sacredName) {
+    const card = make("sacred-month", `شهر ${sacredName}: من الأشهر الحرم`, "أحد الأشهر الحرم الأربعة، فاغتنمه بالعمل الصالح واجتناب الظلم", "sacredMonth");
+    card.sacred = { month: sacredName, verse: SACRED_VERSE, ref: "سورة التوبة · الآية ٣٦", url: "https://quran.com/9/36" };
+    list.push(card);
   }
   return list;
 }
