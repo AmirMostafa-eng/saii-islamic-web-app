@@ -1,0 +1,101 @@
+// Sunnah prayers around each obligatory prayer.
+// Counts follow the hadith of Ibn Umar in Sahih al-Bukhari 1180, the hadith
+// of Aisha in Sahih al-Bukhari 1182 (four before Dhuhr) and the hadith of
+// Umm Habiba in Sahih Muslim 728. Arabic wording is copied from sunnah.com.
+// Asr has no sunnah in the two Sahih books, so its tile shows none; the
+// section below carries the hasan Abu Dawud report of four before Asr.
+
+export const sunnahByPrayer: Record<string, string> = {
+  fajr: "سنة: ركعتان قبل الفرض",
+  sunrise: "الضحى: ركعتان فأكثر",
+  dhuhr: "سنة: ٢+٢ قبل الفرض، وركعتان بعده",
+  maghrib: "سنة: ركعتان بعد الفرض",
+  isha: "سنة: ركعتان بعد الفرض ثم الوتر",
+};
+
+// Fard rak'ahs of each obligatory prayer, shown on the tile.
+export const fardByPrayer: Record<string, string> = {
+  fajr: "ركعتان فرض",
+  dhuhr: "أربع ركعات فرض",
+  asr: "أربع ركعات فرض",
+  maghrib: "ثلاث ركعات فرض",
+  isha: "أربع ركعات فرض",
+};
+
+export type SunnahHadith = {
+  id: string;
+  title: string;
+  text: string;
+  narrator: string;
+  source: string;
+  number: string;
+  url: string;
+  grade?: string;
+};
+
+export const sunnahHadiths: SunnahHadith[] = [
+  {
+    id: "rawatib",
+    title: "السنن الرواتب",
+    text: "حَفِظْتُ مِنَ النَّبِيِّ صلى الله عليه وسلم عَشْرَ رَكَعَاتٍ رَكْعَتَيْنِ قَبْلَ الظُّهْرِ، وَرَكْعَتَيْنِ بَعْدَهَا، وَرَكْعَتَيْنِ بَعْدَ الْمَغْرِبِ فِي بَيْتِهِ، وَرَكْعَتَيْنِ بَعْدَ الْعِشَاءِ فِي بَيْتِهِ، وَرَكْعَتَيْنِ قَبْلَ صَلاَةِ الصُّبْحِ",
+    narrator: "ابن عمر",
+    source: "صحيح البخاري",
+    number: "1180",
+    url: "https://sunnah.com/bukhari:1180",
+  },
+  {
+    id: "dhuhr-four",
+    title: "أربع قبل الظهر",
+    text: "أَنَّ النَّبِيَّ صلى الله عليه وسلم كَانَ لاَ يَدَعُ أَرْبَعًا قَبْلَ الظُّهْرِ وَرَكْعَتَيْنِ قَبْلَ الْغَدَاةِ",
+    narrator: "عائشة",
+    source: "صحيح البخاري",
+    number: "1182",
+    url: "https://sunnah.com/bukhari:1182",
+  },
+  {
+    id: "asr-four",
+    title: "أربع قبل العصر",
+    text: "رَحِمَ اللَّهُ امْرَأً صَلَّى قَبْلَ الْعَصْرِ أَرْبَعًا",
+    narrator: "ابن عمر",
+    source: "سنن أبي داود",
+    number: "1271",
+    url: "https://sunnah.com/abudawud:1271",
+    grade: "حسن (الألباني)",
+  },
+  {
+    id: "twelve",
+    title: "بيت في الجنة",
+    text: "مَنْ صَلَّى اثْنَتَىْ عَشْرَةَ رَكْعَةً فِي يَوْمٍ وَلَيْلَةٍ بُنِيَ لَهُ بِهِنَّ بَيْتٌ فِي الْجَنَّةِ",
+    narrator: "أم حبيبة",
+    source: "صحيح مسلم",
+    number: "728",
+    url: "https://sunnah.com/muslim:728a",
+  },
+  {
+    id: "fajr",
+    title: "سنة الفجر",
+    text: "رَكْعَتَا الْفَجْرِ خَيْرٌ مِنَ الدُّنْيَا وَمَا فِيهَا",
+    narrator: "عائشة",
+    source: "صحيح مسلم",
+    number: "725",
+    url: "https://sunnah.com/muslim:725a",
+  },
+  {
+    id: "duha",
+    title: "صلاة الضحى",
+    text: "يُصْبِحُ عَلَى كُلِّ سُلاَمَى مِنْ أَحَدِكُمْ صَدَقَةٌ فَكُلُّ تَسْبِيحَةٍ صَدَقَةٌ وَكُلُّ تَحْمِيدَةٍ صَدَقَةٌ وَكُلُّ تَهْلِيلَةٍ صَدَقَةٌ وَكُلُّ تَكْبِيرَةٍ صَدَقَةٌ وَأَمْرٌ بِالْمَعْرُوفِ صَدَقَةٌ وَنَهْىٌ عَنِ الْمُنْكَرِ صَدَقَةٌ وَيُجْزِئُ مِنْ ذَلِكَ رَكْعَتَانِ يَرْكَعُهُمَا مِنَ الضُّحَى",
+    narrator: "أبو ذر الغفاري",
+    source: "صحيح مسلم",
+    number: "720",
+    url: "https://sunnah.com/muslim:720",
+  },
+  {
+    id: "witr",
+    title: "الوتر",
+    text: "اجْعَلُوا آخِرَ صَلاَتِكُمْ بِاللَّيْلِ وِتْرًا",
+    narrator: "ابن عمر",
+    source: "صحيح البخاري",
+    number: "998",
+    url: "https://sunnah.com/bukhari:998",
+  },
+];

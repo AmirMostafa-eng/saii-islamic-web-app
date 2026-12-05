@@ -1,5 +1,6 @@
 "use client";
 
+import { fardByPrayer, sunnahByPrayer, sunnahHadiths } from "@/lib/sunnah-prayers";
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@/components/icons";
 import {
@@ -303,10 +304,29 @@ export function PrayerTimesPage() {
               <div key={prayer.key} className={`rounded-xl p-3 text-center ${tile} ${isPassed ? "opacity-60" : ""}`}>
                 <span className={`block text-xs ${isNext || isCurrent ? "font-bold text-primary-900 dark:text-primary-300" : "text-ink-muted dark:text-ink-night-muted"}`}>{shownLabel}</span>
                 <span className={`block text-sm font-bold tabular-nums ${isSunrise ? "text-ink-muted dark:text-ink-night-muted" : "text-ink dark:text-ink-night"}`} dir="ltr">{entry ? formatPrayerTime(entry.dateTime, settings.location.timezone) : "--:--"}</span>
+                <span className="mt-0.5 block text-[10px] text-ink-muted dark:text-ink-night-muted">{fardByPrayer[prayer.key] ?? ""}</span>
                 <span className={`mt-0.5 block min-h-[0.9rem] text-[10px] ${isNext ? "font-bold text-gold dark:text-[#E8B04A]" : isCurrent ? "font-bold text-primary-700 dark:text-primary-300" : "text-ink-muted dark:text-ink-night-muted"}`}>{status}</span>
+                <span className="mt-1 block min-h-[1rem] text-[11px] leading-snug text-primary-700 dark:text-primary-300">{sunnahByPrayer[prayer.key] ?? ""}</span>
               </div>
             );
           })}
+        </div>
+      </section>
+
+      <section className="rounded-[24px] border border-outline bg-surface p-5 shadow-calm dark:border-outline-night dark:bg-surface-night sm:p-6" aria-labelledby="sunnah-title">
+        <h2 id="sunnah-title" className="text-lg font-bold text-primary-900 dark:text-ink-night">السنن المصاحبة للصلوات</h2>
+        <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">من الصحيحين: البخاري ومسلم</p>
+        <div className="mt-4 lg:columns-2 lg:gap-6">
+          {sunnahHadiths.map((item) => (
+            <article key={item.id} className="mb-3 break-inside-avoid rounded-xl border border-outline bg-surface-canvas p-4 dark:border-outline-night dark:bg-surface-night-canvas">
+              <h3 className="font-bold text-primary-900 dark:text-ink-night">{item.title}</h3>
+              <p lang="ar" className="mt-2 font-quran text-lg leading-[2.1] text-primary-900 dark:text-ink-night">{item.text}</p>
+              <p className="mt-2 text-xs leading-6 text-ink-muted dark:text-ink-night-muted">
+                عن {item.narrator} رضي الله عنه · {item.source} · حديث {Number(item.number).toLocaleString("ar-EG", { useGrouping: false })} ·{" "}
+                <a href={item.url} target="_blank" rel="noreferrer" className="font-semibold text-primary-700 underline dark:text-primary-300">المصدر</a>{item.grade ? <> · الدرجة: {item.grade}</> : null}
+              </p>
+            </article>
+          ))}
         </div>
       </section>
 
