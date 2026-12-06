@@ -30,6 +30,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { theme, toggleTheme } = useTheme();
   const [settings, setSettings] = useState<PrayerSettings>(defaultSettings);
+  // a section stays selected on every route under it: /quran, /quran/tajweed,
+  // and the surah reader, which lives on /quran with a page query
+  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => setSettings(getSettings()));
@@ -54,7 +57,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <nav aria-label="التنقل الرئيسي" className="space-y-1.5">
           {sidebarNavigation.map((item) => {
-            const active = pathname === item.href;
+            const active = isActive(item.href);
             return (
               <Link
                 key={item.href}
@@ -120,7 +123,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <nav aria-label="التنقل الرئيسي" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-outline bg-surface/95 px-1 pb-[max(env(safe-area-inset-bottom),0.25rem)] pt-1.5 backdrop-blur dark:border-outline-night dark:bg-surface-night/95 lg:hidden">
         {navigation.map((item) => {
-          const active = pathname === item.href;
+          const active = isActive(item.href);
           return (
             <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={`flex min-h-[3.5rem] flex-col items-center justify-start gap-1 rounded-xl pt-2 text-center text-[10px] font-semibold ${active ? "text-primary-700 dark:text-primary-300" : "text-ink-muted dark:text-ink-night-muted"}`}>
               <Icon name={item.icon} className="size-5" />
