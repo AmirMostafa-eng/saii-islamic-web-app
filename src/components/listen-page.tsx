@@ -388,7 +388,7 @@ export function ListenPage() {
 
       {mode === "quran" ? (
       <section aria-label="نص السورة" className="rounded-2xl border border-[#D8BC84] bg-[#FBF2DC] p-2.5 shadow-[inset_0_0_0_6px_#FBF2DC,inset_0_0_0_7px_#C9A961,inset_0_0_0_12px_#FBF2DC,inset_0_0_0_13px_#E3CD9A] sm:p-4 dark:border-[#27454E] dark:bg-[#0E1C22] dark:shadow-[inset_0_0_0_6px_#0E1C22,inset_0_0_0_7px_#C9A961,inset_0_0_0_12px_#0E1C22,inset_0_0_0_13px_#3A5B64]">
-        <div className="mx-2 mb-3 flex items-center justify-between border-b border-[#C9A961]/60 pb-3 text-xs font-semibold text-[#6E5B3E] sm:mx-4 dark:border-[#3A5B64] dark:text-[#B9C7C9]">
+        <div className="mx-2 my-2 flex items-center justify-between border-b border-[#C9A961]/60 pb-3 text-xs font-semibold text-[#6E5B3E] sm:mx-4 dark:border-[#3A5B64] dark:text-[#B9C7C9]">
           <span>{current?.name_arabic ?? "المصحف الشريف"}</span>
           <span>الصفحة {digits(page)} من {digits(604)}</span>
         </div>
