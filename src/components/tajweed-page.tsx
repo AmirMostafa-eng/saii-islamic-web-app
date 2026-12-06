@@ -1,6 +1,7 @@
+import { surahNames } from "@/lib/surah-names";
+import { accentFor } from "@/lib/tajweed-accent";
 import { tajweedRules } from "@/lib/tajweed";
 
-const surahNames: Record<number, string> = { 1: "الفاتحة", 2: "البقرة", 105: "الفيل", 113: "الفلق" };
 const groups = Array.from(new Set(tajweedRules.map((rule) => rule.group)));
 
 export function TajweedPage() {
@@ -15,19 +16,27 @@ export function TajweedPage() {
         <section key={group} aria-labelledby={`group-${group}`} className="space-y-3">
           <h2 id={`group-${group}`} className="font-bold text-primary-900 dark:text-ink-night">{group}</h2>
           <div className="grid gap-3 md:grid-cols-2">
-            {tajweedRules.filter((rule) => rule.group === group).map((rule) => {
+            {tajweedRules.filter((rule) => rule.group === group).map((rule, index, groupRules) => {
               const [surah, ayah] = rule.verse.split(":").map(Number);
               return (
-                <article key={rule.id} className="rounded-2xl border border-outline bg-surface p-4 shadow-calm dark:border-outline-night dark:bg-surface-night">
+                <article key={rule.id} className={`rounded-2xl border border-outline bg-surface p-4 shadow-calm dark:border-outline-night dark:bg-surface-night${groupRules.length === 1 ? " md:col-span-2" : ""}`}>
                   <h3 className="font-bold text-primary-900 dark:text-ink-night">{rule.title}</h3>
                   {rule.letters ? <p className="mt-1 text-xs font-semibold text-gold dark:text-[#E8B04A]">الحروف: {rule.letters}</p> : null}
                   <p className="mt-2 text-sm leading-7 text-ink-muted dark:text-ink-night-muted">{rule.summary}</p>
                   <div className="mt-3 rounded-xl bg-surface-canvas p-3 text-center dark:bg-surface-night-canvas">
-                    <p lang="ar" className="font-quran text-2xl leading-[2] text-primary-900 dark:text-ink-night">{rule.example}</p>
+                    <p lang="ar" className="font-quran text-2xl leading-[2] text-primary-900 dark:text-ink-night">
+                      {rule.example.split(" ").map((word, index) => (
+                        <span key={index} className={rule.marks.includes(index) ? accentFor(rule.group) : undefined}>
+                          {word}
+                          {index < rule.example.split(" ").length - 1 ? " " : ""}
+                        </span>
+                      ))}
+                    </p>
                     <span className="text-xs font-semibold text-primary-700 dark:text-primary-300">
-                      سورة {surahNames[surah]} · آية {ayah.toLocaleString("ar-EG", { useGrouping: false })}
+                      سورة {surahNames[surah] ?? surah} · آية {ayah.toLocaleString("ar-EG", { useGrouping: false })}
                     </span>
                   </div>
+                  <p className="mt-2 text-xs leading-6 text-primary-700 dark:text-primary-300">{rule.note}</p>
                 </article>
               );
             })}
