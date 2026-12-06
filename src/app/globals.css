@@ -24,6 +24,8 @@
      Candidates (light / dark, contrast on the example panel):
      red #B91C1C / #FF8A8A (5.8 / 7.9) · green #1B5E20 / #6EE7A0 (7.0 / 11.6) · blue #1D4ED8 / #93C5FD (6.0 / 9.9) */
   --tajweed-accent: #B91C1C;
+  /* the letter that causes the rule: blue #1D4ED8 light (6.0:1) / #93C5FD dark (9.9:1) */
+  --tajweed-cause: #1D4ED8;
 }
 
 html.dark {
@@ -35,6 +37,7 @@ html.dark {
   --line: #25505C;
   --gold-contrast: #E8B04A;
   --tajweed-accent: #FF8A8A;
+  --tajweed-cause: #93C5FD;
 }
 
 * {

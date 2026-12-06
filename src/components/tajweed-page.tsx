@@ -25,7 +25,7 @@ export function TajweedPage() {
                   <p className="mt-2 text-sm leading-7 text-ink-muted dark:text-ink-night-muted">{rule.summary}</p>
                   <div className="mt-3 rounded-xl bg-surface-canvas p-3 text-center dark:bg-surface-night-canvas">
                     <p lang="ar" className="font-quran text-2xl leading-[2] text-primary-900 dark:text-ink-night">
-                      <TajweedExample text={rule.example} ranges={rule.ranges} />
+                      <TajweedExample text={rule.example} ranges={rule.ranges} causes={rule.causes} />
                     </p>
                     <span className="text-xs font-semibold text-primary-700 dark:text-primary-300">
                       سورة {surahNames[surah] ?? surah} · آية {ayah.toLocaleString("ar-EG", { useGrouping: false })}

@@ -9,9 +9,17 @@ type Clip = { top: number; right: number; bottom: number; left: number };
 // run is painted in the accent colour, clipped to the measured box of the target
 // letter. Shaping, joins and the Uthmani marks are untouched because the visible
 // text is never broken into pieces.
-export function TajweedExample({ text, ranges }: { text: string; ranges: [number, number][] }) {
+export function TajweedExample({
+  text,
+  ranges,
+  causes = [],
+}: {
+  text: string;
+  ranges: [number, number][];
+  causes?: [number, number][];
+}) {
   const baseRef = useRef<HTMLSpanElement>(null);
-  const [clips, setClips] = useState<Clip[]>([]);
+  const [clips, setClips] = useState<{ target: Clip[]; cause: Clip[] }>({ target: [], cause: [] });
 
   useLayoutEffect(() => {
     const element = baseRef.current;
@@ -21,19 +29,20 @@ export function TajweedExample({ text, ranges }: { text: string; ranges: [number
       const node = element.firstChild;
       if (!node || node.nodeType !== Node.TEXT_NODE) return;
       const box = element.getBoundingClientRect();
-      const next = ranges.map(([start, end]) => {
-        const range = document.createRange();
-        range.setStart(node, start);
-        range.setEnd(node, end);
-        const rect = range.getBoundingClientRect();
-        return {
-          top: rect.top - box.top,
-          right: box.right - rect.right,
-          bottom: box.bottom - rect.bottom,
-          left: rect.left - box.left,
-        };
-      });
-      setClips(next);
+      const measureRanges = (list: [number, number][]) =>
+        list.map(([start, end]) => {
+          const range = document.createRange();
+          range.setStart(node, start);
+          range.setEnd(node, end);
+          const rect = range.getBoundingClientRect();
+          return {
+            top: rect.top - box.top,
+            right: box.right - rect.right,
+            bottom: box.bottom - rect.bottom,
+            left: rect.left - box.left,
+          };
+        });
+      setClips({ target: measureRanges(ranges), cause: measureRanges(causes) });
     };
 
     measure();
@@ -41,7 +50,7 @@ export function TajweedExample({ text, ranges }: { text: string; ranges: [number
     observer.observe(element);
     if (document.fonts) void document.fonts.ready.then(measure);
     return () => observer.disconnect();
-  }, [text, ranges]);
+  }, [text, ranges, causes]);
 
   // vertical slack so the letter's own marks (shaddah, maddah, sukun) stay inside the clip
   const pad = 8;
@@ -49,14 +58,17 @@ export function TajweedExample({ text, ranges }: { text: string; ranges: [number
   return (
     <span className="relative inline-block">
       <span ref={baseRef}>{text}</span>
-      {clips.map((clip, index) => (
+      {[
+        ...clips.target.map((clip) => ({ clip, colour: "var(--tajweed-accent)", kind: "target" })),
+        ...clips.cause.map((clip) => ({ clip, colour: "var(--tajweed-cause)", kind: "cause" })),
+      ].map(({ clip, colour, kind }, index) => (
         <span
-          key={index}
+          key={`${kind}-${index}`}
           aria-hidden="true"
-          data-tajweed-overlay=""
+          data-tajweed-overlay={kind}
           className="pointer-events-none absolute inset-0"
           style={{
-            color: "var(--tajweed-accent)",
+            color: colour,
             clipPath: `inset(${Math.max(0, clip.top - pad)}px ${Math.max(0, clip.right)}px ${Math.max(0, clip.bottom - pad)}px ${Math.max(0, clip.left)}px)`,
           }}
         >
