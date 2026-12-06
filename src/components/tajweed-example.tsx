@@ -61,6 +61,9 @@ export function TajweedExample({
 
   // vertical slack so the letter's own marks (shaddah, maddah, sukun) stay inside the clip
   const pad = 8;
+  // horizontal slack: a joined glyph is often painted a little wider than its
+  // advance box, and clipping to the box alone cuts the letter itself in two
+  const padX = 1;
 
   return (
     <span className="relative inline-block">
@@ -77,7 +80,7 @@ export function TajweedExample({
           style={{
             color: colour,
             whiteSpace: clips.nowrap ? "nowrap" : undefined,
-            clipPath: `inset(${Math.max(0, clip.top - pad)}px ${Math.max(0, clip.right)}px ${Math.max(0, clip.bottom - pad)}px ${Math.max(0, clip.left)}px)`,
+            clipPath: `inset(${Math.max(0, clip.top - pad)}px ${Math.max(0, clip.right - padX)}px ${Math.max(0, clip.bottom - pad)}px ${Math.max(0, clip.left - padX)}px)`,
           }}
         >
           {text}
