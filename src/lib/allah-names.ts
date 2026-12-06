@@ -1,7 +1,7 @@
 // Words the mushaf reader colours red: every word the Quranic Arabic Corpus marks as referring to Allah.
 //
 // The forms below come from the corpus morphology annotation (v0.4, Kais Dukes, University of Leeds):
-// each word whose lemma is الله or رب or الرحمن, spelled the way the Uthmani text spells it, with the
+// each word whose lemma is الله or رب, spelled the way the Uthmani text spells it, with the
 // particles that attach to it in front (والله، فالله، بالله، لله، تالله، وربك، فوربك، بربهم ...). Only this
 // short list of surface forms is shipped; the corpus itself and its annotation are not, because the corpus
 // is GPL and licensed for non-commercial research use only.
@@ -55,10 +55,6 @@ const forms = [
   "فورب",
   "لربكم",
   "ولربك",
-  // الرحمن
-  "الرحمن",
-  "للرحمن",
-  "بالرحمن",
 ];
 
 const names = new Set(forms);
