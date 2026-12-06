@@ -7,6 +7,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import { createPortal } from "react-dom";
 import { BackToSurahIndex } from "@/components/back-to-surah-index";
 import { Icon } from "@/components/icons";
+import { RubStar } from "@/components/rub-star";
 import { defaultSettings, getBookmarks, getLastRead, getSettings, removeBookmark, saveBookmark, saveLastRead, updateSettings, type Bookmark, type PrayerSettings } from "@/lib/storage";
 import { getLocalVerse, normalizeArabic, preloadQuranSearch, searchLocalQuran, type QuranVerse } from "@/lib/arabic-search";
 
@@ -57,6 +58,18 @@ function verseKeyOf(word: Word, verseKey?: string) {
   if (verseKey) return verseKey;
   if (word.surah_number && word.ayah_number) return `${word.surah_number}:${word.ayah_number}`;
   return "";
+}
+
+// The QCF page font carries the rub-el-hizb mark as a glyph inside the verse text (U+FC41, or U+06DE in the
+// fallback text). The glyph stays in place but invisible, so the line keeps its exact width, and the drawn mark
+// is centred on it.
+function qcfGlyphText(text: string) {
+  const parts = text.match(/^(\s*[\u06DE\uFC41])([\s\S]*)$/);
+  if (!parts) return text;
+  return <>
+    <span className="relative inline-block"><span aria-hidden="true" className="invisible">{parts[1]}</span><RubStar className="pointer-events-none absolute left-1/2 top-1/2 h-[19.65px] w-[15px] -translate-x-1/2 -translate-y-1/2"/></span>
+    {parts[2]}
+  </>;
 }
 
 function withVerseKeys(verses?: PagePayload["verses"], words?: Word[]): Word[] {
@@ -489,7 +502,7 @@ export function QuranExperience() {
                   const endsVerse = wordIndex === pageWords.length - 1 || pageWords[wordIndex + 1]?.verse_key !== verseKey;
                   const ayahNumber = verseKey ? Number(verseKey.split(":")[1]) : Number.NaN;
                   const showAyah = endsVerse && Number.isFinite(ayahNumber);
-                  return <span key={`${verseKey || "word"}-${lineNumber}-${index}`} className={`${active ? "rounded-md bg-gold/20" : ""} relative me-[0.05em] last:me-0`}>{startsNewVerse && verseKey ? <span className="sr-only">الآية {verseKey}: </span> : null}<span className="font-qcf" style={{ fontFamily: `${qcfFamily(page)}, serif` }}>{word.code_v2 ?? word.text_uthmani}</span>{showAyah ? <button ref={(element) => { markerRefs.current[verseKey] = element; }} type="button" onClick={() => setSelected(selected === verseKey ? "" : verseKey)} aria-label={`خيارات الآية ${verseKey}`} aria-expanded={selected === verseKey} className="absolute left-0 top-1/2 size-8 -translate-y-1/2 rounded-full opacity-0">{ayahNumber.toLocaleString("ar-EG")}</button> : null}{showAyah && selected === verseKey && verseKey && typeof document !== "undefined" ? createPortal(<span ref={menuRef} dir="rtl" role="menu" aria-label={`خيارات الآية ${verseKey}`} style={{ position: "fixed", top: menuPos?.top ?? 0, left: menuPos?.left ?? 0, visibility: menuPos ? "visible" : "hidden" }} className="z-50 flex flex-wrap gap-1 rounded-xl border border-outline bg-surface p-2 text-[0.8rem] font-sans shadow-lg dark:border-outline-night dark:bg-surface-night"><button role="menuitem" className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => { setSelected(""); void openTafsir(verseKey); }}>التفسير</button><button role="menuitem" className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => markStopped(verseKey)}>موضع توقفي</button><button role="menuitem" className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => void playVerse(verseKey)}>استمع</button></span>, document.body) : null}</span>;
+                  return <span key={`${verseKey || "word"}-${lineNumber}-${index}`} className={`${active ? "rounded-md bg-gold/20" : ""} relative me-[0.05em] last:me-0`}>{startsNewVerse && verseKey ? <span className="sr-only">الآية {verseKey}: </span> : null}<span className="font-qcf" style={{ fontFamily: `${qcfFamily(page)}, serif` }}>{qcfGlyphText(word.code_v2 ?? word.text_uthmani)}</span>{showAyah ? <button ref={(element) => { markerRefs.current[verseKey] = element; }} type="button" onClick={() => setSelected(selected === verseKey ? "" : verseKey)} aria-label={`خيارات الآية ${verseKey}`} aria-expanded={selected === verseKey} className="absolute left-0 top-1/2 size-8 -translate-y-1/2 rounded-full opacity-0">{ayahNumber.toLocaleString("ar-EG")}</button> : null}{showAyah && selected === verseKey && verseKey && typeof document !== "undefined" ? createPortal(<span ref={menuRef} dir="rtl" role="menu" aria-label={`خيارات الآية ${verseKey}`} style={{ position: "fixed", top: menuPos?.top ?? 0, left: menuPos?.left ?? 0, visibility: menuPos ? "visible" : "hidden" }} className="z-50 flex flex-wrap gap-1 rounded-xl border border-outline bg-surface p-2 text-[0.8rem] font-sans shadow-lg dark:border-outline-night dark:bg-surface-night"><button role="menuitem" className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => { setSelected(""); void openTafsir(verseKey); }}>التفسير</button><button role="menuitem" className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => markStopped(verseKey)}>موضع توقفي</button><button role="menuitem" className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => void playVerse(verseKey)}>استمع</button></span>, document.body) : null}</span>;
                 })}</div></Fragment>;
                 })}
               </div>}
