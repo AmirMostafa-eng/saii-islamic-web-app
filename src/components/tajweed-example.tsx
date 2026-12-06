@@ -1,0 +1,68 @@
+"use client";
+
+import { useLayoutEffect, useRef, useState } from "react";
+
+type Clip = { top: number; right: number; bottom: number; left: number };
+
+// Colours only the letters that carry the rule, without splitting the word:
+// the word is laid out once as a single text run, and a second copy of the same
+// run is painted in the accent colour, clipped to the measured box of the target
+// letter. Shaping, joins and the Uthmani marks are untouched because the visible
+// text is never broken into pieces.
+export function TajweedExample({ text, ranges }: { text: string; ranges: [number, number][] }) {
+  const baseRef = useRef<HTMLSpanElement>(null);
+  const [clips, setClips] = useState<Clip[]>([]);
+
+  useLayoutEffect(() => {
+    const element = baseRef.current;
+    if (!element) return;
+
+    const measure = () => {
+      const node = element.firstChild;
+      if (!node || node.nodeType !== Node.TEXT_NODE) return;
+      const box = element.getBoundingClientRect();
+      const next = ranges.map(([start, end]) => {
+        const range = document.createRange();
+        range.setStart(node, start);
+        range.setEnd(node, end);
+        const rect = range.getBoundingClientRect();
+        return {
+          top: rect.top - box.top,
+          right: box.right - rect.right,
+          bottom: box.bottom - rect.bottom,
+          left: rect.left - box.left,
+        };
+      });
+      setClips(next);
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    if (document.fonts) void document.fonts.ready.then(measure);
+    return () => observer.disconnect();
+  }, [text, ranges]);
+
+  // vertical slack so the letter's own marks (shaddah, maddah, sukun) stay inside the clip
+  const pad = 8;
+
+  return (
+    <span className="relative inline-block">
+      <span ref={baseRef}>{text}</span>
+      {clips.map((clip, index) => (
+        <span
+          key={index}
+          aria-hidden="true"
+          data-tajweed-overlay=""
+          className="pointer-events-none absolute inset-0"
+          style={{
+            color: "var(--tajweed-accent)",
+            clipPath: `inset(${Math.max(0, clip.top - pad)}px ${Math.max(0, clip.right)}px ${Math.max(0, clip.bottom - pad)}px ${Math.max(0, clip.left)}px)`,
+          }}
+        >
+          {text}
+        </span>
+      ))}
+    </span>
+  );
+}

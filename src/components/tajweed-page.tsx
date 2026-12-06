@@ -1,5 +1,5 @@
 import { surahNames } from "@/lib/surah-names";
-import { accentFor } from "@/lib/tajweed-accent";
+import { TajweedExample } from "@/components/tajweed-example";
 import { tajweedRules } from "@/lib/tajweed";
 
 const groups = Array.from(new Set(tajweedRules.map((rule) => rule.group)));
@@ -25,12 +25,7 @@ export function TajweedPage() {
                   <p className="mt-2 text-sm leading-7 text-ink-muted dark:text-ink-night-muted">{rule.summary}</p>
                   <div className="mt-3 rounded-xl bg-surface-canvas p-3 text-center dark:bg-surface-night-canvas">
                     <p lang="ar" className="font-quran text-2xl leading-[2] text-primary-900 dark:text-ink-night">
-                      {rule.example.split(" ").map((word, index) => (
-                        <span key={index} className={rule.marks.includes(index) ? accentFor(rule.group) : undefined}>
-                          {word}
-                          {index < rule.example.split(" ").length - 1 ? " " : ""}
-                        </span>
-                      ))}
+                      <TajweedExample text={rule.example} ranges={rule.ranges} />
                     </p>
                     <span className="text-xs font-semibold text-primary-700 dark:text-primary-300">
                       سورة {surahNames[surah] ?? surah} · آية {ayah.toLocaleString("ar-EG", { useGrouping: false })}
