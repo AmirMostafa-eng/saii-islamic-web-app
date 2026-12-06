@@ -210,7 +210,7 @@ export function ListenPage() {
 
       <audio ref={audioRef} className="hidden" onEnded={() => { if (mode === "quran") next(); }} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => { setPlaying(false); setError(mode === "radio" ? "تعذر تشغيل هذه الإذاعة. جرّب إذاعة أخرى." : "تعذر تشغيل ملف التلاوة. جرّب قارئاً آخر."); }} />
 
-      <div className="fixed inset-x-3 bottom-[5.5rem] z-40 mx-auto flex max-w-lg items-center justify-between gap-2 rounded-2xl border border-outline bg-surface p-2 shadow-xl dark:border-outline-night dark:bg-surface-night lg:bottom-5">
+      <div className="fixed inset-x-3 bottom-[5.5rem] z-40 mx-auto flex max-w-lg items-center justify-between gap-2 rounded-2xl border border-outline bg-surface p-2 shadow-xl dark:border-outline-night dark:bg-surface-night lg:bottom-5 lg:right-[calc(17rem+0.75rem)]">
         <div className="min-w-0 px-3">
           <p className="truncate text-sm font-semibold">{mode === "radio" ? radio?.name ?? "" : current ? `${current.name_arabic} · ${digits(ayah)}/${digits(total)}` : ""}</p>
           <p className="truncate text-xs text-ink-muted dark:text-ink-night-muted">{mode === "radio" ? "بث مباشر" : reciter?.name_arabic ?? ""}</p>
