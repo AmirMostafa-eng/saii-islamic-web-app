@@ -1,3 +1,4 @@
+import { BackToSurahIndex } from "@/components/back-to-surah-index";
 import { surahNames } from "@/lib/surah-names";
 import { TajweedExample } from "@/components/tajweed-example";
 import { tajweedRules } from "@/lib/tajweed";
@@ -7,6 +8,9 @@ const groups = Array.from(new Set(tajweedRules.map((rule) => rule.group)));
 export function TajweedPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <BackToSurahIndex />
+      </div>
       <header>
         <h1 className="text-2xl font-bold text-primary-900 dark:text-ink-night lg:text-3xl">أحكام التلاوة</h1>
         <p className="mt-1 text-sm leading-7 text-ink-muted dark:text-ink-night-muted">ملخص مبسط لأهم أحكام التجويد في رواية حفص عن عاصم، مع أمثلة من المصحف. يؤخذ التجويد بالتلقي والمشافهة، وهذه الصفحة للتذكير.</p>
