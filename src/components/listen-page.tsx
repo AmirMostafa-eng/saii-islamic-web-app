@@ -25,6 +25,8 @@ async function fetchPage(number: number) {
   return words;
 }
 
+const TURN_EASING = "360ms cubic-bezier(.22,.61,.36,1)";
+
 const digits = (value: number) => value.toLocaleString("ar-EG", { useGrouping: false });
 const PRELOAD_AHEAD = 3;
 const PRELOAD_PAGE_AYAHS = 3;
@@ -350,6 +352,9 @@ export function ListenPage() {
   };
 
   const current = surahs[surah - 1];
+  const flipStyle: CSSProperties = { transformOrigin: "right center", backfaceVisibility: "hidden" };
+  const incomingTurnStyle: CSSProperties = { animation: `turn-flip-in-${turnDir} ${TURN_EASING} both`, willChange: "transform, opacity", ...flipStyle };
+  const outgoingTurnStyle: CSSProperties = { animation: outgoing ? `turn-flip-out-${outgoing.dir} ${TURN_EASING} forwards` : undefined, willChange: "transform, opacity", ...flipStyle };
 
   return (
     <div className="mx-auto max-w-3xl space-y-5 pb-28">
@@ -397,11 +402,11 @@ export function ListenPage() {
         {!pageLoading && pageWords.length > 0 && fontPage === page ? (
           <div className="relative px-1 sm:px-3" style={{ perspective: "1400px" }}>
             {outgoing ? (
-              <div key={`out-${outgoing.id}`} aria-hidden="true" className="pointer-events-none absolute inset-x-1 top-0 select-none sm:inset-x-3" style={{ "--fit": outgoing.fit, animation: `${outgoing.dir === "next" ? "mushaf-page-out-next" : "mushaf-page-out-prev"} 360ms cubic-bezier(.22,.61,.36,1) forwards`, willChange: "transform, opacity" } as CSSProperties} onAnimationEnd={() => setOutgoing((current) => (current && current.id === outgoing.id ? null : current))}>
+              <div key={`out-${outgoing.id}`} aria-hidden="true" className="pointer-events-none absolute inset-x-1 top-0 select-none sm:inset-x-3" style={{ "--fit": outgoing.fit, ...outgoingTurnStyle } as CSSProperties} onAnimationEnd={() => setOutgoing((current) => (current && current.id === outgoing.id ? null : current))}>
                 {renderMushafPage(outgoing.words, outgoing.page, false)}
               </div>
             ) : null}
-            <div key={page} ref={pageBlockRef} className="relative" style={{ animation: turnDir === "next" ? "mushaf-page-next 360ms cubic-bezier(.22,.61,.36,1) both" : "mushaf-page-prev 360ms cubic-bezier(.22,.61,.36,1) both", willChange: "transform, opacity" }}>
+            <div key={page} ref={pageBlockRef} className="relative" style={incomingTurnStyle}>
               {renderMushafPage(pageWords, page, true)}
             </div>
           </div>

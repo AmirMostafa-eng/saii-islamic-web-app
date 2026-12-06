@@ -77,22 +77,23 @@ a:focus-visible {
   }
 }
 
-@keyframes mushaf-page-next {
-  from { opacity: 0; transform: translateX(-18px) rotateY(7deg); }
-  to { opacity: 1; transform: none; }
+/* page turn: 3D leaf around the spine edge (right side, RTL), transform + opacity only */
+@keyframes turn-flip-out-next {
+  from { opacity: 1; transform: rotateY(0deg); }
+  to { opacity: 0; transform: rotateY(78deg); }
 }
 
-@keyframes mushaf-page-prev {
-  from { opacity: 0; transform: translateX(18px) rotateY(-7deg); }
-  to { opacity: 1; transform: none; }
+@keyframes turn-flip-in-next {
+  from { opacity: 0; transform: rotateY(-62deg); }
+  to { opacity: 1; transform: rotateY(0deg); }
 }
 
-@keyframes mushaf-page-out-next {
-  from { opacity: 1; transform: none; }
-  to { opacity: 0; transform: translateX(18px) rotateY(-7deg); }
+@keyframes turn-flip-out-prev {
+  from { opacity: 1; transform: rotateY(0deg); }
+  to { opacity: 0; transform: rotateY(-78deg); }
 }
 
-@keyframes mushaf-page-out-prev {
-  from { opacity: 1; transform: none; }
-  to { opacity: 0; transform: translateX(-18px) rotateY(7deg); }
+@keyframes turn-flip-in-prev {
+  from { opacity: 0; transform: rotateY(62deg); }
+  to { opacity: 1; transform: rotateY(0deg); }
 }
