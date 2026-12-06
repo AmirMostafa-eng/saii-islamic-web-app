@@ -21,6 +21,7 @@ async function loadQuran() {
 }
 
 const digits = (value: number) => value.toLocaleString("ar-EG", { useGrouping: false });
+const PRELOAD_AHEAD = 3;
 
 export function ListenPage() {
   const [surahs, setSurahs] = useState<Surah[]>([]);
@@ -40,6 +41,8 @@ export function ListenPage() {
   const urlCache = useRef(new Map<string, string>());
   const token = useRef(0);
   const reciterRef = useRef(reciterId);
+  const warmRef = useRef(new Map<string, HTMLAudioElement>());
+  const wantedRef = useRef(new Set<string>());
 
   useEffect(() => {
     reciterRef.current = reciterId;
@@ -84,6 +87,42 @@ export function ListenPage() {
     return chosen.audio_url as string;
   }, []);
 
+  const clearWarm = useCallback(() => {
+    wantedRef.current.clear();
+    for (const element of warmRef.current.values()) { element.removeAttribute("src"); element.load(); }
+    warmRef.current.clear();
+  }, []);
+
+  // Keeps the next few ayahs buffering, in playback order so the surah end is covered too.
+  // Ayahs still in the window are left alone, so advancing does not refetch what is already warm.
+  const preload = useCallback((s: number, a: number) => {
+    const wanted: { s: number; a: number }[] = [];
+    let currentSurah = s;
+    let currentAyah = a;
+    while (wanted.length < PRELOAD_AHEAD) {
+      const count = surahs[currentSurah - 1]?.verses_count ?? 0;
+      if (currentAyah < count) { currentAyah += 1; wanted.push({ s: currentSurah, a: currentAyah }); continue; }
+      if (currentSurah >= surahs.length) break;
+      currentSurah += 1; currentAyah = 1; wanted.push({ s: currentSurah, a: currentAyah });
+    }
+    wantedRef.current = new Set(wanted.map((item) => `${item.s}:${item.a}`));
+    for (const [key, element] of warmRef.current) {
+      if (wantedRef.current.has(key)) continue;
+      element.removeAttribute("src"); element.load(); warmRef.current.delete(key);
+    }
+    for (const item of wanted) {
+      const key = `${item.s}:${item.a}`;
+      if (warmRef.current.has(key)) continue;
+      void audioUrl(item.s, item.a).then((url) => {
+        if (!wantedRef.current.has(key)) return;
+        const warm = new Audio();
+        warm.preload = "auto";
+        warm.src = url;
+        warmRef.current.set(key, warm);
+      }).catch(() => undefined);
+    }
+  }, [audioUrl, surahs]);
+
   const play = useCallback(async (s: number, a: number) => {
     const mine = ++token.current;
     setSurah(s); setAyah(a); setError(""); setLoading(true);
@@ -92,17 +131,17 @@ export function ListenPage() {
       if (mine !== token.current) return;
       const audio = audioRef.current;
       if (audio) { audio.src = url; await audio.play(); }
-      const count = surahs[s - 1]?.verses_count ?? 0;
-      if (a < count) void audioUrl(s, a + 1).then((next) => { const warm = new Audio(); warm.preload = "auto"; warm.src = next; }).catch(() => undefined);
+      preload(s, a);
     } catch {
       if (mine === token.current) { setPlaying(false); setError("تعذر تشغيل هذه الآية. تحقق من الاتصال وحاول مرة أخرى."); }
     } finally {
       if (mine === token.current) setLoading(false);
     }
-  }, [audioUrl, surahs]);
+  }, [audioUrl, preload]);
 
   const playRadio = useCallback(async (item: Radio) => {
     token.current++;
+    clearWarm();
     setRadio(item); setError(""); setLoading(true);
     const audio = audioRef.current;
     try {
@@ -112,7 +151,7 @@ export function ListenPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [clearWarm]);
 
   const total = surahs[surah - 1]?.verses_count ?? verses.length;
 
@@ -132,15 +171,19 @@ export function ListenPage() {
   }
   function chooseSurah(number: number) {
     token.current++;
+    clearWarm();
     audioRef.current?.pause();
     setPlaying(false); setSurah(number); setAyah(1); setLoading(false); setError("");
     if (audioRef.current) audioRef.current.removeAttribute("src");
   }
   function chooseReciter(id: string) {
+    clearWarm();
     setReciterId(id); updateSettings({ reciterId: id });
     reciterRef.current = id; urlCache.current.clear();
     if (playing || loading) void play(surah, ayah);
   }
+
+  useEffect(() => () => clearWarm(), [clearWarm]);
 
   useEffect(() => {
     if (!playing) return;
