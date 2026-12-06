@@ -22,7 +22,8 @@ export function TajweedPage() {
                 <article key={rule.id} className={`rounded-2xl border border-outline bg-surface p-4 shadow-calm dark:border-outline-night dark:bg-surface-night${groupRules.length === 1 ? " md:col-span-2" : ""}`}>
                   <h3 className="font-bold text-primary-900 dark:text-ink-night">{rule.title}</h3>
                   {rule.letters ? <p className="mt-1 text-xs font-semibold text-gold dark:text-[#E8B04A]">الحروف: {rule.letters}</p> : null}
-                  <p className="mt-2 text-sm leading-7 text-ink-muted dark:text-ink-night-muted">{rule.summary}</p>
+                  <p className="mt-2 font-quran text-[15px] leading-[2.1] text-primary-900 dark:text-ink-night">{rule.quote}</p>
+                  <p className="mt-1 text-xs leading-5 text-ink-muted dark:text-ink-night-muted">{rule.source}</p>
                   <div className="mt-3 rounded-xl bg-surface-canvas p-3 text-center dark:bg-surface-night-canvas">
                     <p lang="ar" className="font-quran text-2xl leading-[2] text-primary-900 dark:text-ink-night">
                       <TajweedExample text={rule.example} ranges={rule.ranges} causes={rule.causes} />

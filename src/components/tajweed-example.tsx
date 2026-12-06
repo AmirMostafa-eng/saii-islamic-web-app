@@ -19,7 +19,11 @@ export function TajweedExample({
   causes?: [number, number][];
 }) {
   const baseRef = useRef<HTMLSpanElement>(null);
-  const [clips, setClips] = useState<{ target: Clip[]; cause: Clip[] }>({ target: [], cause: [] });
+  const [clips, setClips] = useState<{ target: Clip[]; cause: Clip[]; nowrap: boolean }>({
+    target: [],
+    cause: [],
+    nowrap: false,
+  });
 
   useLayoutEffect(() => {
     const element = baseRef.current;
@@ -42,7 +46,10 @@ export function TajweedExample({
             left: rect.left - box.left,
           };
         });
-      setClips({ target: measureRanges(ranges), cause: measureRanges(causes) });
+      // the visible run lays out on one line: the copy must not re-wrap on a
+      // sub-pixel narrower box, or its glyphs would no longer sit under the originals
+      const nowrap = element.getClientRects().length <= 1;
+      setClips({ target: measureRanges(ranges), cause: measureRanges(causes), nowrap });
     };
 
     measure();
@@ -69,6 +76,7 @@ export function TajweedExample({
           className="pointer-events-none absolute inset-0"
           style={{
             color: colour,
+            whiteSpace: clips.nowrap ? "nowrap" : undefined,
             clipPath: `inset(${Math.max(0, clip.top - pad)}px ${Math.max(0, clip.right)}px ${Math.max(0, clip.bottom - pad)}px ${Math.max(0, clip.left)}px)`,
           }}
         >
