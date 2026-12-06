@@ -25,6 +25,24 @@ async function fetchPage(number: number) {
   return words;
 }
 
+type TurnStyle = "slide" | "flip" | "curl" | "scroll";
+const TURN_STYLES: TurnStyle[] = ["slide", "flip", "curl", "scroll"];
+const TURN_EASING = "360ms cubic-bezier(.22,.61,.36,1)";
+
+function readTurnStyle(): TurnStyle {
+  if (typeof window === "undefined") return "slide";
+  const value = new URLSearchParams(window.location.search).get("turn");
+  return TURN_STYLES.includes(value as TurnStyle) ? (value as TurnStyle) : "slide";
+}
+
+function turnAnimation(style: TurnStyle, direction: "next" | "prev", role: "in" | "out") {
+  const suffix = direction === "next" ? "next" : "prev";
+  const fill = role === "out" ? "forwards" : "both";
+  if (style === "flip") return `turn-flip-${role}-${suffix} ${TURN_EASING} ${fill}`;
+  if (style === "scroll") return `turn-scroll-${role}-${suffix} ${TURN_EASING} ${fill}`;
+  return role === "out" ? `mushaf-page-out-${suffix} ${TURN_EASING} forwards` : `mushaf-page-${suffix} ${TURN_EASING} both`;
+}
+
 const digits = (value: number) => value.toLocaleString("ar-EG", { useGrouping: false });
 const PRELOAD_AHEAD = 3;
 const PRELOAD_PAGE_AYAHS = 3;
@@ -46,6 +64,7 @@ export function ListenPage() {
   const [fontPage, setFontPage] = useState(0);
   const [turnDir, setTurnDir] = useState<"next" | "prev">("next");
   const [outgoing, setOutgoing] = useState<{ id: number; page: number; words: Word[]; dir: "next" | "prev"; fit: string } | null>(null);
+  const [turnStyle, setTurnStyle] = useState<TurnStyle>("slide");
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -210,6 +229,10 @@ export function ListenPage() {
     if (currentAyah - firstAyah <= PRELOAD_PAGE_AYAHS) prefetchPage(page - 1);
   }, [ayah, surah, page, pageWords, pageLoading, prefetchPage]);
 
+  // dev-only switch (?turn=), read once after mount so SSR and hydration stay on the default
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { setTurnStyle(readTurnStyle()); }, []);
+
   useEffect(() => { renderedRef.current = { page, words: pageWords }; }, [page, pageWords]);
 
   useEffect(() => {
@@ -350,6 +373,9 @@ export function ListenPage() {
   };
 
   const current = surahs[surah - 1];
+  const flipStyle: CSSProperties = turnStyle === "flip" ? { transformOrigin: "right center", backfaceVisibility: "hidden" } : {};
+  const incomingTurnStyle: CSSProperties = { animation: turnAnimation(turnStyle, turnDir, "in"), willChange: "transform, opacity", ...flipStyle };
+  const outgoingTurnStyle: CSSProperties = { animation: outgoing ? turnAnimation(turnStyle, outgoing.dir, "out") : undefined, willChange: "transform, opacity", ...flipStyle };
 
   return (
     <div className="mx-auto max-w-3xl space-y-5 pb-28">
@@ -397,13 +423,18 @@ export function ListenPage() {
         {!pageLoading && pageWords.length > 0 && fontPage === page ? (
           <div className="relative px-1 sm:px-3" style={{ perspective: "1400px" }}>
             {outgoing ? (
-              <div key={`out-${outgoing.id}`} aria-hidden="true" className="pointer-events-none absolute inset-x-1 top-0 select-none sm:inset-x-3" style={{ "--fit": outgoing.fit, animation: `${outgoing.dir === "next" ? "mushaf-page-out-next" : "mushaf-page-out-prev"} 360ms cubic-bezier(.22,.61,.36,1) forwards`, willChange: "transform, opacity" } as CSSProperties} onAnimationEnd={() => setOutgoing((current) => (current && current.id === outgoing.id ? null : current))}>
+              <div key={`out-${outgoing.id}`} aria-hidden="true" className="pointer-events-none absolute inset-x-1 top-0 select-none sm:inset-x-3" style={{ "--fit": outgoing.fit, ...outgoingTurnStyle } as CSSProperties} onAnimationEnd={() => setOutgoing((current) => (current && current.id === outgoing.id ? null : current))}>
                 {renderMushafPage(outgoing.words, outgoing.page, false)}
               </div>
             ) : null}
-            <div key={page} ref={pageBlockRef} className="relative" style={{ animation: turnDir === "next" ? "mushaf-page-next 360ms cubic-bezier(.22,.61,.36,1) both" : "mushaf-page-prev 360ms cubic-bezier(.22,.61,.36,1) both", willChange: "transform, opacity" }}>
+            <div key={page} ref={pageBlockRef} className="relative" style={incomingTurnStyle}>
               {renderMushafPage(pageWords, page, true)}
             </div>
+            {turnStyle === "curl" && outgoing ? (
+              <div key={`curl-${outgoing.id}`} aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+                <div className="h-full w-full" style={{ background: "linear-gradient(90deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.07) 30%, rgba(0,0,0,0.30) 50%, rgba(0,0,0,0.07) 70%, rgba(0,0,0,0) 100%)", animation: `turn-curl-${outgoing.dir === "next" ? "next" : "prev"} ${TURN_EASING} forwards`, willChange: "transform" }} />
+              </div>
+            ) : null}
           </div>
         ) : null}
       </section>

@@ -96,3 +96,56 @@ a:focus-visible {
   from { opacity: 1; transform: none; }
   to { opacity: 0; transform: translateX(-18px) rotateY(7deg); }
 }
+
+/* ?turn=flip: 3D leaf around the spine edge (right side, RTL) */
+@keyframes turn-flip-out-next {
+  from { opacity: 1; transform: rotateY(0deg); }
+  to { opacity: 0; transform: rotateY(78deg); }
+}
+
+@keyframes turn-flip-in-next {
+  from { opacity: 0; transform: rotateY(-62deg); }
+  to { opacity: 1; transform: rotateY(0deg); }
+}
+
+@keyframes turn-flip-out-prev {
+  from { opacity: 1; transform: rotateY(0deg); }
+  to { opacity: 0; transform: rotateY(-78deg); }
+}
+
+@keyframes turn-flip-in-prev {
+  from { opacity: 0; transform: rotateY(62deg); }
+  to { opacity: 1; transform: rotateY(0deg); }
+}
+
+/* ?turn=curl: gradient leaf-shadow band sweeping across the page, transform only */
+@keyframes turn-curl-next {
+  from { transform: translateX(100%); }
+  to { transform: translateX(-100%); }
+}
+
+@keyframes turn-curl-prev {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+/* ?turn=scroll: vertical, the page leaves upward and the next rises from below */
+@keyframes turn-scroll-out-next {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-56px); }
+}
+
+@keyframes turn-scroll-in-next {
+  from { opacity: 0; transform: translateY(56px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes turn-scroll-out-prev {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(56px); }
+}
+
+@keyframes turn-scroll-in-prev {
+  from { opacity: 0; transform: translateY(-56px); }
+  to { opacity: 1; transform: translateY(0); }
+}
