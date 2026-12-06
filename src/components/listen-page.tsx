@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Icon } from "@/components/icons";
 import { SurahBanner, ensurePageFont, qcfFamily } from "@/components/quran-experience";
 import { defaultSettings, getSettings, updateSettings } from "@/lib/storage";
@@ -27,6 +27,11 @@ async function fetchPage(number: number) {
 
 const digits = (value: number) => value.toLocaleString("ar-EG", { useGrouping: false });
 const PRELOAD_AHEAD = 3;
+const PRELOAD_PAGE_AYAHS = 3;
+
+function pageFontReady(number: number) {
+  return typeof document !== "undefined" && Boolean(document.getElementById(`sakina-qcf-page-${number}`)) && document.fonts.check(`1em ${qcfFamily(number)}`);
+}
 
 export function ListenPage() {
   const [surahs, setSurahs] = useState<Surah[]>([]);
@@ -40,6 +45,7 @@ export function ListenPage() {
   const [pageError, setPageError] = useState("");
   const [fontPage, setFontPage] = useState(0);
   const [turnDir, setTurnDir] = useState<"next" | "prev">("next");
+  const [outgoing, setOutgoing] = useState<{ id: number; page: number; words: Word[]; dir: "next" | "prev"; fit: string } | null>(null);
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -56,6 +62,9 @@ export function ListenPage() {
   const pageRef = useRef(1);
   const pageBlockRef = useRef<HTMLDivElement>(null);
   const surahRef = useRef(0);
+  const renderedRef = useRef<{ page: number; words: Word[] }>({ page: 0, words: [] });
+  const outgoingId = useRef(0);
+  const reduceRef = useRef(false);
 
   useEffect(() => {
     reciterRef.current = reciterId;
@@ -130,21 +139,41 @@ export function ListenPage() {
     }
   }, [audioUrl, surahs]);
 
+  const prefetchPage = useCallback((number: number) => {
+    if (number < 1 || number > 604) return;
+    if (pageCache.has(number) && pageFontReady(number)) return;
+    void fetchPage(number).then(() => ensurePageFont(number)).catch(() => undefined);
+  }, []);
+
   const openPage = useCallback(async (target: number) => {
     const safe = Math.min(604, Math.max(1, target));
-    setTurnDir(safe < pageRef.current ? "prev" : "next");
+    const direction = safe < pageRef.current ? "prev" : "next";
+    setTurnDir(direction);
+    const leaving = renderedRef.current;
+    if (!reduceRef.current && leaving.page > 0 && leaving.page !== safe && leaving.words.length > 0) {
+      outgoingId.current += 1;
+      setOutgoing({ id: outgoingId.current, page: leaving.page, words: leaving.words, dir: direction, fit: pageBlockRef.current?.style.getPropertyValue("--fit") || "1" });
+    }
+    const prefetched = pageCache.get(safe);
+    if (prefetched && pageFontReady(safe)) {
+      pageRef.current = safe;
+      setPageError("");
+      setPageWords(prefetched); setPage(safe); setFontPage(safe); setPageLoading(false);
+      prefetchPage(safe + 1); prefetchPage(safe - 1);
+      return;
+    }
     setPageLoading(true); setPageError("");
     try {
       const words = await fetchPage(safe);
       await ensurePageFont(safe);
       pageRef.current = safe;
       setPageWords(words); setPage(safe); setFontPage(safe); setPageLoading(false);
-      if (safe < 604) void fetchPage(safe + 1).then(() => ensurePageFont(safe + 1)).catch(() => undefined);
+      prefetchPage(safe + 1); prefetchPage(safe - 1);
     } catch {
       setPageLoading(false);
       setPageError("تعذر تحميل صفحة المصحف. تحقق من الاتصال ثم أعد المحاولة.");
     }
-  }, []);
+  }, [prefetchPage]);
 
   useEffect(() => {
     if (!surahs.length || surahRef.current === surah) return;
@@ -171,11 +200,31 @@ export function ListenPage() {
     return () => { cancelled = true; };
   }, [ayah, surah, page, pageWords, pageLoading, openPage]);
 
-  const byLine = useMemo(() => {
-    const lines = new Map<number, Word[]>();
-    pageWords.forEach((word) => { const number = word.line_number ?? 0; const items = lines.get(number) ?? []; items.push(word); lines.set(number, items); });
-    return [...lines.entries()].sort(([a], [b]) => a - b);
-  }, [pageWords]);
+  useEffect(() => {
+    if (!pageWords.length || pageLoading) return;
+    const [firstSurah, firstAyah] = (pageWords[0]?.verse_key ?? "").split(":").map(Number);
+    const [lastSurah, lastAyah] = (pageWords[pageWords.length - 1]?.verse_key ?? "").split(":").map(Number);
+    const [currentSurah, currentAyah] = `${surah}:${ayah}`.split(":").map(Number);
+    if (firstSurah !== lastSurah || firstSurah !== currentSurah) return;
+    if (lastAyah - currentAyah <= PRELOAD_PAGE_AYAHS) prefetchPage(page + 1);
+    if (currentAyah - firstAyah <= PRELOAD_PAGE_AYAHS) prefetchPage(page - 1);
+  }, [ayah, surah, page, pageWords, pageLoading, prefetchPage]);
+
+  useEffect(() => { renderedRef.current = { page, words: pageWords }; }, [page, pageWords]);
+
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => { reduceRef.current = query.matches; };
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    if (!outgoing) return;
+    const timer = window.setTimeout(() => setOutgoing(null), 700);
+    return () => window.clearTimeout(timer);
+  }, [outgoing]);
 
   useIsoLayoutEffect(() => {
     const block = pageBlockRef.current;
@@ -266,6 +315,40 @@ export function ListenPage() {
   }, [ayah, surah, playing, page, fontPage]);
 
   const reciter = reciters.find((item) => String(item.id) === String(reciterId));
+  const renderMushafPage = (words: Word[], pageNumber: number, live: boolean) => {
+    const lines = new Map<number, Word[]>();
+    words.forEach((word) => { const number = word.line_number ?? 0; const items = lines.get(number) ?? []; items.push(word); lines.set(number, items); });
+    return (
+      <div dir="rtl" className="mx-auto max-w-3xl space-y-2 pb-4 pt-2 text-center text-[#2C2013] dark:text-[#EFE3C6]" style={{ containerType: "inline-size", fontFamily: `${qcfFamily(pageNumber)}, Amiri, serif` }}>
+        {[...lines.entries()].sort(([a], [b]) => a - b).map(([lineNumber, lineWords]) => {
+          const firstWord = lineWords[0];
+          const firstIndex = firstWord ? words.indexOf(firstWord) : -1;
+          const [startSurah, startAyah] = (firstWord?.verse_key ?? "").split(":").map(Number);
+          const opensSurah = Boolean(firstWord) && startAyah === 1 && (firstIndex === 0 || words[firstIndex - 1]?.verse_key !== firstWord.verse_key);
+          const bannerSurah = opensSurah ? surahs[startSurah - 1] : undefined;
+          return (
+            <Fragment key={lineNumber}>
+              {bannerSurah ? <SurahBanner surah={bannerSurah} /> : null}
+              <div className="min-h-10 text-[min(calc(6.13cqw*var(--fit,1)),calc(1.9rem*var(--fit,1)))] leading-[2.15]" dir="rtl">
+                {lineWords.map((word, index) => {
+                  const verseKey = word.verse_key ?? "";
+                  const wordIndex = words.indexOf(word);
+                  const startsNewVerse = wordIndex === 0 || words[wordIndex - 1]?.verse_key !== verseKey;
+                  const active = live && verseKey === `${surah}:${ayah}`;
+                  return (
+                    <span key={`${verseKey || "w"}-${lineNumber}-${index}`} id={live && startsNewVerse && verseKey ? `listen-verse-${verseKey.replace(":", "-")}` : undefined} className={`relative me-[0.05em] last:me-0 ${active ? "rounded-md bg-[#C9A961]/35 dark:bg-[#E8C877]/20" : ""}`}>
+                      <span className="font-qcf" style={{ fontFamily: `${qcfFamily(pageNumber)}, serif` }}>{word.code_v2 ?? word.text_uthmani}</span>
+                    </span>
+                  );
+                })}
+              </div>
+            </Fragment>
+          );
+        })}
+      </div>
+    );
+  };
+
   const current = surahs[surah - 1];
 
   return (
@@ -312,33 +395,14 @@ export function ListenPage() {
           </div>
         ) : null}
         {!pageLoading && pageWords.length > 0 && fontPage === page ? (
-          <div className="px-1 sm:px-3" style={{ perspective: "1400px" }}>
-            <div key={page} ref={pageBlockRef} dir="rtl" className="mx-auto max-w-3xl space-y-2 pb-4 pt-2 text-center text-[#2C2013] dark:text-[#EFE3C6]" style={{ containerType: "inline-size", fontFamily: `${qcfFamily(page)}, Amiri, serif`, animation: turnDir === "next" ? "mushaf-page-next 340ms cubic-bezier(.22,.61,.36,1)" : "mushaf-page-prev 340ms cubic-bezier(.22,.61,.36,1)" }}>
-              {byLine.map(([lineNumber, words]) => {
-                const firstWord = words[0];
-                const firstIndex = firstWord ? pageWords.indexOf(firstWord) : -1;
-                const [startSurah, startAyah] = (firstWord?.verse_key ?? "").split(":").map(Number);
-                const opensSurah = Boolean(firstWord) && startAyah === 1 && (firstIndex === 0 || pageWords[firstIndex - 1]?.verse_key !== firstWord.verse_key);
-                const bannerSurah = opensSurah ? surahs[startSurah - 1] : undefined;
-                return (
-                  <Fragment key={lineNumber}>
-                    {bannerSurah ? <SurahBanner surah={bannerSurah} /> : null}
-                    <div className="min-h-10 text-[min(calc(6.13cqw*var(--fit,1)),calc(1.9rem*var(--fit,1)))] leading-[2.15]" dir="rtl">
-                      {words.map((word, index) => {
-                        const verseKey = word.verse_key ?? "";
-                        const wordIndex = pageWords.indexOf(word);
-                        const startsNewVerse = wordIndex === 0 || pageWords[wordIndex - 1]?.verse_key !== verseKey;
-                        const active = verseKey === `${surah}:${ayah}`;
-                        return (
-                          <span key={`${verseKey || "w"}-${lineNumber}-${index}`} id={startsNewVerse && verseKey ? `listen-verse-${verseKey.replace(":", "-")}` : undefined} className={`relative me-[0.05em] last:me-0 ${active ? "rounded-md bg-[#C9A961]/35 dark:bg-[#E8C877]/20" : ""}`}>
-                            <span className="font-qcf" style={{ fontFamily: `${qcfFamily(page)}, serif` }}>{word.code_v2 ?? word.text_uthmani}</span>
-                          </span>
-                        );
-                      })}
-                    </div>
-                  </Fragment>
-                );
-              })}
+          <div className="relative px-1 sm:px-3" style={{ perspective: "1400px" }}>
+            {outgoing ? (
+              <div key={`out-${outgoing.id}`} aria-hidden="true" className="pointer-events-none absolute inset-x-1 top-0 select-none sm:inset-x-3" style={{ "--fit": outgoing.fit, animation: `${outgoing.dir === "next" ? "mushaf-page-out-next" : "mushaf-page-out-prev"} 360ms cubic-bezier(.22,.61,.36,1) forwards`, willChange: "transform, opacity" } as CSSProperties} onAnimationEnd={() => setOutgoing((current) => (current && current.id === outgoing.id ? null : current))}>
+                {renderMushafPage(outgoing.words, outgoing.page, false)}
+              </div>
+            ) : null}
+            <div key={page} ref={pageBlockRef} className="relative" style={{ animation: turnDir === "next" ? "mushaf-page-next 360ms cubic-bezier(.22,.61,.36,1) both" : "mushaf-page-prev 360ms cubic-bezier(.22,.61,.36,1) both", willChange: "transform, opacity" }}>
+              {renderMushafPage(pageWords, page, true)}
             </div>
           </div>
         ) : null}
