@@ -76,3 +76,13 @@ a:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+@keyframes mushaf-page-next {
+  from { opacity: 0; transform: translateX(-18px) rotateY(7deg); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes mushaf-page-prev {
+  from { opacity: 0; transform: translateX(18px) rotateY(-7deg); }
+  to { opacity: 1; transform: none; }
+}

@@ -1,23 +1,28 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
+import { SurahBanner, ensurePageFont, qcfFamily } from "@/components/quran-experience";
 import { defaultSettings, getSettings, updateSettings } from "@/lib/storage";
 
-type Surah = { number: number; name_arabic: string; name_english: string; verses_count: number };
+type Surah = { number: number; name_arabic: string; name_english: string; verses_count: number; revelation_place: string; pages: [number, number] };
 type Reciter = { id: number; name: string; name_arabic: string; style: string };
-type Verse = { chapter: number; verse: number; text: string };
 type Radio = { id: number; name: string; url: string };
+type Word = { verse_key?: string; line_number?: number; code_v2?: string; text_uthmani?: string; char_type_name?: string };
 
-let quranCache: Verse[] | null = null;
+const pageCache = new Map<number, Word[]>();
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-async function loadQuran() {
-  if (!quranCache) {
-    const response = await fetch("/data/quran-uthmani.json", { cache: "force-cache" });
-    if (!response.ok) throw new Error("quran");
-    quranCache = ((await response.json()) as { quran: Verse[] }).quran;
-  }
-  return quranCache;
+async function fetchPage(number: number) {
+  const cached = pageCache.get(number);
+  if (cached) return cached;
+  const response = await fetch(`/api/quran/page/${number}`, { signal: AbortSignal.timeout(12000) });
+  if (!response.ok) throw new Error("page");
+  const payload = (await response.json()) as { verses?: { words?: Word[] }[]; data?: { words?: Word[] } };
+  const words = payload.verses ? payload.verses.flatMap((item) => item.words ?? []) : payload.data?.words ?? [];
+  if (!Array.isArray(words) || words.length === 0) throw new Error("page");
+  pageCache.set(number, words);
+  return words;
 }
 
 const digits = (value: number) => value.toLocaleString("ar-EG", { useGrouping: false });
@@ -28,8 +33,13 @@ export function ListenPage() {
   const [reciters, setReciters] = useState<Reciter[]>([]);
   const [reciterId, setReciterId] = useState(defaultSettings.reciterId);
   const [surah, setSurah] = useState(1);
-  const [verses, setVerses] = useState<Verse[]>([]);
   const [ayah, setAyah] = useState(1);
+  const [page, setPage] = useState(1);
+  const [pageWords, setPageWords] = useState<Word[]>([]);
+  const [pageLoading, setPageLoading] = useState(true);
+  const [pageError, setPageError] = useState("");
+  const [fontPage, setFontPage] = useState(0);
+  const [turnDir, setTurnDir] = useState<"next" | "prev">("next");
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -43,6 +53,9 @@ export function ListenPage() {
   const reciterRef = useRef(reciterId);
   const warmRef = useRef(new Map<string, HTMLAudioElement>());
   const wantedRef = useRef(new Set<string>());
+  const pageRef = useRef(1);
+  const pageBlockRef = useRef<HTMLDivElement>(null);
+  const surahRef = useRef(0);
 
   useEffect(() => {
     reciterRef.current = reciterId;
@@ -55,12 +68,6 @@ export function ListenPage() {
     fetch("/data/reciters.json").then((r) => r.json()).then(setReciters).catch(() => undefined);
     return () => window.cancelAnimationFrame(frame);
   }, []);
-
-  useEffect(() => {
-    let active = true;
-    loadQuran().then((all) => { if (active) setVerses(all.filter((item) => item.chapter === surah)); }).catch(() => setError("تعذر تحميل نص القرآن."));
-    return () => { active = false; };
-  }, [surah]);
 
   useEffect(() => {
     if (mode !== "radio" || radios.length > 0) return;
@@ -123,6 +130,74 @@ export function ListenPage() {
     }
   }, [audioUrl, surahs]);
 
+  const openPage = useCallback(async (target: number) => {
+    const safe = Math.min(604, Math.max(1, target));
+    setTurnDir(safe < pageRef.current ? "prev" : "next");
+    setPageLoading(true); setPageError("");
+    try {
+      const words = await fetchPage(safe);
+      await ensurePageFont(safe);
+      pageRef.current = safe;
+      setPageWords(words); setPage(safe); setFontPage(safe); setPageLoading(false);
+      if (safe < 604) void fetchPage(safe + 1).then(() => ensurePageFont(safe + 1)).catch(() => undefined);
+    } catch {
+      setPageLoading(false);
+      setPageError("تعذر تحميل صفحة المصحف. تحقق من الاتصال ثم أعد المحاولة.");
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!surahs.length || surahRef.current === surah) return;
+    surahRef.current = surah;
+    void openPage(surahs[surah - 1]?.pages?.[0] ?? 1);
+  }, [surah, surahs, openPage]);
+
+  useEffect(() => {
+    if (!pageWords.length || pageLoading) return;
+    const key = `${surah}:${ayah}`;
+    if (pageWords.some((word) => word.verse_key === key)) return;
+    let cancelled = false;
+    void (async () => {
+      const next = page < 604 ? await fetchPage(page + 1).catch(() => null) : null;
+      if (!cancelled && next?.some((word) => word.verse_key === key)) { void openPage(page + 1); return; }
+      const previousPage = page > 1 ? await fetchPage(page - 1).catch(() => null) : null;
+      if (!cancelled && previousPage?.some((word) => word.verse_key === key)) { void openPage(page - 1); return; }
+      const response = await fetch(`/api/quran/locate/${key}`).catch(() => null);
+      if (!response?.ok) return;
+      const data = await response.json().catch(() => null);
+      const located = Number(data?.verse?.page_number ?? data?.data?.page_number ?? data?.page_number);
+      if (!cancelled && Number.isFinite(located) && located > 0) void openPage(located);
+    })();
+    return () => { cancelled = true; };
+  }, [ayah, surah, page, pageWords, pageLoading, openPage]);
+
+  const byLine = useMemo(() => {
+    const lines = new Map<number, Word[]>();
+    pageWords.forEach((word) => { const number = word.line_number ?? 0; const items = lines.get(number) ?? []; items.push(word); lines.set(number, items); });
+    return [...lines.entries()].sort(([a], [b]) => a - b);
+  }, [pageWords]);
+
+  useIsoLayoutEffect(() => {
+    const block = pageBlockRef.current;
+    if (!block) return;
+    const fit = () => {
+      block.style.setProperty("--fit", "1");
+      const box = block.getBoundingClientRect().width;
+      let widest = 0;
+      for (const line of Array.from(block.children) as HTMLElement[]) {
+        if (!line.querySelector(".font-qcf")) continue;
+        const previous = line.style.cssText;
+        line.style.whiteSpace = "nowrap"; line.style.width = "max-content";
+        widest = Math.max(widest, line.getBoundingClientRect().width);
+        line.style.cssText = previous;
+      }
+      block.style.setProperty("--fit", widest > box && box > 0 ? String(Math.floor((box / widest) * 1000) / 1000) : "1");
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [pageWords, fontPage]);
+
   const play = useCallback(async (s: number, a: number) => {
     const mine = ++token.current;
     setSurah(s); setAyah(a); setError(""); setLoading(true);
@@ -153,7 +228,7 @@ export function ListenPage() {
     }
   }, [clearWarm]);
 
-  const total = surahs[surah - 1]?.verses_count ?? verses.length;
+  const total = surahs[surah - 1]?.verses_count ?? 0;
 
   function next() {
     if (ayah < total) void play(surah, ayah + 1);
@@ -187,8 +262,8 @@ export function ListenPage() {
 
   useEffect(() => {
     if (!playing) return;
-    document.getElementById(`listen-ayah-${ayah}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
-  }, [ayah, playing]);
+    document.getElementById(`listen-verse-${surah}-${ayah}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [ayah, surah, playing, page, fontPage]);
 
   const reciter = reciters.find((item) => String(item.id) === String(reciterId));
   const current = surahs[surah - 1];
@@ -224,16 +299,49 @@ export function ListenPage() {
       ) : null}
 
       {mode === "quran" ? (
-      <section aria-label="نص السورة" className="rounded-2xl border border-outline bg-surface p-4 shadow-calm dark:border-outline-night dark:bg-surface-night sm:p-6">
-        {current ? <h2 className="mb-3 text-center text-lg font-bold text-primary-900 dark:text-ink-night">سورة {current.name_arabic}</h2> : null}
-        {error ? <p role="alert" className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">{error}</p> : null}
-        <div lang="ar" className="font-quran text-xl leading-[2.4] text-primary-900 dark:text-ink-night sm:text-2xl sm:leading-[2.4] lg:text-[1.75rem] lg:leading-[2.3]">
-          {verses.map((item) => (
-            <button key={item.verse} id={`listen-ayah-${item.verse}`} type="button" onClick={() => void play(surah, item.verse)} aria-current={item.verse === ayah ? "true" : undefined} className={`me-1 rounded-lg px-1 text-start transition-colors ${item.verse === ayah ? "bg-gold/25" : "hover:bg-gold/10"}`}>
-              {item.text} <span className="text-base text-gold">﴿{digits(item.verse)}﴾</span>
-            </button>
-          ))}
+      <section aria-label="نص السورة" className="rounded-2xl border border-[#D8BC84] bg-[#FBF2DC] p-2.5 shadow-[inset_0_0_0_6px_#FBF2DC,inset_0_0_0_7px_#C9A961,inset_0_0_0_12px_#FBF2DC,inset_0_0_0_13px_#E3CD9A] sm:p-4 dark:border-[#27454E] dark:bg-[#0E1C22] dark:shadow-[inset_0_0_0_6px_#0E1C22,inset_0_0_0_7px_#C9A961,inset_0_0_0_12px_#0E1C22,inset_0_0_0_13px_#3A5B64]">
+        <div className="mx-2 mb-3 flex items-center justify-between border-b border-[#C9A961]/60 pb-3 text-xs font-semibold text-[#6E5B3E] sm:mx-4 dark:border-[#3A5B64] dark:text-[#B9C7C9]">
+          <span>{current?.name_arabic ?? "المصحف الشريف"}</span>
+          <span>الصفحة {digits(page)} من {digits(604)}</span>
         </div>
+        {error ? <p role="alert" className="mx-2 mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">{error}</p> : null}
+        {pageError ? <div role="alert" className="mx-2 my-6 text-center text-sm text-[#6E5B3E] dark:text-[#B9C7C9]"><p>{pageError}</p><button type="button" onClick={() => void openPage(page)} className="mt-3 min-h-11 rounded-xl bg-primary-900 px-4 text-sm font-bold text-white">إعادة المحاولة</button></div> : null}
+        {pageLoading || (pageWords.length > 0 && fontPage !== page) ? (
+          <div aria-hidden="true" className="space-y-3 px-2 py-8 sm:px-4">
+            {[92, 84, 88, 76, 90, 68].map((width, index) => <div key={index} className="mx-auto h-7 rounded-lg bg-[#C9A961]/15 dark:bg-[#E8C877]/10" style={{ width: `${width}%` }} />)}
+          </div>
+        ) : null}
+        {!pageLoading && pageWords.length > 0 && fontPage === page ? (
+          <div className="px-1 sm:px-3" style={{ perspective: "1400px" }}>
+            <div key={page} ref={pageBlockRef} dir="rtl" className="mx-auto max-w-3xl space-y-2 pb-4 pt-2 text-center text-[#2C2013] dark:text-[#EFE3C6]" style={{ containerType: "inline-size", fontFamily: `${qcfFamily(page)}, Amiri, serif`, animation: turnDir === "next" ? "mushaf-page-next 340ms cubic-bezier(.22,.61,.36,1)" : "mushaf-page-prev 340ms cubic-bezier(.22,.61,.36,1)" }}>
+              {byLine.map(([lineNumber, words]) => {
+                const firstWord = words[0];
+                const firstIndex = firstWord ? pageWords.indexOf(firstWord) : -1;
+                const [startSurah, startAyah] = (firstWord?.verse_key ?? "").split(":").map(Number);
+                const opensSurah = Boolean(firstWord) && startAyah === 1 && (firstIndex === 0 || pageWords[firstIndex - 1]?.verse_key !== firstWord.verse_key);
+                const bannerSurah = opensSurah ? surahs[startSurah - 1] : undefined;
+                return (
+                  <Fragment key={lineNumber}>
+                    {bannerSurah ? <SurahBanner surah={bannerSurah} /> : null}
+                    <div className="min-h-10 text-[min(calc(6.13cqw*var(--fit,1)),calc(1.9rem*var(--fit,1)))] leading-[2.15]" dir="rtl">
+                      {words.map((word, index) => {
+                        const verseKey = word.verse_key ?? "";
+                        const wordIndex = pageWords.indexOf(word);
+                        const startsNewVerse = wordIndex === 0 || pageWords[wordIndex - 1]?.verse_key !== verseKey;
+                        const active = verseKey === `${surah}:${ayah}`;
+                        return (
+                          <span key={`${verseKey || "w"}-${lineNumber}-${index}`} id={startsNewVerse && verseKey ? `listen-verse-${verseKey.replace(":", "-")}` : undefined} className={`relative me-[0.05em] last:me-0 ${active ? "rounded-md bg-[#C9A961]/35 dark:bg-[#E8C877]/20" : ""}`}>
+                            <span className="font-qcf" style={{ fontFamily: `${qcfFamily(page)}, serif` }}>{word.code_v2 ?? word.text_uthmani}</span>
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </Fragment>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
       </section>
       ) : (
       <section aria-label="إذاعات القرآن" className="rounded-2xl border border-outline bg-surface p-4 shadow-calm dark:border-outline-night dark:bg-surface-night sm:p-6">

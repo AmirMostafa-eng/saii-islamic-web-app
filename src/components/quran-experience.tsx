@@ -63,11 +63,11 @@ function withVerseKeys(verses?: PagePayload["verses"], words?: Word[]): Word[] {
   return (words ?? []).map((word) => (word.verse_key ? word : { ...word, verse_key: verseKeyOf(word) }));
 }
 
-function qcfFamily(page: number) {
+export function qcfFamily(page: number) {
   return `QCFPage${page}`;
 }
 
-function ensurePageFont(page: number) {
+export function ensurePageFont(page: number) {
   if (typeof document === "undefined" || !page) return Promise.resolve();
   const id = `sakina-qcf-page-${page}`;
   if (!document.getElementById(id)) {
@@ -93,7 +93,7 @@ function ensurePageFont(page: number) {
 
 const bannerMask = (extra: Record<string, string>) => ({ WebkitMaskImage: "url(/banner-frame.svg)", maskImage: "url(/banner-frame.svg)", WebkitMaskRepeat: "no-repeat", maskRepeat: "no-repeat", ...extra });
 
-function SurahBanner({ surah }: { surah: Surah }) {
+export function SurahBanner({ surah }: { surah: Surah }) {
   const digits = (value: number) => value.toLocaleString("ar-EG");
   const side = "calc(var(--bh) * 3.448)";
   const label = "absolute flex flex-col items-center justify-center font-sans font-bold leading-none text-primary-900 dark:text-primary-300";
