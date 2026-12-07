@@ -43,6 +43,66 @@ export const defaultSettings: PrayerSettings = {
   fontSize: 100,
 };
 
+const calcMethods = ["Egyptian", "MuslimWorldLeague", "UmmAlQura", "Karachi", "NorthAmerica"] as const;
+const asrSchools = ["Shafi", "Hanafi"] as const;
+const highLatitudeRules = ["MiddleOfTheNight", "SeventhOfTheNight", "TwilightAngle"] as const;
+const themes = ["light", "dark"] as const;
+
+function pickEnum<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
+  return typeof value === "string" && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
+}
+
+function pickText(value: unknown, fallback: string): string {
+  return typeof value === "string" && value.trim() !== "" ? value : fallback;
+}
+
+function pickNumber(value: unknown, fallback: number, min: number, max: number): number {
+  return typeof value === "number" && Number.isFinite(value) && value >= min && value <= max ? value : fallback;
+}
+
+const knownTimezones = new Set<string>();
+
+function pickTimezone(value: unknown, fallback: string): string {
+  if (typeof value !== "string" || value.trim() === "") return fallback;
+  if (value === fallback || knownTimezones.has(value)) return value;
+  try {
+    // An unusable zone would throw on the first date format on any page.
+    new Intl.DateTimeFormat("en-US", { timeZone: value });
+    knownTimezones.add(value);
+    return value;
+  } catch {
+    return fallback;
+  }
+}
+
+/**
+ * Settings come from storage and from imported backup files, so every field is
+ * checked here: a bad value falls back to its default and the good fields of the
+ * same object are kept exactly as they are. Without this, an unknown calcMethod
+ * reaches methodFactory[settings.calcMethod]() and the page goes blank.
+ */
+function sanitizeSettings(value: unknown): PrayerSettings {
+  const source = (value && typeof value === "object" ? value : {}) as Partial<PrayerSettings>;
+  const location = (source.location && typeof source.location === "object" ? source.location : {}) as Partial<PrayerLocation>;
+  const defaults = defaultSettings;
+  return {
+    location: {
+      name: pickText(location.name, defaults.location.name),
+      latitude: pickNumber(location.latitude, defaults.location.latitude, -90, 90),
+      longitude: pickNumber(location.longitude, defaults.location.longitude, -180, 180),
+      timezone: pickTimezone(location.timezone, defaults.location.timezone),
+    },
+    calcMethod: pickEnum(source.calcMethod, calcMethods, defaults.calcMethod),
+    asrSchool: pickEnum(source.asrSchool, asrSchools, defaults.asrSchool),
+    highLatitudeRule: pickEnum(source.highLatitudeRule, highLatitudeRules, defaults.highLatitudeRule),
+    reciterId: pickText(source.reciterId, defaults.reciterId),
+    tafsirId: pickText(source.tafsirId, defaults.tafsirId),
+    theme: pickEnum(source.theme, themes, defaults.theme),
+    // The reader offers 80-150%; keep any sane stored size as it is.
+    fontSize: pickNumber(source.fontSize, defaults.fontSize, 50, 300),
+  };
+}
+
 const keys = {
   lastRead: `sakina:${STORAGE_VERSION}:lastRead`,
   settings: `sakina:${STORAGE_VERSION}:settings`,
@@ -104,23 +164,15 @@ export function saveLastRead(value: LastRead) {
 }
 
 export function getSettings(): PrayerSettings {
-  const value = readJson<Partial<PrayerSettings>>(keys.settings);
-  return {
-    ...defaultSettings,
-    ...value,
-    location: { ...defaultSettings.location, ...value?.location },
-  };
+  return sanitizeSettings(readJson<Partial<PrayerSettings>>(keys.settings));
 }
 
 export function updateSettings(patch: Partial<PrayerSettings>) {
   if (typeof window === "undefined") return;
   try {
     const current = getSettings();
-    window.localStorage.setItem(keys.settings, JSON.stringify({
-      ...current,
-      ...patch,
-      location: { ...current.location, ...patch.location },
-    }));
+    const location = patch.location && typeof patch.location === "object" ? { ...current.location, ...patch.location } : current.location;
+    window.localStorage.setItem(keys.settings, JSON.stringify(sanitizeSettings({ ...current, ...patch, location })));
     window.dispatchEvent(new Event("sakina:settings-updated"));
   } catch {
     // Settings still work for this session when storage is unavailable.
