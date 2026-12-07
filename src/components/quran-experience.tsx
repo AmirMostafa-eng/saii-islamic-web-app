@@ -9,6 +9,7 @@ import { BackToSurahIndex } from "@/components/back-to-surah-index";
 import { Icon } from "@/components/icons";
 import { defaultSettings, getBookmarks, getLastRead, getSettings, removeBookmark, saveBookmark, saveLastRead, updateSettings, type Bookmark, type PrayerSettings } from "@/lib/storage";
 import { getLocalVerse, normalizeArabic, preloadQuranSearch, searchLocalQuran, type QuranVerse } from "@/lib/arabic-search";
+import { readCachedPage, storeCachedPage } from "@/lib/quran-page-cache";
 
 type Surah = { number: number; name_arabic: string; name_english: string; verses_count: number; revelation_place: string; pages: [number, number] };
 type Reciter = { id: number; name: string; name_arabic: string; style: string };
@@ -198,10 +199,15 @@ export function QuranExperience() {
       const response = await fetch(`/api/quran/page/${safePage}`, { signal: AbortSignal.timeout(12000) });
       if (!response.ok) throw new Error("network");
       const data = await response.json() as PagePayload;
-      setPayload(data); localStorage.setItem(`sakina:v1:quranPage:${safePage}`, JSON.stringify(data));
+      setPayload(data);
+      // The page is on screen now. Caching is best effort: a storage quota problem must never become a page error.
+      storeCachedPage(window.localStorage, safePage, data);
     } catch {
-      const cached = localStorage.getItem(`sakina:v1:quranPage:${safePage}`);
-      if (cached) { try { setPayload(JSON.parse(cached) as PagePayload); } catch { setPageError("تعذر قراءة الصفحة المحفوظة."); } }
+      let cached: PagePayload | null = null;
+      let unreadable = false;
+      try { cached = readCachedPage<PagePayload>(window.localStorage, safePage); } catch { unreadable = true; }
+      if (cached) setPayload(cached);
+      else if (unreadable) setPageError("تعذر قراءة الصفحة المحفوظة.");
       else {
         setPageError("تعذر تحميل صفحة المصحف. يعرض التطبيق آية محفوظة محلياً إن أمكن.");
         try {
@@ -216,7 +222,7 @@ export function QuranExperience() {
       }
     } finally { setPageLoading(false); }
     if (safePage < 604) void ensurePageFont(safePage + 1);
-    if (safePage < 604) fetch(`/api/quran/page/${safePage + 1}`).then((r) => r.ok ? r.json() : null).then((data) => { if (data) try { localStorage.setItem(`sakina:v1:quranPage:${safePage + 1}`, JSON.stringify(data)); } catch { /* cache is optional */ } }).catch(() => undefined);
+    if (safePage < 604) fetch(`/api/quran/page/${safePage + 1}`).then((r) => r.ok ? r.json() : null).then((data) => { if (data) storeCachedPage(window.localStorage, safePage + 1, data); }).catch(() => undefined);
   }, [router, surahs]);
 
   useEffect(() => {
@@ -473,7 +479,7 @@ export function QuranExperience() {
               {!pageLoading && pageWords.length > 0 && fontPage === page && <p className="mx-3 mb-4 rounded-xl bg-gold/10 px-3 py-2 text-center text-xs font-semibold leading-6 text-ink-muted sm:mx-0 dark:text-ink-night-muted">اضغط على رقم الآية{markerWord ? <span className="mx-1 inline-block align-middle font-normal text-[1.45rem] leading-none text-ink dark:text-ink-night" style={{ fontFamily: `${qcfFamily(page)}, serif` }} aria-hidden="true">{markerWord.code_v2 ?? markerWord.text_uthmani}</span> : " "}لفتح التفسير أو الاستماع أو حفظ موضع توقفك</p>}
               {(pageLoading || (pageWords.length > 0 && fontPage !== page)) && <PageSkeleton lines={byLine.length} />}
               {pageError && <div role="status" className="rounded-2xl bg-gold/10 p-5 text-center text-sm">{pageError}<button onClick={() => void openPage(page, requestedVerse)} className="mt-3 block min-h-11 w-full font-bold text-primary-700 dark:text-primary-300">إعادة المحاولة</button></div>}
-              {offlineVerse && <div className="mx-auto max-w-3xl py-5 text-center"><p className="text-xs font-semibold text-ink-muted dark:text-ink-night-muted">آية من النسخة المحفوظة على الجهاز · {surahs[offlineVerse.chapter - 1]?.name_arabic} {offlineVerse.chapter}:{offlineVerse.verse}</p><p className="my-5 font-amiri text-3xl leading-[2.3] text-ink dark:text-ink-night">{offlineVerse.text}</p><div className="flex flex-wrap justify-center gap-2"><button onClick={() => moveOfflineVerse(-1)} className="min-h-11 rounded-xl border border-outline px-4 text-sm dark:border-outline-night">الآية السابقة</button><button onClick={() => { const key = `${offlineVerse.chapter}:${offlineVerse.verse}`; saveLastRead({ verseKey: key, page, updatedAt: new Date().toISOString() }); }} className="min-h-11 rounded-xl bg-primary-900 px-4 text-sm font-bold text-white">احفظ موضع القراءة</button><button onClick={() => moveOfflineVerse(1)} className="min-h-11 rounded-xl border border-outline px-4 text-sm dark:border-outline-night">الآية التالية</button></div></div>}
+              {!payload && offlineVerse && <div className="mx-auto max-w-3xl py-5 text-center"><p className="text-xs font-semibold text-ink-muted dark:text-ink-night-muted">آية من النسخة المحفوظة على الجهاز · {surahs[offlineVerse.chapter - 1]?.name_arabic} {offlineVerse.chapter}:{offlineVerse.verse}</p><p className="my-5 font-amiri text-3xl leading-[2.3] text-ink dark:text-ink-night">{offlineVerse.text}</p><div className="flex flex-wrap justify-center gap-2"><button onClick={() => moveOfflineVerse(-1)} className="min-h-11 rounded-xl border border-outline px-4 text-sm dark:border-outline-night">الآية السابقة</button><button onClick={() => { const key = `${offlineVerse.chapter}:${offlineVerse.verse}`; saveLastRead({ verseKey: key, page, updatedAt: new Date().toISOString() }); }} className="min-h-11 rounded-xl bg-primary-900 px-4 text-sm font-bold text-white">احفظ موضع القراءة</button><button onClick={() => moveOfflineVerse(1)} className="min-h-11 rounded-xl border border-outline px-4 text-sm dark:border-outline-night">الآية التالية</button></div></div>}
               {!pageLoading && pageWords.length > 0 && fontPage === page && <div ref={pageBlockRef} dir="rtl" className="mx-auto max-w-3xl space-y-2 text-center" style={{ containerType: "inline-size", fontFamily: `${qcfFamily(page)}, Amiri, serif`, fontSize: `${settings.fontSize}%` }}>
                 {byLine.map(([lineNumber, words]) => {
                   const firstWord = words[0];
