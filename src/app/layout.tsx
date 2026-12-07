@@ -3,13 +3,43 @@ import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ServiceWorkerRegistration } from "@/components/service-worker";
 
+// Absolute URLs for the share card. A custom domain goes in NEXT_PUBLIC_SITE_URL;
+// otherwise Vercel's own environment supplies the deployment host, so the card
+// resolves correctly on the default vercel.app domain with nothing to configure.
+const siteUrl = (() => {
+  const explicit = process.env.NEXT_PUBLIC_SITE_URL;
+  if (explicit) return explicit.startsWith("http") ? explicit : `https://${explicit}`;
+  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL;
+  if (vercel) return `https://${vercel}`;
+  return "http://localhost:3000";
+})();
+
+const shareTitle = "سعي — عبادتك اليومية في مكان واحد";
+const shareDescription = "سعي رفيقك اليومي لمواقيت الصلاة والقبلة والأذكار وقراءة القرآن الكريم.";
+const shareImage = { url: "/og.png", width: 1200, height: 630, alt: "سعي — عبادتك اليومية في مكان واحد" };
+
 export const metadata: Metadata = {
-  title: "سعي — عبادتك اليومية في مكان واحد",
-  description:
-    "سعي رفيقك اليومي لمواقيت الصلاة والقبلة والأذكار وقراءة القرآن الكريم.",
+  metadataBase: new URL(siteUrl),
+  title: shareTitle,
+  description: shareDescription,
   applicationName: "سعي",
   icons: { icon: "/favicon.svg", apple: "/apple-icon.png" },
   manifest: "/manifest.webmanifest",
+  openGraph: {
+    type: "website",
+    locale: "ar_EG",
+    url: "/",
+    siteName: "سعي",
+    title: shareTitle,
+    description: shareDescription,
+    images: [shareImage],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: shareTitle,
+    description: shareDescription,
+    images: [shareImage],
+  },
 };
 
 // Runs before the first paint so a saved dark theme never flashes light.
