@@ -77,11 +77,11 @@ function verseKeyOf(word: Word, verseKey?: string) {
 // is centred on it.
 function qcfGlyphText(text: string, plain?: string) {
   if (!plain || !plain.trimStart().startsWith("\u06DE")) return text;
-  const parts = text.match(/^(\s*[\u06DE\uFC41])([\s\S]*)$/);
+  const parts = text.match(/^(\s*)(\S)([\s\S]*)$/);
   if (!parts) return text;
   return <>
-    <span className="relative inline-block"><span aria-hidden="true" className="invisible">{parts[1]}</span><RubStar className="pointer-events-none absolute left-1/2 top-1/2 h-[19.65px] w-[15px] -translate-x-1/2 -translate-y-1/2"/></span>
-    {parts[2]}
+    <span className="relative inline-block"><span aria-hidden="true" className="invisible">{parts[1]}{parts[2]}</span><RubStar className="pointer-events-none absolute left-1/2 top-1/2 h-[19.65px] w-[15px] -translate-x-1/2 -translate-y-1/2"/></span>
+    {parts[3]}
   </>;
 }
 
