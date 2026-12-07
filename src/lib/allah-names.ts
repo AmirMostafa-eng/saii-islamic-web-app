@@ -17,9 +17,9 @@
 //    concept they point at. Only the 291 occurrences of the standalone هو that QurAna resolves to الله are
 //    here; the other 190 point elsewhere and stay black.
 //
-// 4. إله and واحد — the lemma comes from the corpus, the selection is the app owner's. إله: the 25 places
-//    where the word names Allah, not the negated ones (لا إله إلا، ما من إله), not the ones with an attached
-//    pronoun he excluded (طه 98، العنكبوت 46), and not the ones about other gods. واحد: the 13 places where
+// 4. إله and واحد — the lemma comes from the corpus, the selection is the app owner's. إله: the 18 places
+//    where the word names Allah — the bare singular إله, plus إلهك in البقرة 133 — and not the negated ones
+//    (لا إله إلا، ما من إله), not the ones carrying a possessive (إلهكم، إلهنا), not the ones about other gods. واحد: the 13 places where
 //    it is the واحد of إله واحد, البقرة 133 and التوبة 31 among them.
 //
 // The forms are matched on the whole word. The occurrence lists are matched on surah:ayah:word position
@@ -429,24 +429,17 @@ const ilah = [
   "2:133:17",
   "2:133:18",
   "2:133:23",
-  "2:163:1",
   "2:163:2",
   "4:171:37",
   "5:73:13",
   "6:19:32",
   "9:31:15",
   "14:52:9",
-  "16:22:1",
   "16:22:2",
   "16:51:9",
-  "18:110:9",
   "18:110:10",
-  "21:108:6",
   "21:108:7",
-  "22:34:14",
   "22:34:15",
-  "37:4:2",
-  "41:6:9",
   "41:6:10",
   "43:84:5",
   "43:84:8",
