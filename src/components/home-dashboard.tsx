@@ -6,6 +6,7 @@ import { Icon } from "@/components/icons";
 import { dateInTimeZone, fetchPrayerDay, formatPrayerTime, localPrayerDay, prayerDefinitions, type PrayerDay } from "@/lib/prayer-times";
 import { adviceForNow } from "@/lib/sunnah-advice";
 import { defaultSettings, getLastRead, getSettings, type LastRead, type PrayerSettings } from "@/lib/storage";
+import { surahNames } from "@/lib/surah-names";
 
 function formatCountdown(milliseconds: number) {
   const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
@@ -18,8 +19,7 @@ function formatCountdown(milliseconds: number) {
 function prayerTitle(lastRead: LastRead | null) {
   if (!lastRead) return "ابدأ من سورة الفاتحة";
   const [surah, ayah] = lastRead.verseKey.split(":").map(Number);
-  const knownSurahs: Record<number, string> = { 1: "الفاتحة", 2: "البقرة", 18: "الكهف", 36: "يس", 55: "الرحمن", 67: "الملك" };
-  return `سورة ${knownSurahs[surah] ?? `رقم ${surah}`} · الآية ${ayah}`;
+  return `سورة ${surahNames[surah] ?? `رقم ${surah}`} · الآية ${ayah}`;
 }
 
 function calculationMethodName(method: PrayerSettings["calcMethod"]) {
