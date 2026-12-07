@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useState } from "react";
 import { getSavedTheme, saveTheme } from "@/lib/storage";
 
 type Theme = "light" | "dark";
@@ -12,24 +12,25 @@ type ThemeContextValue = {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-/** The theme the bootstrap script in the root layout already put on <html>. */
-function themeFromDocument(): Theme {
-  if (typeof document === "undefined") return "light";
-  return document.documentElement.classList.contains("dark") ? "dark" : "light";
-}
+// Layout effect on the client, effect during the prerender, so React never warns.
+const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(themeFromDocument);
+  // The page is prerendered light, so the first render has to be light too:
+  // starting at the saved theme makes hydration disagree with the HTML. The
+  // script in the root layout has already put the saved theme on <html>, and the
+  // sync below copies it into React before the browser paints.
+  const [theme, setTheme] = useState<Theme>("light");
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const sync = () => {
       const nextTheme: Theme = getSavedTheme() ?? "light";
       document.documentElement.classList.toggle("dark", nextTheme === "dark");
       setTheme(nextTheme);
     };
-    const frame = window.requestAnimationFrame(sync);
+    sync();
     window.addEventListener("sakina:settings-updated", sync);
-    return () => { window.cancelAnimationFrame(frame); window.removeEventListener("sakina:settings-updated", sync); };
+    return () => { window.removeEventListener("sakina:settings-updated", sync); };
   }, []);
 
   const toggleTheme = () => {
