@@ -137,7 +137,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 }
 
 function HijriDate({ inline = false, timezone = "Africa/Cairo" }: { inline?: boolean; timezone?: string }) {
-  const date = new Intl.DateTimeFormat("ar-EG-u-ca-islamic", {
+  const date = new Intl.DateTimeFormat("ar-EG-u-ca-islamic-umalqura", {
     day: "numeric",
     month: "long",
     year: "numeric",

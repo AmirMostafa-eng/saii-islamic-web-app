@@ -119,7 +119,7 @@ export function HomeDashboard() {
 
   const hijriDate = now === null
     ? ""
-    : new Intl.DateTimeFormat("ar-EG-u-ca-islamic", {
+    : new Intl.DateTimeFormat("ar-EG-u-ca-islamic-umalqura", {
         day: "numeric",
         month: "long",
         year: "numeric",
