@@ -1,7 +1,7 @@
 "use client";
 
 import { fardByPrayer, sunnahByPrayer, sunnahHadiths } from "@/lib/sunnah-prayers";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import {
   dateInTimeZone,
@@ -20,6 +20,7 @@ import {
   type PrayerLocation,
   type PrayerSettings,
 } from "@/lib/storage";
+import { createMonthCache, loadPrayerMonth, monthRequestKey } from "@/lib/prayer-month-cache";
 
 type CityResult = PrayerLocation & { id: number; area: string; country: string };
 const methods: Array<{ value: PrayerSettings["calcMethod"]; label: string }> = [
@@ -69,6 +70,7 @@ export function PrayerTimesPage() {
   const [monthDays, setMonthDays] = useState<PrayerDay[]>([]);
   const [monthCursor, setMonthCursor] = useState<{ year: number; month: number } | null>(null);
   const [showMonth, setShowMonth] = useState(false);
+  const monthCache = useRef(createMonthCache());
   const [cityQuery, setCityQuery] = useState("");
   const [cityResults, setCityResults] = useState<CityResult[]>([]);
   const [cityStatus, setCityStatus] = useState("");
@@ -101,13 +103,18 @@ export function PrayerTimesPage() {
   }, [todayDate, settings]);
 
   useEffect(() => {
-    if (!monthCursor) return;
+    if (!showMonth || !monthCursor) return;
     let active = true;
-    fetchPrayerMonth(settings.location, settings, monthCursor.year, monthCursor.month).then((days) => {
-      if (active) setMonthDays(days);
-    });
+    if (!monthCache.current.has(monthRequestKey(settings, monthCursor))) setMonthDays([]);
+    void loadPrayerMonth({
+      showMonth,
+      cursor: monthCursor,
+      settings,
+      cache: monthCache.current,
+      fetchMonth: (year, month) => fetchPrayerMonth(settings.location, settings, year, month),
+    }).then((days) => { if (active && days) setMonthDays(days); });
     return () => { active = false; };
-  }, [settings, monthCursor]);
+  }, [settings, monthCursor, showMonth]);
 
   useEffect(() => {
     const query = cityQuery.trim();
