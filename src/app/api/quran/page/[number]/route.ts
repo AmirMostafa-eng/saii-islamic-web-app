@@ -26,7 +26,7 @@ function withVerseKeys(payload: PagePayload): PagePayload {
 export async function GET(_request: Request, { params }: Context) {
   const page = Number((await params).number);
   if (!Number.isInteger(page) || page < 1 || page > 604) return Response.json({ error: "رقم الصفحة غير صحيح" }, { status: 400 });
-  const quranFoundation = `https://api.qurancdn.com/api/qdc/verses/by_page/${page}?words=true&word_fields=code_v2%2Ctext_uthmani%2Cposition&per_page=all`;
+  const quranFoundation = `https://api.qurancdn.com/api/qdc/verses/by_page/${page}?words=true&word_fields=code_v2%2Ctext_uthmani&per_page=all`;
   try {
     const response = await fetch(quranFoundation, { next: { revalidate: 31536000 }, signal: AbortSignal.timeout(9000) });
     if (!response.ok) throw new Error("QCF page source unavailable");
