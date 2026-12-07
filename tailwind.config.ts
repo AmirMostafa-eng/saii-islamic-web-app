@@ -46,6 +46,7 @@ const config: Config = {
       fontFamily: {
         sans: ["Noto Kufi Arabic", "sans-serif"],
         quran: ["Amiri", "serif"],
+        qcf: ["Amiri", "serif"],
         amiri: ["Amiri", "serif"],
         brand: ["Aref Ruqaa", "Amiri", "serif"],
       },
