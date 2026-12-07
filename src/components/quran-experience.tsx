@@ -7,17 +7,29 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import { createPortal } from "react-dom";
 import { BackToSurahIndex } from "@/components/back-to-surah-index";
 import { Icon } from "@/components/icons";
+import { RubStar } from "@/components/rub-star";
 import { defaultSettings, getBookmarks, getLastRead, getSettings, removeBookmark, saveBookmark, saveLastRead, updateSettings, type Bookmark, type PrayerSettings } from "@/lib/storage";
 import { getLocalVerse, normalizeArabic, preloadQuranSearch, searchLocalQuran, type QuranVerse } from "@/lib/arabic-search";
 import { readCachedPage, storeCachedPage } from "@/lib/quran-page-cache";
 
 type Surah = { number: number; name_arabic: string; name_english: string; verses_count: number; revelation_place: string; pages: [number, number] };
 type Reciter = { id: number; name: string; name_arabic: string; style: string };
-type Word = { code_v2?: string; text_uthmani: string; line_number: number; verse_key?: string; surah_number?: number; ayah_number?: number; char_type_name: string };
-type PagePayload = { source?: string; verses?: Array<{ verse_key?: string; verse_number: number; page_number: number; words?: Word[] }>; data?: { words?: Word[] } };
+type Word = { code_v2?: string; text_uthmani: string; line_number: number; verse_key?: string; surah_number?: number; ayah_number?: number; char_type_name: string; juz_number?: number | null; hizb_number?: number | null; sajdah_number?: number | null };
+type PagePayload = { source?: string; verses?: Array<{ verse_key?: string; verse_number: number; page_number: number; juz_number?: number; hizb_number?: number; sajdah_number?: number | null; words?: Word[] }>; data?: { words?: Word[] } };
 type Tafsir = { text?: string; tafsir?: string; author_name?: string; name?: string; error?: string };
 
 const juzPages = [1, 22, 42, 62, 82, 102, 121, 142, 162, 182, 201, 222, 242, 262, 282, 302, 322, 342, 362, 382, 402, 422, 442, 462, 482, 502, 522, 542, 562, 582];
+// First verse of each hizb, 1 to 60. An odd hizb also opens a juz, so hizb 41 opens juz 21.
+const hizbStarts = "1:1 2:75 2:142 2:203 2:253 3:15 3:93 3:171 4:24 4:88 4:148 5:27 5:82 6:36 6:111 7:1 7:88 7:171 8:41 9:34 9:93 10:26 11:6 11:84 12:53 13:19 15:1 16:51 17:1 17:99 18:75 20:1 21:1 22:1 23:1 24:21 25:21 26:111 27:56 28:51 29:46 31:22 33:31 34:24 36:28 37:145 39:32 40:41 41:47 43:24 46:1 48:18 51:31 55:1 58:1 62:1 67:1 72:1 78:1 87:1".split(" ");
+const sajdahGlyph = "\u06E9";
+
+function hizbMarkAt(word: Word) {
+  if (word.verse_key === "1:1") return null;
+  const index = hizbStarts.indexOf(word.verse_key ?? "");
+  if (index < 0) return null;
+  const hizb = word.hizb_number ?? index + 1;
+  return { hizb, juz: hizb % 2 === 1 ? word.juz_number ?? (hizb + 1) / 2 : 0 };
+}
 const tafsirs = [
   { id: "muyassar", label: "الميسر", author: "مجمع الملك فهد" },
   { id: "saadi", label: "السعدي", author: "عبد الرحمن السعدي" },
@@ -60,8 +72,21 @@ function verseKeyOf(word: Word, verseKey?: string) {
   return "";
 }
 
+// The QCF page font carries the rub-el-hizb mark as a glyph inside the verse text (U+FC41, or U+06DE in the
+// fallback text). The glyph stays in place but invisible, so the line keeps its exact width, and the drawn mark
+// is centred on it.
+function qcfGlyphText(text: string, plain?: string) {
+  if (!plain || !plain.trimStart().startsWith("\u06DE")) return text;
+  const parts = text.match(/^(\s*)(\S)([\s\S]*)$/);
+  if (!parts) return text;
+  return <>
+    <span className="relative inline-block"><span aria-hidden="true" className="invisible">{parts[1]}{parts[2]}</span><RubStar className="pointer-events-none absolute left-1/2 top-1/2 h-[19.65px] w-[15px] -translate-x-1/2 -translate-y-1/2"/></span>
+    {parts[3]}
+  </>;
+}
+
 function withVerseKeys(verses?: PagePayload["verses"], words?: Word[]): Word[] {
-  if (verses) return verses.flatMap((verse) => (verse.words ?? []).map((word) => (word.verse_key ? word : { ...word, verse_key: verseKeyOf(word, verse.verse_key) })));
+  if (verses) return verses.flatMap((verse) => (verse.words ?? []).map((word) => ({ ...word, verse_key: verseKeyOf(word, verse.verse_key), juz_number: word.juz_number ?? verse.juz_number ?? null, hizb_number: word.hizb_number ?? verse.hizb_number ?? null, sajdah_number: word.sajdah_number ?? verse.sajdah_number ?? null })));
   return (words ?? []).map((word) => (word.verse_key ? word : { ...word, verse_key: verseKeyOf(word) }));
 }
 
@@ -266,6 +291,15 @@ export function QuranExperience() {
   const pageWords = useMemo(() => withVerseKeys(payload?.verses, payload?.data?.words), [payload]);
   const markerWord = useMemo(() => pageWords.find((word) => word.char_type_name === "end"), [pageWords]);
   const pageFirstVerse = useMemo(() => pageWords[0]?.verse_key?.split(":").map(Number), [pageWords]);
+  const boundaryMarks = useMemo(() => {
+    const marks = new Map<Word, { hizb: number; juz: number }>();
+    pageWords.forEach((word, index) => {
+      if (index > 0 && pageWords[index - 1]?.verse_key === word.verse_key) return;
+      const mark = hizbMarkAt(word);
+      if (mark) marks.set(word, mark);
+    });
+    return marks;
+  }, [pageWords]);
   const placeMenu = useCallback(() => {
     if (!selected) return;
     const marker = markerRefs.current[selected];
@@ -487,7 +521,9 @@ export function QuranExperience() {
                   const [startSurah, startAyah] = (firstWord?.verse_key ?? "").split(":").map(Number);
                   const opensSurah = Boolean(firstWord) && startAyah === 1 && (firstIndex === 0 || pageWords[firstIndex - 1]?.verse_key !== firstWord.verse_key);
                   const bannerSurah = opensSurah ? surahs[startSurah - 1] : undefined;
-                  return <Fragment key={lineNumber}>{bannerSurah ? <SurahBanner surah={bannerSurah}/> : null}<div className="min-h-10 text-[min(calc(6.13cqw*var(--fit,1)),calc(1.9rem*var(--fit,1)))] leading-[2.15]" dir="rtl">{words.map((word, index) => {
+                  const boundaryWord = words.find((word) => boundaryMarks.has(word));
+                  const boundary = boundaryWord ? boundaryMarks.get(boundaryWord) : undefined;
+                  return <Fragment key={lineNumber}>{bannerSurah ? <SurahBanner surah={bannerSurah}/> : null}<div className={`relative min-h-10 ${bannerSurah && boundary ? "mt-5" : ""} text-[min(calc(6.13cqw*var(--fit,1)),calc(1.9rem*var(--fit,1)))] leading-[2.15]`} dir="rtl">{boundary ? <span className="pointer-events-none absolute bottom-full right-0 z-10 mb-[0.5px] flex items-center gap-1 whitespace-nowrap font-sans text-[0.55rem] font-bold leading-none text-gold"><span className="flex items-center gap-1 rounded-full border border-gold/50 bg-gold-light px-[0.4rem] py-[1px] dark:border-primary-300/40 dark:bg-primary-300/10 dark:text-primary-300"><svg aria-hidden="true" viewBox="0 0 12 12" fill="currentColor" fillRule="evenodd" className="size-[0.6rem] shrink-0"><path d="M9.815 7.022 A1.022 1.022 0 0 1 8.793 8.793 A1.022 1.022 0 0 1 7.022 9.815 A1.022 1.022 0 0 1 4.978 9.815 A1.022 1.022 0 0 1 3.207 8.793 A1.022 1.022 0 0 1 2.185 7.022 A1.022 1.022 0 0 1 2.185 4.978 A1.022 1.022 0 0 1 3.207 3.207 A1.022 1.022 0 0 1 4.978 2.185 A1.022 1.022 0 0 1 7.022 2.185 A1.022 1.022 0 0 1 8.793 3.207 A1.022 1.022 0 0 1 9.815 4.978 A1.022 1.022 0 0 1 9.815 7.022ZM8.4 6A2.4 2.4 0 1 1 3.6 6A2.4 2.4 0 1 1 8.4 6Z"/></svg>الحزب {boundary.hizb.toLocaleString("ar-EG")}</span>{boundary.juz ? <span className="rounded-full border border-gold/50 bg-gold-light px-[0.4rem] py-[1px] dark:border-primary-300/40 dark:bg-primary-300/10 dark:text-primary-300">الجزء {boundary.juz.toLocaleString("ar-EG")}</span> : null}</span> : null}{words.map((word, index) => {
                   const verseKey = word.verse_key ?? "";
                   const active = Boolean(verseKey) && (verseKey === activeVerse || verseKey === requestedVerse);
                   const wordIndex = pageWords.indexOf(word);
@@ -495,7 +531,7 @@ export function QuranExperience() {
                   const endsVerse = wordIndex === pageWords.length - 1 || pageWords[wordIndex + 1]?.verse_key !== verseKey;
                   const ayahNumber = verseKey ? Number(verseKey.split(":")[1]) : Number.NaN;
                   const showAyah = endsVerse && Number.isFinite(ayahNumber);
-                  return <span key={`${verseKey || "word"}-${lineNumber}-${index}`} className={`${active ? "rounded-md bg-gold/20" : ""} relative me-[0.05em] last:me-0`}>{startsNewVerse && verseKey ? <span className="sr-only">الآية {verseKey}: </span> : null}<span className="font-qcf" style={{ fontFamily: `${qcfFamily(page)}, serif` }}>{word.code_v2 ?? word.text_uthmani}</span>{showAyah ? <button ref={(element) => { markerRefs.current[verseKey] = element; }} type="button" onClick={() => setSelected(selected === verseKey ? "" : verseKey)} aria-label={`خيارات الآية ${verseKey}`} aria-expanded={selected === verseKey} className="absolute left-0 top-1/2 size-8 -translate-y-1/2 rounded-full opacity-0">{ayahNumber.toLocaleString("ar-EG")}</button> : null}{showAyah && selected === verseKey && verseKey && typeof document !== "undefined" ? createPortal(<span ref={menuRef} dir="rtl" role="menu" aria-label={`خيارات الآية ${verseKey}`} style={{ position: "fixed", top: menuPos?.top ?? 0, left: menuPos?.left ?? 0, visibility: menuPos ? "visible" : "hidden" }} className="z-50 flex flex-wrap gap-1 rounded-xl border border-outline bg-surface p-2 text-[0.8rem] font-sans shadow-lg dark:border-outline-night dark:bg-surface-night"><button role="menuitem" className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => { setSelected(""); void openTafsir(verseKey); }}>التفسير</button><button role="menuitem" className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => markStopped(verseKey)}>موضع توقفي</button><button role="menuitem" className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => void playVerse(verseKey)}>استمع</button></span>, document.body) : null}</span>;
+                  return <span key={`${verseKey || "word"}-${lineNumber}-${index}`} className={`${active ? "rounded-md bg-gold/20" : ""} relative me-[0.05em] last:me-0`}>{startsNewVerse && verseKey ? <span className="sr-only">الآية {verseKey}: </span> : null}<span className="font-qcf" style={{ fontFamily: `${qcfFamily(page)}, serif` }}>{qcfGlyphText(word.code_v2 ?? word.text_uthmani, word.text_uthmani)}</span>{showAyah ? <button ref={(element) => { markerRefs.current[verseKey] = element; }} type="button" onClick={() => setSelected(selected === verseKey ? "" : verseKey)} aria-label={`خيارات الآية ${verseKey}`} aria-expanded={selected === verseKey} className="absolute left-0 top-1/2 size-8 -translate-y-1/2 rounded-full opacity-0">{ayahNumber.toLocaleString("ar-EG")}</button> : null}{showAyah && word.sajdah_number != null ? <span className="pointer-events-none absolute left-1/2 top-full z-10 mt-[0.34rem] flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full border border-gold/50 bg-gold/10 px-[0.86rem] py-[1px] font-sans text-[0.55rem] font-bold leading-none text-gold dark:border-primary-300/40 dark:bg-primary-300/10 dark:text-primary-300"><span aria-hidden="true" className="font-amiri text-[0.68rem] leading-none">{sajdahGlyph}</span>سجدة</span> : null}{showAyah && selected === verseKey && verseKey && typeof document !== "undefined" ? createPortal(<span ref={menuRef} dir="rtl" role="menu" aria-label={`خيارات الآية ${verseKey}`} style={{ position: "fixed", top: menuPos?.top ?? 0, left: menuPos?.left ?? 0, visibility: menuPos ? "visible" : "hidden" }} className="z-50 flex flex-wrap gap-1 rounded-xl border border-outline bg-surface p-2 text-[0.8rem] font-sans shadow-lg dark:border-outline-night dark:bg-surface-night"><button role="menuitem" className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => { setSelected(""); void openTafsir(verseKey); }}>التفسير</button><button role="menuitem" className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => markStopped(verseKey)}>موضع توقفي</button><button role="menuitem" className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => void playVerse(verseKey)}>استمع</button></span>, document.body) : null}</span>;
                 })}</div></Fragment>;
                 })}
               </div>}
