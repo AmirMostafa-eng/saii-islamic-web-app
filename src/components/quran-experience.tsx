@@ -3,7 +3,7 @@
 import { SURAH_NAME_GLYPHS, SURAH_WORD_GLYPH } from "@/data/surah-name-glyphs";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { BackToSurahIndex } from "@/components/back-to-surah-index";
 import { Icon } from "@/components/icons";
@@ -340,6 +340,11 @@ export function QuranExperience() {
   }, [selected, placeMenu, payload]);
 
   useEffect(() => {
+    if (!selected || !menuPos) return;
+    menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus();
+  }, [selected, menuPos]);
+
+  useEffect(() => {
     if (!selected) return;
     const close = () => setSelected("");
     const onPointerDown = (event: PointerEvent) => {
@@ -440,6 +445,30 @@ export function QuranExperience() {
     setSelected("");
   }
 
+  function restoreMarkerFocus(verseKey: string) {
+    markerRefs.current[verseKey]?.focus();
+  }
+
+  function closeVerseMenu(verseKey: string) {
+    setSelected("");
+    restoreMarkerFocus(verseKey);
+  }
+
+  function handleMenuKeyDown(event: ReactKeyboardEvent<HTMLSpanElement>, verseKey: string) {
+    if (event.key === "Escape") { event.preventDefault(); closeVerseMenu(verseKey); return; }
+    if (event.key === "Tab") { closeVerseMenu(verseKey); return; }
+    const forward = event.key === "ArrowLeft" || event.key === "ArrowDown";
+    const backward = event.key === "ArrowRight" || event.key === "ArrowUp";
+    if (!forward && !backward) return;
+    const items = Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? []);
+    if (items.length === 0) return;
+    event.preventDefault();
+    const index = items.indexOf(document.activeElement as HTMLButtonElement);
+    const step = forward ? 1 : -1;
+    const next = index === -1 ? (forward ? 0 : items.length - 1) : (index + step + items.length) % items.length;
+    items[next]?.focus();
+  }
+
   function toggleBookmark(verseKey: string) {
     const existing = bookmarks.some((item) => item.verseKey === verseKey);
     if (existing) removeBookmark(verseKey);
@@ -531,7 +560,7 @@ export function QuranExperience() {
                   const endsVerse = wordIndex === pageWords.length - 1 || pageWords[wordIndex + 1]?.verse_key !== verseKey;
                   const ayahNumber = verseKey ? Number(verseKey.split(":")[1]) : Number.NaN;
                   const showAyah = endsVerse && Number.isFinite(ayahNumber);
-                  return <span key={`${verseKey || "word"}-${lineNumber}-${index}`} className={`${active ? "rounded-md bg-gold/20" : ""} relative me-[0.05em] last:me-0`}>{startsNewVerse && verseKey ? <span className="sr-only">الآية {verseKey}: </span> : null}<span className="font-qcf" style={{ fontFamily: `${qcfFamily(page)}, serif` }}>{qcfGlyphText(word.code_v2 ?? word.text_uthmani, word.text_uthmani)}</span>{showAyah ? <button ref={(element) => { markerRefs.current[verseKey] = element; }} type="button" onClick={() => setSelected(selected === verseKey ? "" : verseKey)} aria-label={`خيارات الآية ${verseKey}`} aria-expanded={selected === verseKey} className="absolute left-0 top-1/2 size-8 -translate-y-1/2 rounded-full opacity-0">{ayahNumber.toLocaleString("ar-EG")}</button> : null}{showAyah && word.sajdah_number != null ? <span className="pointer-events-none absolute left-1/2 top-full z-10 mt-[0.34rem] flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full border border-gold/50 bg-gold/10 px-[0.86rem] py-[1px] font-sans text-[0.55rem] font-bold leading-none text-gold dark:border-primary-300/40 dark:bg-primary-300/10 dark:text-primary-300"><span aria-hidden="true" className="font-amiri text-[0.68rem] leading-none">{sajdahGlyph}</span>سجدة</span> : null}{showAyah && selected === verseKey && verseKey && typeof document !== "undefined" ? createPortal(<span ref={menuRef} dir="rtl" role="menu" aria-label={`خيارات الآية ${verseKey}`} style={{ position: "fixed", top: menuPos?.top ?? 0, left: menuPos?.left ?? 0, visibility: menuPos ? "visible" : "hidden" }} className="z-50 flex flex-wrap gap-1 rounded-xl border border-outline bg-surface p-2 text-[0.8rem] font-sans shadow-lg dark:border-outline-night dark:bg-surface-night"><button role="menuitem" className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => { setSelected(""); void openTafsir(verseKey); }}>التفسير</button><button role="menuitem" className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => markStopped(verseKey)}>موضع توقفي</button><button role="menuitem" className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => void playVerse(verseKey)}>استمع</button></span>, document.body) : null}</span>;
+                  return <span key={`${verseKey || "word"}-${lineNumber}-${index}`} className={`${active ? "rounded-md bg-gold/20" : ""} relative me-[0.05em] last:me-0`}>{startsNewVerse && verseKey ? <span className="sr-only">الآية {verseKey}: </span> : null}{showAyah ? <button ref={(element) => { markerRefs.current[verseKey] = element; }} type="button" onClick={() => setSelected(selected === verseKey ? "" : verseKey)} aria-label={`خيارات الآية ${verseKey.split(":").map((part) => Number(part).toLocaleString("ar-EG")).join(":")}`} aria-haspopup="menu" aria-expanded={selected === verseKey} className="peer absolute left-0 top-1/2 size-8 -translate-y-1/2 rounded-full outline-none focus-visible:outline-none"/> : null}<span className={`font-qcf transition-colors${showAyah && word.char_type_name === "end" ? " peer-focus-visible:text-gold dark:peer-focus-visible:text-primary-300" : ""}${selected === verseKey && showAyah && word.char_type_name === "end" ? " text-gold dark:text-primary-300" : ""}`} style={{ fontFamily: `${qcfFamily(page)}, serif` }}>{qcfGlyphText(word.code_v2 ?? word.text_uthmani, word.text_uthmani)}</span>{showAyah && word.sajdah_number != null ? <span className="pointer-events-none absolute left-1/2 top-full z-10 mt-[0.34rem] flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full border border-gold/50 bg-gold/10 px-[0.86rem] py-[1px] font-sans text-[0.55rem] font-bold leading-none text-gold dark:border-primary-300/40 dark:bg-primary-300/10 dark:text-primary-300"><span aria-hidden="true" className="font-amiri text-[0.68rem] leading-none">{sajdahGlyph}</span>سجدة</span> : null}{showAyah && selected === verseKey && verseKey && typeof document !== "undefined" ? createPortal(<span ref={menuRef} dir="rtl" role="menu" aria-label={`خيارات الآية ${verseKey}`} onKeyDown={(event) => handleMenuKeyDown(event, verseKey)} style={{ position: "fixed", top: menuPos?.top ?? 0, left: menuPos?.left ?? 0, visibility: menuPos ? "visible" : "hidden" }} className="z-50 flex flex-wrap gap-1 rounded-xl border border-outline bg-surface p-2 text-[0.8rem] font-sans shadow-lg dark:border-outline-night dark:bg-surface-night"><button role="menuitem" className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => { closeVerseMenu(verseKey); void openTafsir(verseKey); }}>التفسير</button><button role="menuitem" className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => { markStopped(verseKey); restoreMarkerFocus(verseKey); }}>موضع توقفي</button><button role="menuitem" className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => { closeVerseMenu(verseKey); void playVerse(verseKey); }}>استمع</button></span>, document.body) : null}</span>;
                 })}</div></Fragment>;
                 })}
               </div>}
