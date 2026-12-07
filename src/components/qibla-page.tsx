@@ -2,22 +2,20 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@/components/icons";
+import { compassSample, compassTimeout, COMPASS_SENSOR_TIMEOUT_MS, dialRotation, initialCompassState, type CompassSample, type CompassState } from "@/lib/compass-heading";
 import { fetchQibla, formatBearing, formatDistance, localQibla, type QiblaResult } from "@/lib/qibla";
 import { defaultSettings, getSettings, updateSettings, type PrayerLocation, type PrayerSettings } from "@/lib/storage";
-
-type CompassOrientationEvent = DeviceOrientationEvent & { webkitCompassHeading?: number };
 
 export function QiblaPage() {
   const [settings, setSettings] = useState<PrayerSettings>(defaultSettings);
   const [nowLoading, setNowLoading] = useState(false);
   const [locationMessage, setLocationMessage] = useState("");
-  const [compassStatus, setCompassStatus] = useState<"idle" | "active" | "manual" | "unsupported">("idle");
-  const [heading, setHeading] = useState<number | null>(null);
+  const [compass, setCompass] = useState<CompassState>(initialCompassState);
   const [manualHeading, setManualHeading] = useState(0);
   const [apiResult, setApiResult] = useState<QiblaResult | null>(null);
   const fallback = useMemo(() => localQibla(settings.location), [settings.location]);
   const qibla = apiResult ?? fallback;
-  const dialHeading = heading ?? manualHeading;
+  const dialHeading = compass.heading ?? manualHeading;
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => setSettings(getSettings()));
@@ -33,50 +31,52 @@ export function QiblaPage() {
   }, [settings.location]);
 
   useEffect(() => {
-    if (compassStatus !== "active") return;
+    // Listen on both names: the absolute event where the browser fires one, and
+    // the plain event for iOS, whose webkitCompassHeading is already absolute.
+    // Relative samples are dropped by compassSample, never shown as a heading.
+    if (compass.status !== "listening" && compass.status !== "unavailable" && compass.status !== "active") return;
     const listener = (event: Event) => {
-      const value = event as CompassOrientationEvent;
-      const webkitHeading = value.webkitCompassHeading;
-      if (typeof webkitHeading === "number" && Number.isFinite(webkitHeading)) {
-        setHeading((webkitHeading + 360) % 360);
-      } else if (typeof value.alpha === "number" && Number.isFinite(value.alpha)) {
-        setHeading((360 - value.alpha + 360) % 360);
-      }
+      setCompass((current) => compassSample(current, event as unknown as CompassSample));
     };
-    const absoluteSupported = "ondeviceorientationabsolute" in window;
-    const eventName = absoluteSupported ? "deviceorientationabsolute" : "deviceorientation";
-    window.addEventListener(eventName, listener);
-    return () => window.removeEventListener(eventName, listener);
-  }, [compassStatus]);
+    const eventNames = ["deviceorientationabsolute", "deviceorientation"] as const;
+    eventNames.forEach((name) => window.addEventListener(name, listener));
+    const timer = compass.status === "listening"
+      ? window.setTimeout(() => setCompass(compassTimeout), COMPASS_SENSOR_TIMEOUT_MS)
+      : null;
+    return () => {
+      if (timer !== null) window.clearTimeout(timer);
+      eventNames.forEach((name) => window.removeEventListener(name, listener));
+    };
+  }, [compass.status]);
 
   function activateCompass() {
     const Orientation = window.DeviceOrientationEvent as typeof DeviceOrientationEvent & {
       requestPermission?: () => Promise<"granted" | "denied">;
     };
     if (!Orientation) {
-      setCompassStatus("unsupported");
+      setCompass({ status: "unsupported", heading: null });
       return;
     }
     if (typeof Orientation.requestPermission === "function") {
       void Orientation.requestPermission().then((permission) => {
         if (permission === "granted") {
-          setCompassStatus("active");
+          setCompass({ status: "listening", heading: null });
           setLocationMessage("");
         } else {
-          setCompassStatus("manual");
+          setCompass({ status: "manual", heading: null });
           setLocationMessage("لم يُسمح باستخدام البوصلة. يمكنك محاذاة الاتجاه يدوياً.");
         }
       }).catch(() => {
-        setCompassStatus("manual");
+        setCompass({ status: "manual", heading: null });
         setLocationMessage("تعذّر تشغيل البوصلة. استخدم المحاذاة اليدوية.");
       });
       return;
     }
     if (!("ondeviceorientationabsolute" in window) && !("ondeviceorientation" in window)) {
-      setCompassStatus("unsupported");
+      setCompass({ status: "unsupported", heading: null });
       return;
     }
-    setCompassStatus("active");
+    setCompass({ status: "listening", heading: null });
   }
 
   function useCurrentLocation() {
@@ -107,6 +107,17 @@ export function QiblaPage() {
     );
   }
 
+  const live = compass.status === "active" && compass.heading !== null;
+  const sensorMissing = compass.status === "unavailable" || compass.status === "unsupported";
+  const compassBadge = live ? "بوصلة حية" : sensorMissing ? "المستشعر غير متاح" : "الاتجاه الثابت";
+  const compassButtonLabel = compass.status === "active" ? "البوصلة مفعّلة" : compass.status === "listening" ? "جارٍ التحقق من المستشعر" : compass.status === "unavailable" ? "إعادة محاولة البوصلة" : "تفعيل البوصلة";
+  const compassNote = live
+    ? "البوصلة متصلة؛ حرّك الهاتف ببطء للمحاذاة."
+    : sensorMissing
+      ? "لا يوفّر هذا الجهاز اتجاهاً مطلقاً، فيبقى القرص ثابتاً حتى تحرّك المؤشر يدوياً."
+      : compass.status === "listening"
+        ? "جارٍ التحقق من مستشعر الاتجاه…"
+        : "يمكنك استخدام المحاذاة اليدوية إذا لم تتوفر بوصلة في جهازك.";
   const ordinal = Math.round(qibla.bearing);
   const direction = ordinal >= 45 && ordinal < 135 ? "شمال شرق" : ordinal >= 135 && ordinal < 225 ? "جنوب شرق" : ordinal >= 225 && ordinal < 315 ? "جنوب غرب" : "شمال غرب";
 
@@ -124,28 +135,28 @@ export function QiblaPage() {
           <h2 id="qibla-direction-title" className="mt-2 text-xl font-bold text-primary-900 dark:text-ink-night">{direction} · {formatBearing(qibla.bearing)}°</h2>
           <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">المسافة إلى الكعبة {formatDistance(qibla.distanceKm)} كم</p>
 
-          <CompassDial bearing={qibla.bearing} heading={dialHeading} live={compassStatus === "active"} />
+          <CompassDial bearing={qibla.bearing} heading={dialHeading} badge={compassBadge} />
 
           <div className="flex flex-wrap justify-center gap-3">
             <button type="button" onClick={activateCompass} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary-700 px-5 text-sm font-bold text-white transition hover:bg-primary-900">
-              <Icon name="compass" className="size-4" />{compassStatus === "active" ? "البوصلة مفعّلة" : "تفعيل البوصلة"}
+              <Icon name="compass" className="size-4" />{compassButtonLabel}
             </button>
             <button type="button" onClick={useCurrentLocation} disabled={nowLoading} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-outline px-5 text-sm font-semibold text-primary-900 transition hover:border-primary-300 disabled:opacity-60 dark:border-outline-night dark:text-primary-300">
               <Icon name="location" className="size-4" />{nowLoading ? "جارٍ تحديد الموقع" : "استخدم موقعي الحالي"}
             </button>
           </div>
 
-          {compassStatus !== "active" && (
+          {compass.status !== "active" && (
             <div className="mt-5 w-full max-w-sm rounded-2xl bg-surface-canvas p-4 text-right dark:bg-surface-night-canvas">
               <div className="flex items-center justify-between gap-3">
                 <label htmlFor="manual-heading" className="text-xs font-semibold text-ink-muted dark:text-ink-night-muted">المحاذاة اليدوية للبوصلة</label>
                 <span className="text-xs tabular-nums text-ink-muted dark:text-ink-night-muted" dir="ltr">{formatBearing(manualHeading)}°</span>
               </div>
-              <input id="manual-heading" type="range" min={0} max={359} step={1} value={manualHeading} onChange={(event) => { setManualHeading(Number(event.target.value)); setCompassStatus("manual"); }} className="mt-3 h-6 w-full accent-primary-700" />
+              <input id="manual-heading" type="range" min={0} max={359} step={1} value={manualHeading} onChange={(event) => { setManualHeading(Number(event.target.value)); setCompass((current) => ({ ...current, status: "manual" })); }} className="mt-3 h-6 w-full accent-primary-700" />
               <p className="mt-1 text-xs leading-6 text-ink-muted dark:text-ink-night-muted">حرّك المؤشر بحسب اتجاه الشمال في هاتفك، ثم اتبع سهم القبلة.</p>
             </div>
           )}
-          <p role="status" className="mt-3 min-h-6 text-xs text-ink-muted dark:text-ink-night-muted">{locationMessage || (compassStatus === "active" ? "البوصلة متصلة؛ حرّك الهاتف ببطء للمحاذاة." : "يمكنك استخدام المحاذاة اليدوية إذا لم تتوفر بوصلة في جهازك.")}</p>
+          <p role="status" className="mt-3 min-h-6 text-xs text-ink-muted dark:text-ink-night-muted">{locationMessage || compassNote}</p>
         </div>
 
         <aside className="space-y-4 border-t border-outline pt-5 text-right dark:border-outline-night lg:border-r lg:border-t-0 lg:pe-7 lg:pt-0" aria-label="معلومات اتجاه القبلة">
@@ -166,8 +177,8 @@ export function QiblaPage() {
   );
 }
 
-function CompassDial({ bearing, heading, live }: { bearing: number; heading: number; live: boolean }) {
-  const rotation = (bearing - heading + 360) % 360;
+function CompassDial({ bearing, heading, badge }: { bearing: number; heading: number; badge: string }) {
+  const rotation = dialRotation(bearing, heading);
   return (
     <div className="relative my-7 grid size-64 place-items-center rounded-full border border-outline bg-[radial-gradient(circle_at_center,#fff_0%,#F8F2E2_68%,#E4EFF1_100%)] shadow-inner dark:border-outline-night dark:bg-[radial-gradient(circle_at_center,#15404D_0%,#0E2A33_70%,#071A20_100%)] sm:size-72" aria-label={`اتجاه القبلة ${formatBearing(bearing)} درجة`}>
       <div className="absolute inset-3 rounded-full border border-primary-300/60 dark:border-outline-night-strong" />
@@ -183,7 +194,7 @@ function CompassDial({ bearing, heading, live }: { bearing: number; heading: num
         <div className="absolute left-1/2 top-10 h-[calc(50%-3rem)] w-1 -translate-x-1/2 rounded-full bg-gold shadow-[0_0_14px_rgba(143,110,11,0.25)] dark:bg-[#E8B04A]" />
         <div className="absolute left-1/2 top-7 -translate-x-1/2 text-gold dark:text-[#E8B04A]">◆</div>
       </div>
-      <span className="absolute bottom-[5.4rem] rounded-full bg-primary-900 px-2.5 py-1 text-[10px] font-bold text-white dark:bg-primary-300 dark:text-surface-night-canvas">{live ? "بوصلة حية" : "الاتجاه الثابت"}</span>
+      <span className="absolute bottom-[5.4rem] rounded-full bg-primary-900 px-2.5 py-1 text-[10px] font-bold text-white dark:bg-primary-300 dark:text-surface-night-canvas">{badge}</span>
     </div>
   );
 }
