@@ -165,8 +165,10 @@ export function MushafReciter() {
   const [showMistakes, setShowMistakes] = useState(false);
   // The furthest word the page has ever painted. It never moves back, so a word the
   // checker takes back does not hide the text again.
-  const [shownUpto, setShownUpto] = useState<EngineWord | null>(null);
-  const shownRef = useRef<EngineWord | null>(null);
+  // Every word the page has actually painted. A jump reveals only the words the
+  // evidence covers, so the ayahs he skipped stay dark.
+  const [revealedKeys, setRevealedKeys] = useState<Set<string>>(() => new Set());
+  const revealedRef = useRef<Set<string>>(new Set());
   // Words the checker called wrong and he has not said correctly since: painted red.
   const [wrongKeys, setWrongKeys] = useState<Set<string>>(() => new Set());
   const wrongRef = useRef<Set<string>>(new Set());
@@ -241,15 +243,20 @@ export function MushafReciter() {
   const surahNumber = words[0]?.surah ?? 1;
   const surah = surahs.find((item) => item.number === surahNumber);
 
+  // One key shape for the page and for the engine's own refs, surah included so a
+  // verdict from another surah cannot land on a same-numbered ayah here.
+  const keyOf = (ref: { ayah: number; word: number; surah?: number }) =>
+    `${ref.surah ?? surahNumber}:${ref.ayah}:${ref.word}`;
+
   const settle = useCallback((word: EngineWord) => {
-    const key = `${word.ayah}:${word.word}`;
+    const key = keyOf(word);
     const locked = lockAtRef.current.get(key);
     if (locked !== undefined) {
       log(`reveal ${key} +${Date.now() - locked}ms`);
       lockAtRef.current.delete(key);
     }
     log(`settle ${word.ayah}:${word.word}`);
-    blockedRef.current.delete(`${word.ayah}:${word.word}`);
+    blockedRef.current.delete(key);
     rejectedRef.current = null;
     passedRef.current = false;
     saidRef.current = word;
@@ -258,14 +265,12 @@ export function MushafReciter() {
     setPending(null);
     setSaid(word);
     setWaiting(false);
-    const list = passageWords(startAyahRef.current, words);
-    const shown = shownRef.current;
-    if (!shown || placeOf(list, word) > placeOf(list, shown)) {
-      shownRef.current = word;
-      setShownUpto(word);
+    if (!revealedRef.current.has(key)) {
+      revealedRef.current.add(key);
+      setRevealedKeys(new Set(revealedRef.current));
     }
     if (wrongRef.current.delete(key)) setWrongKeys(new Set(wrongRef.current));
-  }, [log, words]);
+  }, [log]);
 
   // The checker called a word wrong after the page had already shown it: hide it and
   // everything after it, and hold the position there until he says it right.
@@ -277,14 +282,12 @@ export function MushafReciter() {
       log(`retract ${word.ayah}:${word.word} (checker)`);
       // The page keeps the word where it is and paints it red; only the checking
       // cursor moves back, so the visible text never rewinds.
-      wrongRef.current.add(`${word.ayah}:${word.word}`);
+      const key = keyOf(word);
+      wrongRef.current.add(key);
       setWrongKeys(new Set(wrongRef.current));
-      const shown = shownRef.current;
-      if (!shown || placeOf(list, word) > placeOf(list, shown)) {
-        shownRef.current = word;
-        setShownUpto(word);
-      }
-      blockedRef.current.add(`${word.ayah}:${word.word}`);
+      // The word stays where it is and turns red. A word he never said is not
+      // revealed by this: only a word already painted can change colour.
+      blockedRef.current.add(key);
       rejectedRef.current = { word, at: Date.now() };
       passedRef.current = false;
       pendingRef.current = null;
@@ -303,7 +306,7 @@ export function MushafReciter() {
       if (!list.length) return;
       const due = nextDue(saidRef.current, list);
       if (!due) return;
-      const dueKey = `${due.ayah}:${due.word}`;
+      const dueKey = keyOf(due);
 
       // The engine's own verdict that he said this word wrong: never reveal it, and
       // keep the position where it is so a correct retry can come through.
@@ -326,6 +329,17 @@ export function MushafReciter() {
       const dueAt = placeOf(list, due);
       const observedAt = placeOf(list, observed);
       if (observedAt < 0) return;
+
+      // Words he said as another place go dark again, as the engine instructs.
+      if (signal.withdrawn?.length) {
+        let changed = false;
+        for (const ref of signal.withdrawn) {
+          const key = keyOf(ref);
+          if (revealedRef.current.delete(key)) changed = true;
+          blockedRef.current.delete(key);
+        }
+        if (changed) setRevealedKeys(new Set(revealedRef.current));
+      }
 
       // He went back inside the ayah he is on: put the position back on the word he is
       // reciting again and carry on from there. Only within this ayah, and at most once
@@ -352,12 +366,27 @@ export function MushafReciter() {
 
       // The tracker is on this word or past it: reveal every word up to it, in order,
       // right away. The checker's objection, if any, takes words back afterwards.
+      // Only the words the evidence actually covers are revealed. When that evidence
+      // starts past the word the page is waiting for, he jumped to another ayah: the
+      // page moves there and leaves the words in between dark.
+      const spanStart = signal.span ? placeOf(list, signal.span.start) : observedAt;
+      if (spanStart < 0) {
+        log(`hold ${observedKey} (not on this page)`);
+        setWaiting(true);
+        return;
+      }
+      const jump = spanStart > dueAt;
+      if (jump) {
+        log(`jump ${observedKey} (was at ${dueKey})`);
+        saidRef.current = spanStart > 0 ? list[spanStart - 1] : null;
+        setSaid(saidRef.current);
+      }
       pendingRef.current = null;
       setPending(null);
-      for (let index = dueAt; index <= observedAt; index += 1) {
+      for (let index = jump ? spanStart : dueAt; index <= observedAt; index += 1) {
         const word = list[index];
         if (!word) continue;
-        const key = `${word.ayah}:${word.word}`;
+        const key = keyOf(word);
         const verdict = verdictsRef.current.get(key);
         if (blockedRef.current.has(key) || verdict?.error) {
           blockedRef.current.add(key);
@@ -369,6 +398,8 @@ export function MushafReciter() {
         settle(word);
       }
       setWaiting(false);
+      // Re-arm at the ayah he moved to, so the tracker follows him there.
+      if (jump) resyncRef.current?.();
     },
     [log, settle, words],
   );
@@ -381,7 +412,7 @@ export function MushafReciter() {
   // and a word it finally calls wrong is taken back even when the page already showed it.
   const onJudge = useCallback(
     (location: EngineWord, state: string, errorClass: string) => {
-      const key = `${location.ayah}:${location.word}`;
+      const key = keyOf(location);
       const error = isErrorClass(errorClass);
       verdictsRef.current.set(key, { state, error });
       if (!error) return;
@@ -506,8 +537,8 @@ export function MushafReciter() {
     setWaiting(false);
     verdictsRef.current = new Map();
     lockAtRef.current.clear();
-    shownRef.current = null;
-    setShownUpto(null);
+    revealedRef.current = new Set();
+    setRevealedKeys(new Set());
     wrongRef.current = new Set();
     setWrongKeys(new Set());
     lastHeardRef.current = Date.now();
@@ -523,13 +554,9 @@ export function MushafReciter() {
   const visible = (word: FlatWord) => {
       if (word.end) return true;
       if (word.ayah <= revealedUpto) return true;
-      // Only the furthest word ever shown decides this, so nothing on the page can
-      // hide or rewind when the checker takes a word back.
-      const shown = shownUpto;
-      if (!shown) return false;
-      if (word.ayah < shown.ayah) return true;
-      if (word.ayah === shown.ayah) return word.word <= shown.word;
-      return false;
+      // A word shows only if the page actually painted it, so a jump leaves the
+      // ayahs he skipped dark and a word the checker takes back stays put.
+      return revealedKeys.has(keyOf(word));
   };
 
   const status = (() => {
@@ -729,7 +756,7 @@ export function MushafReciter() {
                         >
                           <span
                             className={`select-none ${shown ? "" : "opacity-0"} ${
-                              wrongKeys.has(`${word.ayah}:${word.word}`) ? "text-[#c0392b] dark:text-[#ff8a80]" : ""
+                              wrongKeys.has(keyOf(word)) ? "text-[#c0392b] dark:text-[#ff8a80]" : ""
                             }`}
                           >
                             {glyph}

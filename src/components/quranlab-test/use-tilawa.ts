@@ -7,13 +7,20 @@ import type { Tilawa } from "@tilawa/core/web";
 type WebModule = typeof import("@tilawa/core/web");
 
 export type EnginePhase = "idle" | "loading" | "ready" | "listening" | "error";
-export type EngineWord = { ayah: number; word: number };
+export type EngineWord = { ayah: number; word: number; surah?: number };
 
 /**
  * What the model reports, unjudged: the word it just heard, or the word it flagged
  * as an error. The screen decides whether that word is the one that is due.
  */
-export type EngineSignal = { observed: EngineWord | null; error: EngineWord | null };
+export type EngineSignal = {
+  observed: EngineWord | null;
+  error: EngineWord | null;
+  /** The words the evidence actually covers, start to the word just heard. */
+  span: { start: EngineWord; end: EngineWord } | null;
+  /** Words shown earlier that he said as another place: they go dark again. */
+  withdrawn: EngineWord[] | null;
+};
 
 export type EngineMistake = { id: string; errorClass: string; location: EngineWord; afterMs: number | null };
 
@@ -84,7 +91,20 @@ export function useTilawaEngine({ onSignal, onMistake, onJudge, onProgress, onEv
       // the model is sure of it, so a retried word can still come through.
       if (event.state !== "locked" && !(event.state === "ambiguous" && top.confidence >= 0.3)) return;
       const observed = top.word;
-      signalRef.current({ observed: { ayah: observed.ayah, word: observed.word }, error: null });
+      const span = top.span
+        ? {
+            start: { ayah: top.span.start.ayah, word: top.span.start.word },
+            end: { ayah: top.span.end.ayah, word: top.span.end.word },
+          }
+        : null;
+      const withdrawn =
+        event.withdrawn?.map((ref) => ({ ayah: ref.ayah, word: ref.word, surah: ref.surah })) ?? null;
+      signalRef.current({
+        observed: { ayah: observed.ayah, word: observed.word, surah: observed.surah },
+        error: null,
+        span,
+        withdrawn,
+      });
       return;
     }
     if (event.type !== "checker") return;
@@ -103,7 +123,12 @@ export function useTilawaEngine({ onSignal, onMistake, onJudge, onProgress, onEv
       afterMs: first === undefined ? null : event.timeMs - first,
     });
     if (event.errorClass === "wrong_word" || event.errorClass === "omitted_word") {
-      signalRef.current({ observed: null, error: { ayah: event.location.ayah, word: event.location.word } });
+      signalRef.current({
+        observed: null,
+        error: { ayah: event.location.ayah, word: event.location.word, surah: event.location.surah },
+        span: null,
+        withdrawn: null,
+      });
     }
   }, []);
 
