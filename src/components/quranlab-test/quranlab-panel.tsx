@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 const LOADER_URL = "https://web.quranlab.ai/4/loader.js";
 const KEY_STORAGE = "saii:quranlab-test:key";
@@ -132,6 +132,12 @@ type Props = {
 
 export function QuranLabPanel({ surah, ayahFrom, ayahTo, onPosition }: Props) {
   const [keyInput, setKeyInput] = useState("");
+  const pageOrigin = useSyncExternalStore(
+    () => () => {},
+    () => window.location.origin,
+    () => "",
+  );
+  const [copyState, setCopyState] = useState<"idle" | "ok" | "fail">("idle");
   const [phase, setPhase] = useState<Phase>("idle");
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [info, setInfo] = useState<ModelInfo | null>(null);
@@ -179,6 +185,16 @@ export function QuranLabPanel({ surah, ayahFrom, ayahTo, onPosition }: Props) {
       cancelled = true;
     };
   }, [ayahFrom, ayahTo, referenceReady, surah]);
+
+  const copyOrigin = useCallback(async () => {
+    if (!pageOrigin) return;
+    try {
+      await navigator.clipboard.writeText(pageOrigin);
+      setCopyState("ok");
+    } catch {
+      setCopyState("fail");
+    }
+  }, [pageOrigin]);
 
   const prepare = useCallback(async () => {
     const key = (keyInput.trim() || window.localStorage.getItem(KEY_STORAGE) || "").trim();
@@ -325,6 +341,27 @@ export function QuranLabPanel({ surah, ayahFrom, ayahTo, onPosition }: Props) {
         المفتاح من sdk.quranlab.ai: تسجيل دخول بحساب Hugging Face، موافقة على الترخيص، وبعدها مفتاح من نوع web مضاف عليه أصل الصفحة دي.
         المفتاح بيتخزن على المتصفح ده بس.
       </p>
+
+      <div className="mt-2 rounded-lg border border-outline bg-surface-high px-2 py-2 dark:border-outline-night dark:bg-surface-night-high">
+        <p className="text-[11px] leading-4 text-ink-muted dark:text-ink-night-muted">
+          الأصل (origin) اللي يتحط على المفتاح: بالظبط كده، من غير سلاش في الآخر ومن غير أي مسار.
+        </p>
+        <div className="mt-1 flex items-center gap-2">
+          <code dir="ltr" className="min-w-0 flex-1 break-all text-[11px] text-ink dark:text-ink-night">
+            {pageOrigin || "…"}
+          </code>
+          <button
+            type="button"
+            onClick={() => void copyOrigin()}
+            className="shrink-0 rounded-lg border border-outline px-2 py-1 text-[11px] dark:border-outline-night"
+          >
+            {copyState === "ok" ? "اتنسخ" : "انسخ"}
+          </button>
+        </div>
+        {copyState === "fail" ? (
+          <p className="mt-1 text-[11px] text-ink-muted dark:text-ink-night-muted">النسخ اتمنع من المتصفح، علّم على النص فوق وانسخه بإيدك.</p>
+        ) : null}
+      </div>
 
       <div className="mt-3 flex flex-wrap gap-2">
         <input
