@@ -364,26 +364,31 @@ export function MushafReciter() {
         return;
       }
 
-      // The tracker is on this word or past it: reveal every word up to it, in order,
-      // right away. The checker's objection, if any, takes words back afterwards.
-      // Only the words the evidence actually covers are revealed. When that evidence
-      // starts past the word the page is waiting for, he jumped to another ayah: the
-      // page moves there and leaves the words in between dark.
+      // The tracker is on this word or past it: reveal the words the evidence actually
+      // covers, in order. That evidence can start behind the word the page is waiting for
+      // and end in another ayah, which is a jump and not a reading of everything between,
+      // so a jump never paints a word before the ayah he landed in.
       const spanStart = signal.span ? placeOf(list, signal.span.start) : observedAt;
       if (spanStart < 0) {
         log(`hold ${observedKey} (not on this page)`);
         setWaiting(true);
         return;
       }
-      const jump = spanStart > dueAt;
+      const landedAyahStart = list.findIndex((word) => word.ayah === observed.ayah);
+      const changedAyah = observed.ayah !== due.ayah;
+      const jump = changedAyah || spanStart > dueAt;
+      // A jump paints from the word he landed on, never from where the page was waiting.
+      const from = jump
+        ? Math.max(spanStart, landedAyahStart < 0 ? observedAt : landedAyahStart)
+        : Math.max(spanStart, dueAt);
       if (jump) {
         log(`jump ${observedKey} (was at ${dueKey})`);
-        saidRef.current = spanStart > 0 ? list[spanStart - 1] : null;
+        saidRef.current = from > 0 ? list[from - 1] : null;
         setSaid(saidRef.current);
       }
       pendingRef.current = null;
       setPending(null);
-      for (let index = jump ? spanStart : dueAt; index <= observedAt; index += 1) {
+      for (let index = from; index <= observedAt; index += 1) {
         const word = list[index];
         if (!word) continue;
         const key = keyOf(word);
@@ -417,12 +422,22 @@ export function MushafReciter() {
       verdictsRef.current.set(key, { state, error });
       if (!error) return;
       blockedRef.current.add(key);
+      // A verdict about a word the page never painted must not move the pointer. On a jump
+      // the checker names every word of the ayahs he skipped, and pulling the page back to
+      // them is what drew the skipped run again and held the take there.
+      const list = passageWords(startAyahRef.current, words);
+      const due = nextDue(saidRef.current, list);
+      const waitingHere = due !== null && due.ayah === location.ayah && due.word === location.word;
+      if (!revealedRef.current.has(key) && !waitingHere) {
+        log(`verdict ${key} (not shown)`);
+        return;
+      }
       // A suspicion is enough to keep the word dark; only a final verdict takes back
       // a word the page has already shown.
       if (state === "suspected") return;
       retract(location);
     },
-    [retract],
+    [log, retract, words],
   );
 
   const onProgress = useCallback((loaded: number, total: number) => setProgress({ loaded, total }), []);
