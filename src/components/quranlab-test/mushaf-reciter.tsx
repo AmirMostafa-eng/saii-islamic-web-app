@@ -163,6 +163,13 @@ export function MushafReciter() {
   const [progress, setProgress] = useState<{ loaded: number; total: number } | null>(null);
   const [mistakes, setMistakes] = useState<EngineMistake[]>([]);
   const [showMistakes, setShowMistakes] = useState(false);
+  // The furthest word the page has ever painted. It never moves back, so a word the
+  // checker takes back does not hide the text again.
+  const [shownUpto, setShownUpto] = useState<EngineWord | null>(null);
+  const shownRef = useRef<EngineWord | null>(null);
+  // Words the checker called wrong and he has not said correctly since: painted red.
+  const [wrongKeys, setWrongKeys] = useState<Set<string>>(() => new Set());
+  const wrongRef = useRef<Set<string>>(new Set());
   const saidRef = useRef<EngineWord | null>(null);
   const startAyahRef = useRef<number | null>(null);
 
@@ -251,7 +258,14 @@ export function MushafReciter() {
     setPending(null);
     setSaid(word);
     setWaiting(false);
-  }, [log]);
+    const list = passageWords(startAyahRef.current, words);
+    const shown = shownRef.current;
+    if (!shown || placeOf(list, word) > placeOf(list, shown)) {
+      shownRef.current = word;
+      setShownUpto(word);
+    }
+    if (wrongRef.current.delete(key)) setWrongKeys(new Set(wrongRef.current));
+  }, [log, words]);
 
   // The checker called a word wrong after the page had already shown it: hide it and
   // everything after it, and hold the position there until he says it right.
@@ -261,6 +275,15 @@ export function MushafReciter() {
       const at = placeOf(list, word);
       const before = at > 0 ? list[at - 1] : null;
       log(`retract ${word.ayah}:${word.word} (checker)`);
+      // The page keeps the word where it is and paints it red; only the checking
+      // cursor moves back, so the visible text never rewinds.
+      wrongRef.current.add(`${word.ayah}:${word.word}`);
+      setWrongKeys(new Set(wrongRef.current));
+      const shown = shownRef.current;
+      if (!shown || placeOf(list, word) > placeOf(list, shown)) {
+        shownRef.current = word;
+        setShownUpto(word);
+      }
       blockedRef.current.add(`${word.ayah}:${word.word}`);
       rejectedRef.current = { word, at: Date.now() };
       passedRef.current = false;
@@ -366,13 +389,9 @@ export function MushafReciter() {
       // A suspicion is enough to keep the word dark; only a final verdict takes back
       // a word the page has already shown.
       if (state === "suspected") return;
-      const said = saidRef.current;
-      const list = passageWords(startAyahRef.current, words);
-      const saidAt = said ? placeOf(list, said) : -1;
-      const at = placeOf(list, location);
-      if (at >= 0 && saidAt >= at) retract(location);
+      retract(location);
     },
-    [retract, words],
+    [retract],
   );
 
   const onProgress = useCallback((loaded: number, total: number) => setProgress({ loaded, total }), []);
@@ -487,6 +506,10 @@ export function MushafReciter() {
     setWaiting(false);
     verdictsRef.current = new Map();
     lockAtRef.current.clear();
+    shownRef.current = null;
+    setShownUpto(null);
+    wrongRef.current = new Set();
+    setWrongKeys(new Set());
     lastHeardRef.current = Date.now();
     setProgress(null);
     setMistakes([]);
@@ -499,13 +522,13 @@ export function MushafReciter() {
 
   const visible = (word: FlatWord) => {
       if (word.end) return true;
-      // A word the model is still waiting on never shows, even if a loose match
-      // reported it: the position holds there until he says it.
-      if (held && word.ayah === held.ayah && word.word === held.word) return false;
       if (word.ayah <= revealedUpto) return true;
-      if (!said) return false;
-      if (word.ayah < said.ayah) return true;
-      if (word.ayah === said.ayah) return word.word <= said.word;
+      // Only the furthest word ever shown decides this, so nothing on the page can
+      // hide or rewind when the checker takes a word back.
+      const shown = shownUpto;
+      if (!shown) return false;
+      if (word.ayah < shown.ayah) return true;
+      if (word.ayah === shown.ayah) return word.word <= shown.word;
       return false;
   };
 
@@ -704,7 +727,13 @@ export function MushafReciter() {
                           aria-hidden={!shown}
                           className={`relative me-[0.05em] ${listening ? "" : "cursor-pointer"} ${isMarker ? "border-b-2 border-gold/50" : ""}`}
                         >
-                          <span className={`select-none ${shown ? "" : "opacity-0"}`}>{glyph}</span>
+                          <span
+                            className={`select-none ${shown ? "" : "opacity-0"} ${
+                              wrongKeys.has(`${word.ayah}:${word.word}`) ? "text-[#c0392b] dark:text-[#ff8a80]" : ""
+                            }`}
+                          >
+                            {glyph}
+                          </span>
                           {pendingWord ? (
                             <span
                               aria-hidden
