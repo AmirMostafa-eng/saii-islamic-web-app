@@ -161,3 +161,4 @@ tsconfig.tsbuildinfo
 out/
 android/
 .capacitor/
+.app-aside/
