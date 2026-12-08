@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { EngineMistake, EnginePhase, EngineSignal } from "./use-tilawa";
+import type { EngineMistake, EnginePhase, EngineSignal, EngineWord } from "./use-tilawa";
 
 // Quran Lab (TajweedFormer) runs in its own cross-origin frame and needs a web key
 // bound to this page's exact https origin. Kept as a second engine so the same
@@ -72,6 +72,8 @@ type ExpectedUnit = { unit: number; ayah: number; word: number };
 type Options = {
   onSignal: (signal: EngineSignal) => void;
   onMistake: (mistake: EngineMistake) => void;
+  /** The Quran Lab path reports only settled errors, so nothing is judged early here. */
+  onJudge: (location: EngineWord, state: string, errorClass: string) => void;
   onProgress: (loaded: number, total: number) => void;
 };
 

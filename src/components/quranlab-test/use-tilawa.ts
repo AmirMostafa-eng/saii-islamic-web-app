@@ -20,18 +20,21 @@ export type EngineMistake = { id: string; errorClass: string; location: EngineWo
 type Options = {
   onSignal: (signal: EngineSignal) => void;
   onMistake: (mistake: EngineMistake) => void;
+  /** Every word the checker has an opinion about, before it is final. */
+  onJudge: (location: EngineWord, state: string, errorClass: string) => void;
   onProgress: (loaded: number, total: number) => void;
 };
 
 // Tilawa v2 runs on the device with no key. The model is fetched from tilawa.dev on
 // the first take and cached by the browser afterwards.
-export function useTilawaEngine({ onSignal, onMistake, onProgress }: Options) {
+export function useTilawaEngine({ onSignal, onMistake, onJudge, onProgress }: Options) {
   const webRef = useRef<WebModule | null>(null);
   const engineRef = useRef<Tilawa | null>(null);
   const sessionRef = useRef<TilawaSession | null>(null);
   const micRef = useRef<{ stop: () => Promise<unknown> } | null>(null);
   const signalRef = useRef(onSignal);
   const mistakeRef = useRef(onMistake);
+  const judgeRef = useRef(onJudge);
   const progressRef = useRef(onProgress);
   const suspectedRef = useRef(new Map<string, number>());
   const [phase, setPhase] = useState<EnginePhase>("idle");
@@ -41,8 +44,9 @@ export function useTilawaEngine({ onSignal, onMistake, onProgress }: Options) {
   useEffect(() => {
     signalRef.current = onSignal;
     mistakeRef.current = onMistake;
+    judgeRef.current = onJudge;
     progressRef.current = onProgress;
-  }, [onSignal, onMistake, onProgress]);
+  }, [onSignal, onMistake, onJudge, onProgress]);
 
   // The web module is tiny next to the model; load it early so a tap can open the
   // microphone synchronously, which iOS requires.
@@ -64,17 +68,22 @@ export function useTilawaEngine({ onSignal, onMistake, onProgress }: Options) {
 
   const handle = useCallback((event: EngineEvent) => {
     if (event.type === "position") {
-      if (event.state !== "locked") return;
-      const observed = event.observed[0]?.word ?? null;
-      if (!observed) return;
+      const top = event.observed[0];
+      if (!top) return;
+      // A locked position is the tracker's settled read. A weaker read is only taken when
+      // the model is sure of it, so a retried word can still come through.
+      if (event.state !== "locked" && !(event.state === "ambiguous" && top.confidence >= 0.3)) return;
+      const observed = top.word;
       signalRef.current({ observed: { ayah: observed.ayah, word: observed.word }, error: null });
       return;
     }
     if (event.type !== "checker") return;
     if (event.state === "suspected") {
       if (!suspectedRef.current.has(event.id)) suspectedRef.current.set(event.id, event.timeMs);
+      judgeRef.current(event.location, event.state, event.errorClass);
       return;
     }
+    judgeRef.current(event.location, event.state, event.errorClass);
     const first = suspectedRef.current.get(event.id);
     mistakeRef.current({
       id: event.id,
