@@ -16,6 +16,8 @@ export type EngineWord = { ayah: number; word: number; surah?: number };
 export type EngineSignal = {
   observed: EngineWord | null;
   error: EngineWord | null;
+  /** How well the speech fitted the word he landed on: the tracker's own numbers. */
+  fit: { confidence: number; cost: number; per: number; state: string; hold: boolean } | null;
   /** The words the evidence actually covers, start to the word just heard. */
   span: { start: EngineWord; end: EngineWord } | null;
   /** Words shown earlier that he said as another place: they go dark again. */
@@ -24,11 +26,20 @@ export type EngineSignal = {
 
 export type EngineMistake = { id: string; errorClass: string; location: EngineWord; afterMs: number | null };
 
+/** What the checker heard against what the word says, when it says so. */
+export type JudgeDetail = {
+  expected?: string;
+  observed?: string;
+  confidence: number;
+  occurrence?: number;
+  due: boolean;
+};
+
 type Options = {
   onSignal: (signal: EngineSignal) => void;
   onMistake: (mistake: EngineMistake) => void;
   /** Every word the checker has an opinion about, before it is final. */
-  onJudge: (location: EngineWord, state: string, errorClass: string) => void;
+  onJudge: (location: EngineWord, state: string, errorClass: string, detail: JudgeDetail) => void;
   onProgress: (loaded: number, total: number) => void;
   /** Every raw event the engine emits, for the test build's diagnostics line. */
   onEvent?: (line: string) => void;
@@ -102,6 +113,13 @@ export function useTilawaEngine({ onSignal, onMistake, onJudge, onProgress, onEv
       signalRef.current({
         observed: { ayah: observed.ayah, word: observed.word, surah: observed.surah },
         error: null,
+        fit: {
+          confidence: top.confidence,
+          cost: top.cost,
+          per: top.per,
+          state: event.state,
+          hold: event.hold === "start",
+        },
         span,
         withdrawn,
       });
@@ -109,12 +127,19 @@ export function useTilawaEngine({ onSignal, onMistake, onJudge, onProgress, onEv
     }
     if (event.type !== "checker") return;
     eventRef.current?.(`chk ${event.state} ${event.errorClass} @${event.location.ayah}:${event.location.word}`);
+    const detail: JudgeDetail = {
+      expected: event.expected,
+      observed: event.observed,
+      confidence: event.confidence,
+      occurrence: event.occurrence,
+      due: event.due === true,
+    };
     if (event.state === "suspected") {
       if (!suspectedRef.current.has(event.id)) suspectedRef.current.set(event.id, event.timeMs);
-      judgeRef.current(event.location, event.state, event.errorClass);
+      judgeRef.current(event.location, event.state, event.errorClass, detail);
       return;
     }
-    judgeRef.current(event.location, event.state, event.errorClass);
+    judgeRef.current(event.location, event.state, event.errorClass, detail);
     const first = suspectedRef.current.get(event.id);
     mistakeRef.current({
       id: event.id,
@@ -126,6 +151,7 @@ export function useTilawaEngine({ onSignal, onMistake, onJudge, onProgress, onEv
       signalRef.current({
         observed: null,
         error: { ayah: event.location.ayah, word: event.location.word, surah: event.location.surah },
+        fit: null,
         span: null,
         withdrawn: null,
       });
@@ -147,6 +173,9 @@ export function useTilawaEngine({ onSignal, onMistake, onJudge, onProgress, onEv
             webRef.current = webModule;
             engine = await webModule.createTilawa({
               tier: "lite",
+              // Keep the greedy decode of the speech itself: the only literal record of what
+              // he said, since the engine reports positions and never text.
+              recordEvidence: true,
               onProgress: (value) => progressRef.current(value.loaded, value.total),
             });
             engineRef.current = engine;
@@ -196,5 +225,8 @@ export function useTilawaEngine({ onSignal, onMistake, onJudge, onProgress, onEv
     setPhase(engineRef.current ? "ready" : "idle");
   }, []);
 
-  return { phase, error, info, start, stop };
+  /** The phonemes the model actually decoded so far, in order. */
+  const evidence = useCallback(() => sessionRef.current?.evidence() ?? [], []);
+
+  return { phase, error, info, start, stop, evidence };
 }
