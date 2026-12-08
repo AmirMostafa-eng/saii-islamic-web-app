@@ -383,6 +383,7 @@ export function MushafReciter() {
     if (preparing && progress) return `بينزّل الموديل ${(progress.loaded / 1048576).toFixed(1)} من ${(progress.total / 1048576).toFixed(1)} ميجا`;
     if (preparing) return "بيجهّز المحرك…";
     if (listening) {
+      if (engine !== "tilawa" && chunk.busy) return "بيفرّغ الصوت…";
       if (held) return `واقف عند الكلمة ${digits(held.word)} من ${digits(wordCount(held.ayah))} · الآية ${digits(held.ayah)} · مستني الكلمة دي بالترتيب`;
       if (said) return `الكلمة ${digits(said.word)} من ${digits(wordCount(said.ayah))} · الآية ${digits(said.ayah)}`;
       return "بيسمع…";

@@ -3,8 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { EnginePhase } from "./use-tilawa";
 
-type Asr = (audio: Float32Array, options?: Record<string, unknown>) => Promise<{ text?: string } | Array<{ text?: string }>>;
-
 type Options = {
   model: string;
   label: string;
@@ -20,15 +18,15 @@ const TICK_MS = 700;
 const SAMPLE_RATE = 16000;
 
 /**
- * A chunk recogniser: it transcribes the audio heard so far, so its answer is final for
- * that audio. The screen aligns the transcript to the ayah words itself.
+ * A chunk recogniser running in a worker, so decoding never blocks the page. It
+ * transcribes the audio heard so far; the screen aligns the transcript to the ayah.
  */
 export function useCtcEngine({ model, label, whisper = false, dtype = "q4", onText, onProgress }: Options) {
   const [phase, setPhase] = useState<EnginePhase>("idle");
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
-  const asrRef = useRef<Asr | null>(null);
-  const modelRef = useRef<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const workerRef = useRef<Worker | null>(null);
   const ctxRef = useRef<AudioContext | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const timerRef = useRef<number | null>(null);
@@ -41,47 +39,50 @@ export function useCtcEngine({ model, label, whisper = false, dtype = "q4", onTe
     progressRef.current = onProgress;
   }, [onText, onProgress]);
 
-  const stop = useCallback(async () => {
+  /** Everything the take owns, gone: mic, timer, worker. */
+  const teardown = useCallback(() => {
     if (timerRef.current !== null) {
       window.clearInterval(timerRef.current);
       timerRef.current = null;
     }
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
-    const ctx = ctxRef.current;
+    void ctxRef.current?.close().catch(() => undefined);
     ctxRef.current = null;
-    try {
-      await ctx?.close();
-    } catch {
-      /* closing twice is fine */
+    pcmRef.current = [];
+    const worker = workerRef.current;
+    workerRef.current = null;
+    if (worker) {
+      worker.postMessage({ type: "dispose" });
+      worker.terminate();
     }
-    setPhase(asrRef.current ? "ready" : "idle");
+    setBusy(false);
   }, []);
+
+  // Switching engine or leaving the page drops the old model instead of keeping it.
+  useEffect(() => () => teardown(), [teardown]);
+
+  const stop = useCallback(async () => {
+    teardown();
+    setPhase(workerRef.current ? "ready" : "idle");
+  }, [teardown]);
 
   const start = useCallback(async () => {
     setError(null);
     setPhase("loading");
+    teardown();
+    let worker: Worker;
     try {
-      if (asrRef.current && modelRef.current !== model) {
-        asrRef.current = null;
-      }
-      let asr = asrRef.current;
-      if (!asr) {
-        const { pipeline } = await import("@huggingface/transformers");
-        const loaded = await pipeline("automatic-speech-recognition", model, {
-          dtype,
-          device: "wasm",
-          progress_callback: (event: { status?: string; loaded?: number; total?: number }) => {
-            if (event.status === "progress" && event.loaded && event.total) {
-              progressRef.current(event.loaded, event.total);
-            }
-          },
-        });
-        asr = loaded as unknown as Asr;
-        asrRef.current = asr;
-        modelRef.current = model;
-        setInfo(`${label} · ${dtype} · wasm`);
-      }
+      worker = new Worker(new URL("./asr-worker.ts", import.meta.url), { type: "module" });
+    } catch (value) {
+      setError(`مش عارف أشغّل الـ worker: ${value instanceof Error ? value.message : String(value)}`);
+      setPhase("error");
+      return;
+    }
+    workerRef.current = worker;
+    let inflight = 0;
+
+    const openMic = async () => {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
       streamRef.current = stream;
       const ctx = new AudioContext({ sampleRate: SAMPLE_RATE });
@@ -95,37 +96,59 @@ export function useCtcEngine({ model, label, whisper = false, dtype = "q4", onTe
       source.connect(processor);
       processor.connect(ctx.destination);
       setPhase("listening");
-      let busy = false;
       timerRef.current = window.setInterval(() => {
-        if (busy) return;
+        if (inflight > 0 || !workerRef.current) return;
         const chunks = pcmRef.current;
         if (!chunks.length) return;
-        busy = true;
-        void (async () => {
-          try {
-            const total = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
-            const all = new Float32Array(total);
-            let offset = 0;
-            for (const chunk of chunks) {
-              all.set(chunk, offset);
-              offset += chunk.length;
-            }
-            const heard = all.slice(Math.max(0, all.length - SAMPLE_RATE * WINDOW_SECONDS));
-            const out = await (asr as Asr)(heard, whisper ? { language: "ar", task: "transcribe" } : undefined);
-            const text = Array.isArray(out) ? out[0]?.text ?? "" : out?.text ?? "";
-            if (text) textRef.current(text);
-          } catch {
-            /* a chunk can fail without ending the take */
-          } finally {
-            busy = false;
-          }
-        })();
+        const total = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
+        const all = new Float32Array(total);
+        let offset = 0;
+        for (const chunk of chunks) {
+          all.set(chunk, offset);
+          offset += chunk.length;
+        }
+        const heard = all.slice(Math.max(0, all.length - SAMPLE_RATE * WINDOW_SECONDS));
+        inflight += 1;
+        setBusy(true);
+        workerRef.current.postMessage({ type: "transcribe", id: Date.now(), audio: heard }, [heard.buffer]);
       }, TICK_MS);
-    } catch (value) {
-      setError(`مش عارف أشغّل ${label}: ${value instanceof Error ? value.message : String(value)}`);
-      setPhase(asrRef.current ? "ready" : "error");
-    }
-  }, [dtype, label, model, whisper]);
+    };
 
-  return { phase, error, info, start, stop };
+    worker.onmessage = (event: MessageEvent<{ type: string; loaded?: number; total?: number; text?: string; message?: string }>) => {
+      const message = event.data;
+      if (message.type === "progress" && message.loaded && message.total) {
+        progressRef.current(message.loaded, message.total);
+        return;
+      }
+      if (message.type === "ready") {
+        setInfo(`${label} · ${dtype} · worker`);
+        void openMic().catch((value) => {
+          setError(
+            value instanceof DOMException && value.name === "NotAllowedError"
+              ? "المايك مرفوض. فعّله للسايت من إعدادات المتصفح واضغط ابدأ تاني."
+              : `مش عارف أفتح المايك: ${value instanceof Error ? value.message : String(value)}`,
+          );
+          setPhase("error");
+        });
+        return;
+      }
+      if (message.type === "text") {
+        inflight = Math.max(0, inflight - 1);
+        setBusy(inflight > 0);
+        if (message.text) textRef.current(message.text);
+        return;
+      }
+      if (message.type === "error") {
+        setError(`مش عارف أشغّل ${label}: ${message.message ?? "خطأ غير معروف"}`);
+        setPhase("error");
+      }
+    };
+    worker.onerror = () => {
+      setError(`الـ worker بتاع ${label} وقع.`);
+      setPhase("error");
+    };
+    worker.postMessage({ type: "load", model, dtype, whisper });
+  }, [dtype, label, model, teardown, whisper]);
+
+  return { phase, error, info, busy, start, stop };
 }
