@@ -10,6 +10,7 @@ type Options = {
   label: string;
   /** Whisper models need the language pinned, or they answer in English. */
   whisper?: boolean;
+  dtype?: "q4" | "q8";
   onText: (text: string) => void;
   onProgress: (loaded: number, total: number) => void;
 };
@@ -22,11 +23,12 @@ const SAMPLE_RATE = 16000;
  * A chunk recogniser: it transcribes the audio heard so far, so its answer is final for
  * that audio. The screen aligns the transcript to the ayah words itself.
  */
-export function useCtcEngine({ model, label, whisper = false, onText, onProgress }: Options) {
+export function useCtcEngine({ model, label, whisper = false, dtype = "q4", onText, onProgress }: Options) {
   const [phase, setPhase] = useState<EnginePhase>("idle");
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const asrRef = useRef<Asr | null>(null);
+  const modelRef = useRef<string | null>(null);
   const ctxRef = useRef<AudioContext | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const timerRef = useRef<number | null>(null);
@@ -60,11 +62,14 @@ export function useCtcEngine({ model, label, whisper = false, onText, onProgress
     setError(null);
     setPhase("loading");
     try {
+      if (asrRef.current && modelRef.current !== model) {
+        asrRef.current = null;
+      }
       let asr = asrRef.current;
       if (!asr) {
         const { pipeline } = await import("@huggingface/transformers");
         const loaded = await pipeline("automatic-speech-recognition", model, {
-          dtype: "q4",
+          dtype,
           device: "wasm",
           progress_callback: (event: { status?: string; loaded?: number; total?: number }) => {
             if (event.status === "progress" && event.loaded && event.total) {
@@ -74,7 +79,8 @@ export function useCtcEngine({ model, label, whisper = false, onText, onProgress
         });
         asr = loaded as unknown as Asr;
         asrRef.current = asr;
-        setInfo(`${label} · q4 · wasm`);
+        modelRef.current = model;
+        setInfo(`${label} · ${dtype} · wasm`);
       }
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
       streamRef.current = stream;
@@ -119,7 +125,7 @@ export function useCtcEngine({ model, label, whisper = false, onText, onProgress
       setError(`مش عارف أشغّل ${label}: ${value instanceof Error ? value.message : String(value)}`);
       setPhase(asrRef.current ? "ready" : "error");
     }
-  }, [label, model, whisper]);
+  }, [dtype, label, model, whisper]);
 
   return { phase, error, info, start, stop };
 }

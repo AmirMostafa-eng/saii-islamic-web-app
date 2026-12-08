@@ -58,6 +58,55 @@ function normalizeArabic(value: string) {
     .trim();
 }
 
+/** Every Quran-tuned engine that loads in the browser, smallest first. */
+const ENGINES: Array<{ id: string; label: string; size: string; note: string; model: string; whisper: boolean; dtype: "q4" | "q8" }> = [
+  {
+    id: "qtiny",
+    label: "Quran Tiny",
+    size: "٤٠ ميجا",
+    note: "tarteel tiny للقرآن، تصدير Sharjeelbaig",
+    model: "Sharjeelbaig/whisper-tiny-ar-quran-onnx",
+    whisper: true,
+    dtype: "q8",
+  },
+  {
+    id: "qtiny2",
+    label: "Quran Tiny 2",
+    size: "١١٠ ميجا",
+    note: "tarteel tiny للقرآن، تصدير omartariq612",
+    model: "omartariq612/tarteel-ai-whisper-tiny-ar-quran-onnx",
+    whisper: true,
+    dtype: "q8",
+  },
+  {
+    id: "qbase",
+    label: "Quran Base",
+    size: "١١٥ ميجا",
+    note: "tarteel base للقرآن، تصدير tasme3 معمول للمتصفح",
+    model: "nael239/tasme3-whisper-base-ar-quran-web",
+    whisper: true,
+    dtype: "q8",
+  },
+  {
+    id: "qbase2",
+    label: "Quran Base 2",
+    size: "١٢٠ ميجا",
+    note: "tarteel base للقرآن، تصدير YunusZJ",
+    model: "YunusZJ/whisper-base-ar-quran-ONNX",
+    whisper: true,
+    dtype: "q8",
+  },
+  {
+    id: "ctc",
+    label: "CTC",
+    size: "٢٤١ ميجا",
+    note: "CTC للقرآن، بيدي نص بالحركات وبيشتغل على الصوت المتراكم",
+    model: "mostafanewir70/quran-recitation-ctc-onnx",
+    whisper: false,
+    dtype: "q4",
+  },
+];
+
 const digits = (value: number) => value.toLocaleString("ar-EG");
 
 export function MushafReciter() {
@@ -67,7 +116,7 @@ export function MushafReciter() {
   const [payload, setPayload] = useState<PagePayload | null>(null);
   const [fontPage, setFontPage] = useState(0);
   const [pageError, setPageError] = useState<string | null>(null);
-  const [engine, setEngine] = useState<"tilawa" | "ctc" | "tiny">("tilawa");
+  const [engine, setEngine] = useState("tilawa");
   const [revealedUpto, setRevealedUpto] = useState(0);
   const [said, setSaid] = useState<{ ayah: number; word: number } | null>(null);
   const [waiting, setWaiting] = useState(false);
@@ -241,10 +290,17 @@ export function MushafReciter() {
   );
 
   const tilawa = useTilawaEngine({ onSignal, onMistake, onJudge, onProgress });
-  const ctc = useCtcEngine({ model: "mostafanewir70/quran-recitation-ctc-onnx", label: "CTC", onText, onProgress });
-  const tiny = useCtcEngine({ model: "Xenova/whisper-tiny", label: "Tiny", whisper: true, onText, onProgress });
+  const selected = ENGINES.find((item) => item.id === engine) ?? ENGINES[0];
+  const chunk = useCtcEngine({
+    model: selected.model,
+    label: selected.label,
+    whisper: selected.whisper,
+    dtype: selected.dtype,
+    onText,
+    onProgress,
+  });
 
-  const active = engine === "tilawa" ? tilawa : engine === "ctc" ? ctc : tiny;
+  const active = engine === "tilawa" ? tilawa : chunk;
   const listening = active.phase === "listening";
   const preparing = active.phase === "loading";
 
@@ -307,12 +363,8 @@ export function MushafReciter() {
       tilawa.start(surahNumber, startAyah, endAyah);
       return;
     }
-    if (engine === "ctc") {
-      void ctc.start();
-      return;
-    }
-    void tiny.start();
-  }, [ctc, endAyah, engine, startAyah, surahNumber, tilawa, tiny]);
+    void chunk.start();
+  }, [chunk, endAyah, engine, startAyah, surahNumber, tilawa]);
 
   const visible = (word: FlatWord) => {
       if (word.end) return true;
@@ -382,22 +434,26 @@ export function MushafReciter() {
           </div>
         </div>
 
-        <div className="mt-2 flex items-center gap-2">
-          <div className="flex rounded-full border border-outline bg-surface-high p-0.5 dark:border-outline-night dark:bg-surface-night-high">
-            {(["tilawa", "ctc", "tiny"] as const).map((item) => (
+        <div className="mt-2 flex flex-wrap gap-1">
+          <div className="flex flex-wrap gap-1 rounded-2xl border border-outline bg-surface-high p-0.5 dark:border-outline-night dark:bg-surface-night-high">
+            {[{ id: "tilawa", label: "Tilawa", size: "—" }, ...ENGINES].map((item) => (
               <button
-                key={item}
+                key={item.id}
                 type="button"
-                onClick={() => setEngine(item)}
+                onClick={() => setEngine(item.id)}
                 disabled={listening}
                 className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors disabled:opacity-60 ${
-                  engine === item ? "bg-primary-900 text-white dark:bg-primary-500" : "text-ink-muted dark:text-ink-night-muted"
+                  engine === item.id ? "bg-primary-900 text-white dark:bg-primary-500" : "text-ink-muted dark:text-ink-night-muted"
                 }`}
               >
-                {item === "tilawa" ? "Tilawa" : item === "ctc" ? "CTC" : "Tiny"}
+                {item.label}
+                <span className="ms-1 font-normal opacity-70">{item.size}</span>
               </button>
             ))}
           </div>
+        </div>
+
+        <div className="mt-2 flex items-center gap-2">
           <button
             type="button"
             onClick={() => (listening ? void active.stop() : startTake())}
@@ -418,7 +474,7 @@ export function MushafReciter() {
 
         {engine !== "tilawa" ? (
           <p className="mt-1 text-[10px] leading-4 text-ink-muted dark:text-ink-night-muted">
-            {engine === "ctc" ? "CTC: موديل ٢٤١ ميجا، أول تحميل مرة واحدة." : "Tiny: موديل ٤٠ ميجا تقريبًا، أول تحميل مرة واحدة."} محتاج ميموري فاضية في المتصفح: لو التاب وقع، اقفل تابات تانية وجرّب تاني.
+            {selected.note} · {selected.size} · أول تحميل مرة واحدة وبعدها بيتكاش. محتاج ميموري فاضية: لو التاب وقع، اقفل تابات تانية وجرّب تاني.
           </p>
         ) : null}
 
