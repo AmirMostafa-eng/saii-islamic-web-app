@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/icons";
-import { divineNames } from "@/data/divine-names";
+import { divineNames, namesWithoutMeaning } from "@/data/divine-names";
 
 function normalizeArabic(value: string) {
   return value
@@ -14,7 +14,7 @@ function normalizeArabic(value: string) {
     .toLocaleLowerCase("ar");
 }
 
-const numbered = divineNames.map((name, index) => ({ name, index }));
+const numbered = divineNames.map((entry, index) => ({ ...entry, index }));
 
 export function DivineNamesPage() {
   const [query, setQuery] = useState("");
@@ -23,7 +23,7 @@ export function DivineNamesPage() {
   const results = useMemo(() => {
     const search = normalizeArabic(query.trim());
     if (!search) return numbered;
-    return numbered.filter((entry) => normalizeArabic(entry.name).includes(search));
+    return numbered.filter((entry) => normalizeArabic(entry.name).includes(search) || normalizeArabic(entry.meaning ?? "").includes(search));
   }, [query]);
 
   function copyName(name: string, index: number) {
@@ -53,7 +53,7 @@ export function DivineNamesPage() {
         <div>
           <p className="mb-2 block text-sm font-semibold text-gold">تسعةٌ وتسعون اسماً</p>
           <h1 className="text-2xl font-bold text-primary-900 dark:text-ink-night sm:text-3xl">أسماء الله الحسنى</h1>
-          <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">التعداد المشهور كما ورد عند الترمذي، واضغط على أي اسم لنسخه.</p>
+          <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">التعداد المشهور كما ورد عند الترمذي، ومع كل اسم معناه من كتب العلماء، واضغط على أي اسم لنسخه.</p>
         </div>
         <Link href="/" className="inline-flex min-h-11 items-center gap-2 self-start rounded-full border border-outline px-4 text-sm font-semibold text-primary-900 hover:bg-surface dark:border-outline-night dark:text-primary-300 dark:hover:bg-surface-night">العودة للرئيسية <Icon name="arrow" className="size-4 rotate-180" /></Link>
       </header>
@@ -67,7 +67,7 @@ export function DivineNamesPage() {
       <section aria-labelledby="divine-names-title" className="rounded-[24px] border border-outline bg-surface p-5 shadow-calm dark:border-outline-night dark:bg-surface-night sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 id="divine-names-title" className="font-bold text-primary-900 dark:text-ink-night">الأسماء</h2>
+            <h2 id="divine-names-title" className="font-bold text-primary-900 dark:text-ink-night">الأسماء ومعانيها</h2>
             <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">
               {results.length === divineNames.length
                 ? `${divineNames.length.toLocaleString("ar-EG")} اسماً`
@@ -75,14 +75,14 @@ export function DivineNamesPage() {
             </p>
           </div>
           <label className="w-full sm:max-w-sm">
-            <span className="sr-only">ابحث في الأسماء</span>
+            <span className="sr-only">ابحث في الأسماء ومعانيها</span>
             <span className="relative block">
               <Icon name="search" className="absolute right-4 top-1/2 size-5 -translate-y-1/2 text-ink-muted dark:text-ink-night-muted" />
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 type="search"
-                placeholder="ابحث عن اسم"
+                placeholder="ابحث عن اسم أو معنى"
                 className="min-h-12 w-full rounded-xl border border-outline bg-surface-canvas ps-11 pe-4 text-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-outline-night dark:bg-surface-night-canvas"
               />
             </span>
@@ -90,18 +90,22 @@ export function DivineNamesPage() {
         </div>
 
         <ul className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
-          {results.map(({ name, index }) => (
+          {results.map(({ name, meaning, index }) => (
             <li key={index}>
               <button
                 type="button"
                 onClick={() => copyName(name, index)}
                 aria-label={`نسخ الاسم ${name}`}
-                className={`flex min-h-[5.75rem] w-full flex-col items-center justify-center gap-1.5 rounded-2xl border px-3 py-3.5 transition ${copied === index ? "border-primary-300 bg-gold-light dark:border-primary-700 dark:bg-surface-night-high" : "border-outline bg-surface-canvas hover:border-primary-300 hover:bg-gold-light dark:border-outline-night dark:bg-surface-night-canvas dark:hover:border-primary-700 dark:hover:bg-surface-night-high"}`}
+                title={meaning ? `${name}: ${meaning}` : name}
+                className={`flex min-h-[5.5rem] w-full flex-col items-start gap-1 rounded-2xl border px-3 py-3 text-right transition ${copied === index ? "border-primary-300 bg-gold-light dark:border-primary-700 dark:bg-surface-night-high" : "border-outline bg-surface-canvas hover:border-primary-300 hover:bg-gold-light dark:border-outline-night dark:bg-surface-night-canvas dark:hover:border-primary-700 dark:hover:bg-surface-night-high"}`}
               >
-                <span className="rounded-full bg-primary-100 px-2.5 py-0.5 text-[10px] font-bold tabular-nums text-primary-900 dark:bg-surface-night-high dark:text-primary-300">
-                  {copied === index ? "نُسخ" : (index + 1).toLocaleString("ar-EG")}
+                <span className="flex w-full items-center justify-between gap-2">
+                  <span className="font-quran text-[20px] leading-[1.5] sm:text-[22px] text-primary-900 dark:text-ink-night">{name}</span>
+                  <span className="rounded-full bg-primary-100 px-2 py-0.5 text-[10px] font-bold tabular-nums text-primary-900 dark:bg-surface-night-high dark:text-primary-300">
+                    {copied === index ? "نُسخ" : (index + 1).toLocaleString("ar-EG")}
+                  </span>
                 </span>
-                <span className="font-quran text-[22px] leading-[1.5] text-primary-900 dark:text-ink-night sm:text-2xl">{name}</span>
+                {meaning && <span className="line-clamp-2 text-[10.5px] leading-4 text-ink-muted dark:text-ink-night-muted">{meaning}</span>}
               </button>
             </li>
           ))}
@@ -110,9 +114,15 @@ export function DivineNamesPage() {
       </section>
 
       <section aria-labelledby="divine-names-source-title" className="rounded-[24px] border border-outline bg-surface-canvas p-5 dark:border-outline-night dark:bg-surface-night-canvas sm:p-6">
-        <h2 id="divine-names-source-title" className="text-sm font-bold text-primary-900 dark:text-ink-night">المصدر</h2>
+        <h2 id="divine-names-source-title" className="text-sm font-bold text-primary-900 dark:text-ink-night">المصادر</h2>
         <p className="mt-2 text-xs leading-6 text-ink-muted dark:text-ink-night-muted">
           التعداد كما ورد في حديث أبي هريرة رضي الله عنه: «إِنَّ لِلَّهِ تَعَالَى تِسْعَةً وَتِسْعِينَ اسْمًا، مِائَةً غَيْرَ وَاحِدَةٍ، مَنْ أَحْصَاهَا دَخَلَ الْجَنَّةَ»، ثم ذكر الأسماء. رواه الترمذي في كتاب الدعوات، حديث ٣٥٠٧.
+        </p>
+        <p className="mt-3 text-xs leading-6 text-ink-muted dark:text-ink-night-muted">
+          المعاني منقولة بنصّها من «معجم أسماء الله الحسنى» على موقع إسلام ويب، الأجزاء ١-٣، وهو يجري على ما نصّ عليه العلماء كالقرطبي والرازي والبيهقي. ولم يُكتب في هذه الصفحة معنى من عندنا.
+        </p>
+        <p className="mt-3 text-xs leading-6 text-ink-muted dark:text-ink-night-muted">
+          الأسماء التي لم يذكر المعجم لها معنى في الأجزاء الثلاثة تركت بلا سطر معنى، وهي {namesWithoutMeaning.length.toLocaleString("ar-EG")} اسماً: {namesWithoutMeaning.join("، ")}.
         </p>
         <p className="mt-3 text-xs leading-6 text-ink-muted dark:text-ink-night-muted">
           تنبيه: العدد «تسعة وتسعون» ثابت في الصحيحين، أما تعداد الأسماء فانفرد به هذا الحديث، وقد حكم الترمذي عليه بالغرابة وضعّفه المحققون، وأسماء الله لا تنحصر في هذا العدد. الصفحة تعرض التعداد المشهور كما هو، لا على أنه حصر.
