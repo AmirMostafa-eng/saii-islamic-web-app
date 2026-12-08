@@ -33,3 +33,10 @@ Checker.kt now covers checker.ts in full except: the seam-excision block (needs 
 boundaryWindows/legalReadings path, the pausal-manner block at checker.ts ~2300-2340 (needs `slot` context),
 and v2 features (gating/heads/durations/occurrences/declaredFlankAnchor). parallelCandidates is ported.
 NEXT: tables.json generator, harness Main.kt, compile with kotlinc, fix errors, parity run, then the glue port.
+
+## Tables generator: attempted, not working yet
+/tmp/tilawa/packages/sdk/src/bench/gen-tables.ts (copied to experiments/android-kotlin-poc/) imports
+waqfMarked/procliticOnset/LISTENER_CHANNEL from "@tilawa/core" and fails to resolve. Fix: import directly from
+../core/src/mushaf-marks.js and ../core/src/listener-channel.js with npx tsx run from packages/sdk, or export them
+from core's index. Output shape wanted: {waqf: b64 bitmask per word, proclitic: b64, listenerChannel: ChannelCounts},
+matching Tables.data in Marks.kt (waqf/proclitic are ByteArray from base64).
