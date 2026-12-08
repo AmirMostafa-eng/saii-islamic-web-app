@@ -4,6 +4,9 @@
 @import "@fontsource/amiri/400.css";
 @import "@fontsource/amiri/700.css";
 @import "@fontsource/aref-ruqaa/arabic-700.css";
+@import "@fontsource/el-messiri/arabic-400.css";
+@import "@fontsource/el-messiri/arabic-600.css";
+@import "@fontsource/el-messiri/arabic-700.css";
 
 @tailwind base;
 @tailwind components;
