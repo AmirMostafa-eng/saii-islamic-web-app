@@ -67,7 +67,7 @@ export function MushafReciter() {
   const [payload, setPayload] = useState<PagePayload | null>(null);
   const [fontPage, setFontPage] = useState(0);
   const [pageError, setPageError] = useState<string | null>(null);
-  const [engine, setEngine] = useState<"tilawa" | "ctc" | "whisper">("tilawa");
+  const [engine, setEngine] = useState<"tilawa" | "ctc" | "tiny">("tilawa");
   const [revealedUpto, setRevealedUpto] = useState(0);
   const [said, setSaid] = useState<{ ayah: number; word: number } | null>(null);
   const [waiting, setWaiting] = useState(false);
@@ -242,9 +242,9 @@ export function MushafReciter() {
 
   const tilawa = useTilawaEngine({ onSignal, onMistake, onJudge, onProgress });
   const ctc = useCtcEngine({ model: "mostafanewir70/quran-recitation-ctc-onnx", label: "CTC", onText, onProgress });
-  const whisper = useCtcEngine({ model: "eventhorizon0/tarteel-ai-onnx-whisper-base-ar-quran", label: "Whisper", onText, onProgress });
+  const tiny = useCtcEngine({ model: "Xenova/whisper-tiny", label: "Tiny", whisper: true, onText, onProgress });
 
-  const active = engine === "tilawa" ? tilawa : engine === "ctc" ? ctc : whisper;
+  const active = engine === "tilawa" ? tilawa : engine === "ctc" ? ctc : tiny;
   const listening = active.phase === "listening";
   const preparing = active.phase === "loading";
 
@@ -311,8 +311,8 @@ export function MushafReciter() {
       void ctc.start();
       return;
     }
-    void whisper.start();
-  }, [ctc, endAyah, engine, startAyah, surahNumber, tilawa, whisper]);
+    void tiny.start();
+  }, [ctc, endAyah, engine, startAyah, surahNumber, tilawa, tiny]);
 
   const visible = (word: FlatWord) => {
       if (word.end) return true;
@@ -384,7 +384,7 @@ export function MushafReciter() {
 
         <div className="mt-2 flex items-center gap-2">
           <div className="flex rounded-full border border-outline bg-surface-high p-0.5 dark:border-outline-night dark:bg-surface-night-high">
-            {(["tilawa", "ctc", "whisper"] as const).map((item) => (
+            {(["tilawa", "ctc", "tiny"] as const).map((item) => (
               <button
                 key={item}
                 type="button"
@@ -394,7 +394,7 @@ export function MushafReciter() {
                   engine === item ? "bg-primary-900 text-white dark:bg-primary-500" : "text-ink-muted dark:text-ink-night-muted"
                 }`}
               >
-                {item === "tilawa" ? "Tilawa" : item === "ctc" ? "CTC" : "Whisper"}
+                {item === "tilawa" ? "Tilawa" : item === "ctc" ? "CTC" : "Tiny"}
               </button>
             ))}
           </div>
@@ -418,7 +418,7 @@ export function MushafReciter() {
 
         {engine !== "tilawa" ? (
           <p className="mt-1 text-[10px] leading-4 text-ink-muted dark:text-ink-night-muted">
-            {engine === "ctc" ? "CTC: موديل ٢٤١ ميجا، أول تحميل مرة واحدة." : "Whisper: موديل ١٤٢ ميجا، أول تحميل مرة واحدة."} محتاج ميموري فاضية في المتصفح: لو التاب وقع، اقفل تابات تانية وجرّب تاني.
+            {engine === "ctc" ? "CTC: موديل ٢٤١ ميجا، أول تحميل مرة واحدة." : "Tiny: موديل ٤٠ ميجا تقريبًا، أول تحميل مرة واحدة."} محتاج ميموري فاضية في المتصفح: لو التاب وقع، اقفل تابات تانية وجرّب تاني.
           </p>
         ) : null}
 

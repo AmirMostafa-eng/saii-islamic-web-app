@@ -3,11 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { EnginePhase } from "./use-tilawa";
 
-type Asr = (audio: Float32Array) => Promise<{ text?: string } | Array<{ text?: string }>>;
+type Asr = (audio: Float32Array, options?: Record<string, unknown>) => Promise<{ text?: string } | Array<{ text?: string }>>;
 
 type Options = {
   model: string;
   label: string;
+  /** Whisper models need the language pinned, or they answer in English. */
+  whisper?: boolean;
   onText: (text: string) => void;
   onProgress: (loaded: number, total: number) => void;
 };
@@ -20,7 +22,7 @@ const SAMPLE_RATE = 16000;
  * A chunk recogniser: it transcribes the audio heard so far, so its answer is final for
  * that audio. The screen aligns the transcript to the ayah words itself.
  */
-export function useCtcEngine({ model, label, onText, onProgress }: Options) {
+export function useCtcEngine({ model, label, whisper = false, onText, onProgress }: Options) {
   const [phase, setPhase] = useState<EnginePhase>("idle");
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -103,7 +105,7 @@ export function useCtcEngine({ model, label, onText, onProgress }: Options) {
               offset += chunk.length;
             }
             const heard = all.slice(Math.max(0, all.length - SAMPLE_RATE * WINDOW_SECONDS));
-            const out = await (asr as Asr)(heard);
+            const out = await (asr as Asr)(heard, whisper ? { language: "ar", task: "transcribe" } : undefined);
             const text = Array.isArray(out) ? out[0]?.text ?? "" : out?.text ?? "";
             if (text) textRef.current(text);
           } catch {
@@ -117,7 +119,7 @@ export function useCtcEngine({ model, label, onText, onProgress }: Options) {
       setError(`مش عارف أشغّل ${label}: ${value instanceof Error ? value.message : String(value)}`);
       setPhase(asrRef.current ? "ready" : "error");
     }
-  }, [label, model]);
+  }, [label, model, whisper]);
 
   return { phase, error, info, start, stop };
 }
