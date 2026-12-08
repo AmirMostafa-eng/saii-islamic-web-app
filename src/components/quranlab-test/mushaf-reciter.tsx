@@ -383,7 +383,16 @@ export function MushafReciter() {
       }
       pendingRef.current = null;
       setPending(null);
-      for (let index = jump ? spanStart : dueAt; index <= observedAt; index += 1) {
+      // The word just heard is not painted: a word counts as read only once the tracker has
+      // moved past it and the checker has not called it wrong. So the walk stops one short
+      // of the word he is on, and that word stays the one the page is waiting for.
+      const heard = list[observedAt] ?? null;
+      const heardVerdict = heard ? verdictsRef.current.get(keyOf(heard)) : undefined;
+      const heardWrong = heard ? blockedRef.current.has(keyOf(heard)) || Boolean(heardVerdict?.error) : false;
+      // The last word of the passage has nothing after it to pass it, so it is read once the
+      // tracker reaches it.
+      const lastRead = observedAt >= list.length - 1 ? observedAt : observedAt - 1;
+      for (let index = jump ? spanStart : dueAt; index <= lastRead; index += 1) {
         const word = list[index];
         if (!word) continue;
         const key = keyOf(word);
@@ -396,6 +405,14 @@ export function MushafReciter() {
           return;
         }
         settle(word);
+      }
+      if (heardWrong && heard) {
+        // He said the word wrong: keep the pointer on it so a correct retry is the next word
+        // the page takes, and let the watchdog re-arm the tracker if it does not come back.
+        rejectedRef.current = { word: heard, at: Date.now() };
+        log(`hold ${keyOf(heard)} (checker, not read)`);
+        setWaiting(true);
+        return;
       }
       setWaiting(false);
       // Re-arm at the ayah he moved to, so the tracker follows him there.
