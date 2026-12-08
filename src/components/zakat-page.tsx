@@ -14,8 +14,13 @@ const KARATS = [24, 21, 18] as const;
 type Karat = (typeof KARATS)[number];
 type Basis = "gold" | "silver";
 
+// ar-EG groups digits with U+066C, which sits high beside the Arabic-Indic
+// digits. The group separator here is a plain comma, low on the baseline, and
+// the digits stay Arabic-Indic.
 const formatNumber = (value: number, fractionDigits = 0) =>
-  value.toLocaleString("ar-EG", { maximumFractionDigits: fractionDigits, minimumFractionDigits: 0 });
+  value
+    .toLocaleString("ar-EG", { maximumFractionDigits: fractionDigits, minimumFractionDigits: 0 })
+    .replace(/\u066C/g, ",");
 
 const formatMoney = (value: number) => `${formatNumber(value, 2)} ج.م`;
 
