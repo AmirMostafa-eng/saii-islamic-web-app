@@ -16,6 +16,16 @@ function textOf(value: unknown) {
   return (value as { text?: string } | null)?.text ?? "";
 }
 
+/** How loud the chunk that arrived actually is: zero means silence reached the worker. */
+function peakOf(audio: Float32Array) {
+  let peak = 0;
+  for (let index = 0; index < audio.length; index += 1) {
+    const value = Math.abs(audio[index]);
+    if (value > peak) peak = value;
+  }
+  return peak;
+}
+
 self.onmessage = async (event: MessageEvent<Message>) => {
   const message = event.data;
   if (message.type === "load") {
@@ -43,15 +53,25 @@ self.onmessage = async (event: MessageEvent<Message>) => {
     return;
   }
   if (message.type === "transcribe") {
+    // Report the audio before decoding, so a decode that never finishes is still
+    // distinguishable from audio that never arrived.
+    self.postMessage({ type: "audio", id: message.id, samples: message.audio.length, peak: peakOf(message.audio) });
     if (!runner) {
-      self.postMessage({ type: "text", id: message.id, text: "" });
+      self.postMessage({ type: "text", id: message.id, text: "", ms: 0, failed: "no runner" });
       return;
     }
+    const started = Date.now();
     try {
       const out = await runner(message.audio, whisper ? { language: "ar", task: "transcribe" } : undefined);
-      self.postMessage({ type: "text", id: message.id, text: textOf(out) });
-    } catch {
-      self.postMessage({ type: "text", id: message.id, text: "" });
+      self.postMessage({ type: "text", id: message.id, text: textOf(out), ms: Date.now() - started });
+    } catch (error) {
+      self.postMessage({
+        type: "text",
+        id: message.id,
+        text: "",
+        ms: Date.now() - started,
+        failed: error instanceof Error ? error.message : String(error),
+      });
     }
     return;
   }

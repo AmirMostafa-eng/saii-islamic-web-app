@@ -3,6 +3,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SurahBanner, ensurePageFont, qcfFamily, qcfGlyphText } from "@/components/quran-experience";
 import { useCtcEngine } from "./use-ctc";
+import { EngineDiagnosticsLine } from "./engine-diagnostics";
 import { useTilawaEngine, type EngineMistake, type EngineSignal, type EngineWord } from "./use-tilawa";
 
 type Surah = { number: number; name_arabic: string; name_english: string; verses_count: number; revelation_place: string; pages: [number, number] };
@@ -306,6 +307,18 @@ export function MushafReciter() {
 
   const passage = useMemo(() => passageWords(startAyah, words), [startAyah, words]);
   const dueWord = nextDue(said, passage);
+  // What the page is waiting to hear, normalized the same way a transcript is, so a
+  // mismatch between the model's letters and the mushaf's letters shows up in one look.
+  const expectedWords = useMemo(() => {
+    if (!passage.length) return "";
+    const index = dueWord ? placeOf(passage, dueWord) : 0;
+    const textOf = new Map(words.map((word) => [`${word.ayah}:${word.word}`, word.text_uthmani]));
+    return passage
+      .slice(index, index + 3)
+      .map((word) => normalizeArabic(textOf.get(`${word.ayah}:${word.word}`) ?? ""))
+      .filter(Boolean)
+      .join(" ");
+  }, [dueWord, passage, words]);
   // The page holds at the word it is waiting on: the due word stays dark and the line
   // names its place, so a word the model did not catch looks the same as a wrong one.
   const held = waiting && listening ? dueWord : null;
@@ -396,7 +409,7 @@ export function MushafReciter() {
   const markedWord = !listening && startAyah ? words.find((word) => !word.end && word.ayah === startAyah) : null;
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 pb-28 pt-5">
+    <div className="mx-auto w-full max-w-3xl px-4 pb-44 pt-5">
       <header className="rounded-2xl border border-gold/30 bg-surface-paper p-3 dark:border-outline-night dark:bg-surface-night-paper">
         <div className="flex items-center justify-between gap-2">
           <h1 className="font-brand text-lg leading-none text-primary-900 dark:text-primary-300">{surah?.name_arabic ?? "المصحف"}</h1>
@@ -605,6 +618,17 @@ export function MushafReciter() {
         صفحة تجربة مؤقتة · مش ميزة الحفظ · الأرقام من المصحف نفسه، والنص بيتكشف كلمة كلمة من غير ما الصفحة تتحرك.
         {active.info ? <span className="mt-1 block">{active.info}</span> : null}
       </p>
+
+      {engine !== "tilawa" ? (
+        <EngineDiagnosticsLine
+          diagRef={chunk.diagRef}
+          engineLabel={selected.label}
+          expected={expectedWords}
+          dueLabel={dueWord ? `${dueWord.ayah}:${dueWord.word}` : "—"}
+          normalize={normalizeArabic}
+          active={listening}
+        />
+      ) : null}
     </div>
   );
 }
