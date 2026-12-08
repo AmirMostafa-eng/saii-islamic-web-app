@@ -94,3 +94,27 @@ position, so it is what "identical" has to mean.
 
 Not in scope: `onText` (the CTC/transcription engines' path), tapping to reveal, rendering, and the page's React
 state. Only the three behaviours and the reject/retract/resync rules they depend on.
+
+## Result (this run)
+
+`glue/reveal.ts` (headless transcription) and `core/src/Reveal.kt` (package `tilawa.reveal`) produce identical action
+logs on twelve replays: the eight engine event streams of the core parity run (clean, omit, added, swapped, free and
+declared 36:1-5) and four synthetic cases. The comparison is `diff` of the two JSON logs, so it is exact, not a
+tolerance: 17, 17, 18, 18, 23, 23, 22, 22 actions for the streams and 4, 6, 4, 13 for the cases.
+
+- `back-inside-ayah` (3:1, 3:2, then 3:1 again): accepted, the position goes back to 3:1 and the log carries the
+  `back` action with `was at 3:3`.
+- `back-earlier-ayah` (3:1, 3:2, then 2:1): refused, no action, the position stays on 3:2.
+- `double-back` (the same 3:1 twice, 300 ms apart): the second is refused by the 600 ms limit.
+- `last-word` (5:2, 5:3, then 5:3 again): 5:3 settles on the first report, nothing hangs.
+- the eight streams cover the checker taking a word back and the reject path (omit and swapped).
+
+Driver rules, identical on both sides and part of the contract: the clock is the event's `timeMs`, the 300 ms tick
+runs before an event when it is due, non position/checker events are skipped, and the log is flushed 10 s past the
+last event.
+
+Caveat to carry into the report: the React component cannot run headless, so this proves Kotlin equals the
+transcription. The transcription was checked against `mushaf-reciter.tsx` (qc 289bd11) and `use-tilawa.ts` (qt) by
+reading them line by line: `settle`, `retract`, `onSignal`'s three branches, `onJudge`, the 300 ms tick, and the
+signal filter (locked, or ambiguous with confidence >= 0.3; the error signal only for wrong_word and omitted_word on a
+final state).
