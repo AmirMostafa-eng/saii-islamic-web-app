@@ -4,7 +4,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { SurahBanner, ensurePageFont, qcfFamily, qcfGlyphText } from "@/components/quran-experience";
 import { useCtcEngine } from "./use-ctc";
 import { EngineDiagnosticsLine, EngineLogLine } from "./engine-diagnostics";
-import { useTilawaEngine, type EngineMistake, type EngineSignal, type EngineWord } from "./use-tilawa";
+import { useTilawaEngine, type EngineMistake, type EngineSignal, type EngineWord, type JudgeDetail } from "./use-tilawa";
 
 type Surah = { number: number; name_arabic: string; name_english: string; verses_count: number; revelation_place: string; pages: [number, number] };
 type Word = {
@@ -47,6 +47,37 @@ function nextDue(after: EngineWord | null, list: EngineWord[]): EngineWord | nul
 
 /** How often the position may jump back inside an ayah, so a repeat cannot loop. */
 const BACK_LIMIT_MS = 600;
+
+/**
+ * How well the speech has to fit a word before the page counts it as heard. Tilawa reports the
+ * alignment cost per phoneme (`cost`) and the phoneme error rate (`per`) for the word it locked on,
+ * and `hold: "start"` when it starts a misfit hold. Measured elsewhere on Alafasy audio: a clean
+ * ayah locked at per 0.00-0.11, a near-miss vowel error at 0.11, a phonetically distant wrong word
+ * at 0.18-0.33. Clean and near-miss are one thousandth apart, so these cuts are provisional: they
+ * have not been calibrated on this reciter's own voice, and every value the page sees is written to
+ * the diagnostics line so a take can set them. Both must be exceeded to call a fit weak, so one
+ * loose number alone does not stop the page.
+ */
+const FIT_PER_MAX = 0.12;
+const FIT_COST_MAX = 0.35;
+/** A phoneme this unsure is not counted when the tail is checked for a repeat. */
+const REPEAT_CONF_MIN = 0.3;
+/** Shortest run of phonemes that counts as the same sounds said twice. */
+const REPEAT_MIN_TOKENS = 3;
+
+/**
+ * The tail of the decoded phonemes repeats the run just before it: he said the same sounds twice.
+ * The tracker reports no new position for a repeated word, so the phoneme stream is the only place
+ * a retry shows up. Heuristic, and uncalibrated like the cuts above.
+ */
+function repeatedTail(phonemes: Array<{ p: string; conf: number }>) {
+  const tokens = phonemes.filter((item) => item.conf >= REPEAT_CONF_MIN).map((item) => item.p);
+  for (let length = 8; length >= REPEAT_MIN_TOKENS; length -= 1) {
+    if (tokens.length < length * 2) continue;
+    if (tokens.slice(-length).join(" ") === tokens.slice(-length * 2, -length).join(" ")) return true;
+  }
+  return false;
+}
 
 /** The checker's error classes: any of them means the word he said was not the word. */
 function isErrorClass(value: string) {
@@ -171,6 +202,9 @@ export function MushafReciter() {
   const revealedRef = useRef<Set<string>>(new Set());
   // Words the checker called wrong and he has not said correctly since: painted red.
   const [wrongKeys, setWrongKeys] = useState<Set<string>>(() => new Set());
+  // What the checker heard against what the word says, for the words it names.
+  const [heardLines, setHeardLines] = useState<Map<string, { expected: string; observed: string }>>(() => new Map());
+  const heardLinesRef = useRef<Map<string, { expected: string; observed: string }>>(new Map());
   const wrongRef = useRef<Set<string>>(new Set());
   const saidRef = useRef<EngineWord | null>(null);
   const startAyahRef = useRef<number | null>(null);
@@ -330,6 +364,19 @@ export function MushafReciter() {
       const observedAt = placeOf(list, observed);
       if (observedAt < 0) return;
 
+      // The tracker's own numbers decide whether the speech fitted the word at all. A misfit hold,
+      // or a fit that is both loose and phonetically far, is not a word heard: nothing is painted
+      // and the page keeps waiting for it.
+      const fit = signal.fit;
+      if (fit) {
+        log(`fit ${observedKey} per=${fit.per.toFixed(3)} cost=${fit.cost.toFixed(3)} conf=${fit.confidence.toFixed(2)} ${fit.state}${fit.hold ? " hold" : ""}`);
+        if (fit.hold || (fit.per > FIT_PER_MAX && fit.cost > FIT_COST_MAX)) {
+          log(`weak ${observedKey} (not a match)`);
+          setWaiting(true);
+          return;
+        }
+      }
+
       // Words he said as another place go dark again, as the engine instructs.
       if (signal.withdrawn?.length) {
         let changed = false;
@@ -411,10 +458,16 @@ export function MushafReciter() {
   // The checker's opinion is recorded per word: a word still being judged is never shown,
   // and a word it finally calls wrong is taken back even when the page already showed it.
   const onJudge = useCallback(
-    (location: EngineWord, state: string, errorClass: string) => {
+    (location: EngineWord, state: string, errorClass: string, detail: JudgeDetail) => {
       const key = keyOf(location);
       const error = isErrorClass(errorClass);
       verdictsRef.current.set(key, { state, error });
+      // Keep the phonemes he actually said against the word's own, for the words the checker names.
+      if (detail.observed && detail.expected && detail.observed !== detail.expected) {
+        log(`heard ${key} said=${detail.observed} wants=${detail.expected} conf=${detail.confidence.toFixed(2)}`);
+        heardLinesRef.current.set(key, { expected: detail.expected, observed: detail.observed });
+        setHeardLines(new Map(heardLinesRef.current));
+      }
       if (!error) return;
       blockedRef.current.add(key);
       // A suspicion is enough to keep the word dark; only a final verdict takes back
@@ -512,6 +565,28 @@ export function MushafReciter() {
     return () => clearInterval(id);
   }, [engine, listening, log]);
 
+
+  // A word he says again leaves no new position behind: the phoneme stream is where the retry
+  // shows up. When the tail of the decode repeats, the word the page is waiting for was said
+  // again, so it is read and the page moves on instead of sitting on it.
+  const evidenceLenRef = useRef(0);
+  useEffect(() => {
+    if (!listening || engine !== "tilawa") return;
+    const id = setInterval(() => {
+      const chunks = tilawa.evidence();
+      const phonemes = chunks.flatMap((chunk) => chunk.phonemes);
+      if (phonemes.length === evidenceLenRef.current) return;
+      evidenceLenRef.current = phonemes.length;
+      if (!repeatedTail(phonemes)) return;
+      const list = passageWords(startAyahRef.current, words);
+      const due = nextDue(saidRef.current, list);
+      if (!due) return;
+      log(`repeat heard at ${keyOf(due)} (${phonemes.length} phonemes)`);
+      settle(due);
+      setWaiting(false);
+    }, 700);
+    return () => clearInterval(id);
+  }, [engine, listening, log, settle, tilawa, words]);
 
   // One way only: tapping reveals and moves the start forward. Nothing on the page
   // hides a revealed ayah again except leaving the page.
@@ -747,6 +822,7 @@ export function MushafReciter() {
                       }
                       const isMarker = markedWord?.index === word.index || (held !== null && held.ayah === word.ayah && held.word === word.word);
                       const pendingWord = pending !== null && pending.ayah === word.ayah && pending.word === word.word && !shown;
+                      const heardLine = heardLines.get(keyOf(word)) ?? null;
                       return (
                         <span
                           key={`${word.index}`}
@@ -761,6 +837,15 @@ export function MushafReciter() {
                           >
                             {glyph}
                           </span>
+                          {heardLine && (isMarker || wrongKeys.has(keyOf(word))) ? (
+                            <span
+                              aria-hidden
+                              dir="ltr"
+                              className="pointer-events-none absolute inset-x-0 top-full z-10 mx-auto w-max max-w-[16ch] rounded bg-surface-high px-1 text-[8px] leading-4 text-ink-muted dark:bg-surface-night-high dark:text-ink-night-muted"
+                            >
+                              {heardLine.observed}
+                            </span>
+                          ) : null}
                           {pendingWord ? (
                             <span
                               aria-hidden
