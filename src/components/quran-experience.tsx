@@ -100,7 +100,7 @@ export function ensurePageFont(page: number) {
   if (!document.getElementById(id)) {
     const style = document.createElement("style");
     style.id = id;
-    style.textContent = `@font-face{font-family:${qcfFamily(page)};src:url('/api/fonts/qcf-v2/${page}') format('woff2');font-display:block}`;
+    style.textContent = `@font-face{font-family:${qcfFamily(page)};src:url('/fonts/qcf-v2/p${page}.woff2') format('woff2');font-display:block}`;
     document.head.appendChild(style);
   }
   const preloadId = `sakina-qcf-preload-${page}`;

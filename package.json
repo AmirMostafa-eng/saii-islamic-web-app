@@ -11,6 +11,9 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@capacitor/android": "^6.2.4",
+    "@capacitor/cli": "^6.2.4",
+    "@capacitor/core": "^6.2.4",
     "@fontsource/amiri": "^5.2.6",
     "@fontsource/aref-ruqaa": "^5.3.0",
     "@fontsource/noto-kufi-arabic": "^5.3.0",

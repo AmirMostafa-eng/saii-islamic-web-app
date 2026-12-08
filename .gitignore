@@ -157,3 +157,7 @@ vite.config.ts.timestamp-*
 .nx/migrate-runs
 
 tsconfig.tsbuildinfo
+# Capacitor build output and the generated Android project
+out/
+android/
+.capacitor/

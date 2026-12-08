@@ -170,7 +170,7 @@ export function MushafReciter() {
 
   useEffect(() => {
     let alive = true;
-    fetch(`/api/quran/page/${page}`)
+    fetch(`/quran-pages/${page}.json`)
       .then(async (response) => {
         const data = (await response.json()) as PagePayload & { error?: string };
         if (!response.ok) throw new Error(data.error ?? "تعذّر تحميل الصفحة");
