@@ -18,7 +18,7 @@ const numbered = divineNames.map((entry, index) => ({ ...entry, index }));
 
 export function DivineNamesPage() {
   const [query, setQuery] = useState("");
-  const [copied, setCopied] = useState<number | null>(null);
+  const [openNames, setOpenNames] = useState<Set<number>>(() => new Set());
 
   const results = useMemo(() => {
     const search = normalizeArabic(query.trim());
@@ -26,25 +26,16 @@ export function DivineNamesPage() {
     return numbered.filter((entry) => normalizeArabic(entry.name).includes(search) || normalizeArabic(entry.meaning ?? "").includes(search));
   }, [query]);
 
-  function copyName(name: string, index: number) {
-    setCopied(index);
-    window.setTimeout(() => setCopied((current) => (current === index ? null : current)), 1600);
-    const fallback = () => {
-      const field = document.createElement("textarea");
-      field.value = name;
-      field.setAttribute("readonly", "");
-      field.style.position = "fixed";
-      field.style.opacity = "0";
-      document.body.appendChild(field);
-      field.select();
-      document.execCommand("copy");
-      document.body.removeChild(field);
-    };
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(name).catch(fallback);
-    } else {
-      fallback();
-    }
+  function toggleName(index: number) {
+    setOpenNames((current) => {
+      const next = new Set(current);
+      if (next.has(index)) {
+        next.delete(index);
+      } else {
+        next.add(index);
+      }
+      return next;
+    });
   }
 
   return (
@@ -53,7 +44,7 @@ export function DivineNamesPage() {
         <div>
           <p className="mb-2 block text-sm font-semibold text-gold">تسعةٌ وتسعون اسماً</p>
           <h1 className="text-2xl font-bold text-primary-900 dark:text-ink-night sm:text-3xl">أسماء الله الحسنى</h1>
-          <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">التعداد المشهور كما ورد عند الترمذي، ومع كل اسم معناه من كتب العلماء، واضغط على أي اسم لنسخه.</p>
+          <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">التعداد المشهور كما ورد عند الترمذي، ومع كل اسم معناه من كتب العلماء، واضغط على أي اسم لعرض معناه ومصدره.</p>
         </div>
         <Link href="/" className="inline-flex min-h-11 items-center gap-2 self-start rounded-full border border-outline px-4 text-sm font-semibold text-primary-900 hover:bg-surface dark:border-outline-night dark:text-primary-300 dark:hover:bg-surface-night">العودة للرئيسية <Icon name="arrow" className="size-4 rotate-180" /></Link>
       </header>
@@ -90,25 +81,30 @@ export function DivineNamesPage() {
         </div>
 
         <ul className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
-          {results.map(({ name, meaning, source, index }) => (
-            <li key={index}>
-              <button
-                type="button"
-                onClick={() => copyName(name, index)}
-                aria-label={`نسخ الاسم ${name}`}
-                title={meaning ? `${name}: ${meaning}${source ? ` (${source})` : ""}` : name}
-                className={`flex min-h-[5.5rem] w-full flex-col items-start gap-1 rounded-2xl border px-3 py-3 text-right transition ${copied === index ? "border-primary-300 bg-gold-light dark:border-primary-700 dark:bg-surface-night-high" : "border-outline bg-surface-canvas hover:border-primary-300 hover:bg-gold-light dark:border-outline-night dark:bg-surface-night-canvas dark:hover:border-primary-700 dark:hover:bg-surface-night-high"}`}
-              >
-                <span className="flex w-full items-center justify-between gap-2">
-                  <span className="font-quran text-[20px] leading-[1.5] sm:text-[22px] text-primary-900 dark:text-ink-night">{name}</span>
-                  <span className="rounded-full bg-primary-100 px-2 py-0.5 text-[10px] font-bold tabular-nums text-primary-900 dark:bg-surface-night-high dark:text-primary-300">
-                    {copied === index ? "نُسخ" : (index + 1).toLocaleString("ar-EG")}
+          {results.map(({ name, meaning, source, index }) => {
+            const isOpen = openNames.has(index);
+            return (
+              <li key={index}>
+                <button
+                  type="button"
+                  onClick={() => toggleName(index)}
+                  aria-expanded={isOpen}
+                  aria-controls={`name-meaning-${index}`}
+                  aria-label={name}
+                  className={`flex w-full flex-col items-start gap-1 rounded-2xl border px-3 py-3 text-right transition ${isOpen ? "border-primary-300 bg-gold-light dark:border-primary-700 dark:bg-surface-night-high" : "border-outline bg-surface-canvas hover:border-primary-300 hover:bg-gold-light dark:border-outline-night dark:bg-surface-night-canvas dark:hover:border-primary-700 dark:hover:bg-surface-night-high"}`}
+                >
+                  <span className="flex w-full items-center justify-between gap-2">
+                    <span className="font-quran text-[20px] leading-[1.5] sm:text-[22px] text-primary-900 dark:text-ink-night">{name}</span>
+                    <span className="rounded-full bg-primary-100 px-2 py-0.5 text-[10px] font-bold tabular-nums text-primary-900 dark:bg-surface-night-high dark:text-primary-300">{(index + 1).toLocaleString("ar-EG")}</span>
                   </span>
-                </span>
-                {meaning && (<span className="flex flex-col items-start gap-0.5"><span className="line-clamp-2 text-[10.5px] leading-4 text-ink-muted dark:text-ink-night-muted">{meaning}</span>{source && <span className="text-[9px] leading-3 text-primary-700 dark:text-primary-300">{source}</span>}</span>)}
-              </button>
-            </li>
-          ))}
+                  <div id={`name-meaning-${index}`} className={isOpen ? "flex flex-col items-start gap-0.5" : "hidden"}>
+                    {meaning && <span className="text-[10.5px] leading-4 text-ink-muted dark:text-ink-night-muted">{meaning}</span>}
+                    {source && <span className="text-[9px] leading-3 text-primary-700 dark:text-primary-300">{source}</span>}
+                  </div>
+                </button>
+              </li>
+            );
+          })}
           {results.length === 0 && <li className="col-span-full rounded-2xl bg-surface-canvas p-5 text-center text-sm text-ink-muted dark:bg-surface-night-canvas dark:text-ink-night-muted">لا يوجد اسم مطابق للبحث.</li>}
         </ul>
       </section>
