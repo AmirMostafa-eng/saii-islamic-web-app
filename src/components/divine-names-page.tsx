@@ -44,7 +44,7 @@ export function DivineNamesPage() {
         <div>
           <p className="mb-2 block text-sm font-semibold text-gold">تسعةٌ وتسعون اسماً</p>
           <h1 className="text-2xl font-bold text-primary-900 dark:text-ink-night sm:text-3xl">أسماء الله الحسنى</h1>
-          <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">التعداد المشهور كما ورد عند الترمذي، ومع كل اسم معناه من كتب العلماء، واضغط على أي اسم لعرض معناه ومصدره.</p>
+          <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">التعداد المشهور كما ورد عند الترمذي، ومع كل اسم معناه من كتب العلماء.</p>
         </div>
         <Link href="/" className="inline-flex min-h-11 items-center gap-2 self-start rounded-full border border-outline px-4 text-sm font-semibold text-primary-900 hover:bg-surface dark:border-outline-night dark:text-primary-300 dark:hover:bg-surface-night">العودة للرئيسية <Icon name="arrow" className="size-4 rotate-180" /></Link>
       </header>
@@ -79,6 +79,11 @@ export function DivineNamesPage() {
             </span>
           </label>
         </div>
+
+        <p className="mt-4 flex items-start gap-2 rounded-xl border border-gold/30 bg-gold-light px-4 py-3 text-sm font-semibold leading-6 text-primary-900 dark:border-[#E8B04A]/30 dark:bg-surface-night-high dark:text-ink-night">
+          <Icon name="sparkles" className="mt-1 size-4 shrink-0 text-gold dark:text-[#E8B04A]" />
+          <span>اضغط على أي اسم ليظهر معناه ومصدره، واضغط عليه مرة أخرى لإخفائه.</span>
+        </p>
 
         <ul className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
           {results.map(({ name, meaning, source, index }) => {
