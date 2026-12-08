@@ -75,7 +75,7 @@ function verseKeyOf(word: Word, verseKey?: string) {
 // The QCF page font carries the rub-el-hizb mark as a glyph inside the verse text (U+FC41, or U+06DE in the
 // fallback text). The glyph stays in place but invisible, so the line keeps its exact width, and the drawn mark
 // is centred on it.
-function qcfGlyphText(text: string, plain?: string) {
+export function qcfGlyphText(text: string, plain?: string) {
   if (!plain || !plain.trimStart().startsWith("\u06DE")) return text;
   const parts = text.match(/^(\s*)(\S)([\s\S]*)$/);
   if (!parts) return text;
