@@ -34,8 +34,6 @@ const toAmount = (raw: string) => {
 export function ZakatPage() {
   const [cash, setCash] = useState("");
   const [goldGrams, setGoldGrams] = useState("");
-  const [silverGrams, setSilverGrams] = useState("");
-  const [business, setBusiness] = useState("");
   const [debts, setDebts] = useState("");
   const [karat, setKarat] = useState<Karat>(21);
   const [basis, setBasis] = useState<Basis>("gold");
@@ -45,27 +43,28 @@ export function ZakatPage() {
   const totals = useMemo(() => {
     const cashValue = toAmount(cash);
     const goldValue = toAmount(goldGrams) * toAmount(goldPrice) * (karat / 24);
-    const silverValue = toAmount(silverGrams) * toAmount(silverPrice);
-    const businessValue = toAmount(business);
     const debtsValue = toAmount(debts);
-    const assets = cashValue + goldValue + silverValue + businessValue;
+    const assets = cashValue + goldValue;
     const base = Math.max(0, assets - debtsValue);
     const nisab = basis === "gold" ? GOLD_NISAB_GRAMS * toAmount(goldPrice) : SILVER_NISAB_GRAMS * toAmount(silverPrice);
     return { assets, debtsValue, base, nisab, zakat: base * ZAKAT_RATE };
-  }, [cash, goldGrams, silverGrams, business, debts, karat, basis, goldPrice, silverPrice]);
+  }, [cash, goldGrams, debts, karat, basis, goldPrice, silverPrice]);
 
   const hasPrice = totals.nisab > 0;
   const reachedNisab = hasPrice && totals.base >= totals.nisab;
 
   return (
-    <div className="mx-auto max-w-2xl font-sans-arabic">
+    <div className="mx-auto max-w-2xl">
       <header className="mb-5">
-        <Link href="/" className="mb-2 inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-primary-700 dark:text-primary-300">
+        <Link href="/" className="mb-3 inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-primary-700 dark:text-primary-300">
           <Icon name="chevron" className="size-3" />
           الرئيسية
         </Link>
-        <h1 className="font-messiri text-[26px] font-bold leading-[1.35] text-primary-900 dark:text-primary-200">حاسبة الزكاة</h1>
-        <p className="mt-1 text-[13px] leading-7 text-ink-muted dark:text-ink-night-muted">زكاة المال: ٢٫٥٪ على ما بلغ النصاب وحال عليه الحول.</p>
+        <div className="relative overflow-hidden rounded-[clamp(132px,34vw,240px)_clamp(132px,34vw,240px)_20px_20px] border-2 border-primary-300 bg-primary-900 px-6 pb-[clamp(24px,5vw,34px)] pt-[clamp(44px,9vw,88px)] text-center shadow-[0_6px_22px_-12px_rgba(11,60,73,0.35)] dark:bg-surface-night-high">
+          <span aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-2.5 rounded-[132px_132px_0_0] border-t border-primary-300/40" />
+          <h1 className="font-brand text-[30px] leading-[1.7] text-[#F8F2E2]">حاسبة الزكاة</h1>
+          <p className="mt-1 text-[12px] leading-6 text-[#F8F2E2]/80">زكاة المال: ٢٫٥٪ على ما بلغ النصاب وحال عليه الحول.</p>
+        </div>
       </header>
 
       <div className="space-y-3.5">
@@ -113,34 +112,6 @@ export function ZakatPage() {
                   </option>
                 ))}
               </select>
-            </NumberBox>
-          </Row>
-
-          <Row label="الفضة">
-            <NumberBox>
-              <input
-                aria-label="وزن الفضة بالجرام"
-                inputMode="decimal"
-                value={silverGrams}
-                onChange={(event) => setSilverGrams(event.target.value)}
-                placeholder="0"
-                className="w-16 bg-transparent text-center font-amiri text-[16px] text-ink outline-none placeholder:text-ink-muted/50 dark:text-ink-night"
-              />
-              <span className="text-[10px] text-ink-muted dark:text-ink-night-muted">جرام</span>
-            </NumberBox>
-          </Row>
-
-          <Row label="عروض التجارة والأسهم">
-            <NumberBox>
-              <input
-                aria-label="قيمة عروض التجارة والأسهم"
-                inputMode="decimal"
-                value={business}
-                onChange={(event) => setBusiness(event.target.value)}
-                placeholder="0"
-                className="w-24 bg-transparent text-center font-amiri text-[16px] text-ink outline-none placeholder:text-ink-muted/50 dark:text-ink-night"
-              />
-              <span className="text-[10px] text-ink-muted dark:text-ink-night-muted">ج.م</span>
             </NumberBox>
           </Row>
 
@@ -229,7 +200,7 @@ export function ZakatPage() {
               {hasPrice ? (
                 <>
                   {formatNumber(totals.zakat, 2)}
-                  <span className="ms-1 font-sans-arabic text-[15px] font-normal text-[#F8F2E2]/75">ج.م</span>
+                  <span className="ms-1 text-[15px] font-normal text-[#F8F2E2]/75">ج.م</span>
                 </>
               ) : (
                 "—"
