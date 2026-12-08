@@ -1,0 +1,123 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { Icon } from "@/components/icons";
+import { divineNames } from "@/data/divine-names";
+
+function normalizeArabic(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "")
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .toLocaleLowerCase("ar");
+}
+
+const numbered = divineNames.map((name, index) => ({ name, index }));
+
+export function DivineNamesPage() {
+  const [query, setQuery] = useState("");
+  const [copied, setCopied] = useState<number | null>(null);
+
+  const results = useMemo(() => {
+    const search = normalizeArabic(query.trim());
+    if (!search) return numbered;
+    return numbered.filter((entry) => normalizeArabic(entry.name).includes(search));
+  }, [query]);
+
+  function copyName(name: string, index: number) {
+    setCopied(index);
+    window.setTimeout(() => setCopied((current) => (current === index ? null : current)), 1600);
+    const fallback = () => {
+      const field = document.createElement("textarea");
+      field.value = name;
+      field.setAttribute("readonly", "");
+      field.style.position = "fixed";
+      field.style.opacity = "0";
+      document.body.appendChild(field);
+      field.select();
+      document.execCommand("copy");
+      document.body.removeChild(field);
+    };
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(name).catch(fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  return (
+    <div className="space-y-6 lg:space-y-8">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="mb-2 block text-sm font-semibold text-gold">تسعةٌ وتسعون اسماً</p>
+          <h1 className="text-2xl font-bold text-primary-900 dark:text-ink-night sm:text-3xl">أسماء الله الحسنى</h1>
+          <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">التعداد المشهور كما ورد عند الترمذي، واضغط على أي اسم لنسخه.</p>
+        </div>
+        <Link href="/" className="inline-flex min-h-11 items-center gap-2 self-start rounded-full border border-outline px-4 text-sm font-semibold text-primary-900 hover:bg-surface dark:border-outline-night dark:text-primary-300 dark:hover:bg-surface-night">العودة للرئيسية <Icon name="arrow" className="size-4 rotate-180" /></Link>
+      </header>
+
+      <section aria-label="آية الدعاء بالأسماء الحسنى" className="rounded-[24px] bg-primary-900 px-5 py-8 text-center text-white shadow-calm sm:px-8 sm:py-10">
+        <span aria-hidden="true" className="mx-auto mb-5 block h-px w-16 bg-[#E8B04A]" />
+        <p lang="ar" className="font-quran text-[23px] leading-[2.1] sm:text-[40px] sm:leading-[1.9]">وَلِلَّهِ الْأَسْمَاءُ الْحُسْنَىٰ فَادْعُوهُ بِهَا</p>
+        <p className="mt-4 text-xs font-semibold text-primary-100">سورة الأعراف، الآية ١٨٠</p>
+      </section>
+
+      <section aria-labelledby="divine-names-title" className="rounded-[24px] border border-outline bg-surface p-5 shadow-calm dark:border-outline-night dark:bg-surface-night sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 id="divine-names-title" className="font-bold text-primary-900 dark:text-ink-night">الأسماء</h2>
+            <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">
+              {results.length === divineNames.length
+                ? `${divineNames.length.toLocaleString("ar-EG")} اسماً`
+                : `يظهر ${results.length.toLocaleString("ar-EG")} من ${divineNames.length.toLocaleString("ar-EG")}`}
+            </p>
+          </div>
+          <label className="w-full sm:max-w-sm">
+            <span className="sr-only">ابحث في الأسماء</span>
+            <span className="relative block">
+              <Icon name="search" className="absolute right-4 top-1/2 size-5 -translate-y-1/2 text-ink-muted dark:text-ink-night-muted" />
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                type="search"
+                placeholder="ابحث عن اسم"
+                className="min-h-12 w-full rounded-xl border border-outline bg-surface-canvas ps-11 pe-4 text-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-outline-night dark:bg-surface-night-canvas"
+              />
+            </span>
+          </label>
+        </div>
+
+        <ul className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
+          {results.map(({ name, index }) => (
+            <li key={index}>
+              <button
+                type="button"
+                onClick={() => copyName(name, index)}
+                aria-label={`نسخ الاسم ${name}`}
+                className={`flex min-h-[5.75rem] w-full flex-col items-center justify-center gap-1.5 rounded-2xl border px-3 py-3.5 transition ${copied === index ? "border-primary-300 bg-gold-light dark:border-primary-700 dark:bg-surface-night-high" : "border-outline bg-surface-canvas hover:border-primary-300 hover:bg-gold-light dark:border-outline-night dark:bg-surface-night-canvas dark:hover:border-primary-700 dark:hover:bg-surface-night-high"}`}
+              >
+                <span className="rounded-full bg-primary-100 px-2.5 py-0.5 text-[10px] font-bold tabular-nums text-primary-900 dark:bg-surface-night-high dark:text-primary-300">
+                  {copied === index ? "نُسخ" : (index + 1).toLocaleString("ar-EG")}
+                </span>
+                <span className="font-quran text-[22px] leading-[1.5] text-primary-900 dark:text-ink-night sm:text-2xl">{name}</span>
+              </button>
+            </li>
+          ))}
+          {results.length === 0 && <li className="col-span-full rounded-2xl bg-surface-canvas p-5 text-center text-sm text-ink-muted dark:bg-surface-night-canvas dark:text-ink-night-muted">لا يوجد اسم مطابق للبحث.</li>}
+        </ul>
+      </section>
+
+      <section aria-labelledby="divine-names-source-title" className="rounded-[24px] border border-outline bg-surface-canvas p-5 dark:border-outline-night dark:bg-surface-night-canvas sm:p-6">
+        <h2 id="divine-names-source-title" className="text-sm font-bold text-primary-900 dark:text-ink-night">المصدر</h2>
+        <p className="mt-2 text-xs leading-6 text-ink-muted dark:text-ink-night-muted">
+          التعداد كما ورد في حديث أبي هريرة رضي الله عنه: «إِنَّ لِلَّهِ تَعَالَى تِسْعَةً وَتِسْعِينَ اسْمًا، مِائَةً غَيْرَ وَاحِدَةٍ، مَنْ أَحْصَاهَا دَخَلَ الْجَنَّةَ»، ثم ذكر الأسماء. رواه الترمذي في كتاب الدعوات، حديث ٣٥٠٧.
+        </p>
+        <p className="mt-3 text-xs leading-6 text-ink-muted dark:text-ink-night-muted">
+          تنبيه: العدد «تسعة وتسعون» ثابت في الصحيحين، أما تعداد الأسماء فانفرد به هذا الحديث، وقد حكم الترمذي عليه بالغرابة وضعّفه المحققون، وأسماء الله لا تنحصر في هذا العدد. الصفحة تعرض التعداد المشهور كما هو، لا على أنه حصر.
+        </p>
+      </section>
+    </div>
+  );
+}
