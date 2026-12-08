@@ -60,8 +60,7 @@ export function ZakatPage() {
           <Icon name="chevron" className="size-3" />
           الرئيسية
         </Link>
-        <div className="relative overflow-hidden rounded-[clamp(132px,34vw,240px)_clamp(132px,34vw,240px)_20px_20px] border-2 border-primary-300 bg-primary-900 px-6 pb-[clamp(24px,5vw,34px)] pt-[clamp(44px,9vw,88px)] text-center shadow-[0_6px_22px_-12px_rgba(11,60,73,0.35)] dark:bg-surface-night-high">
-          <span aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-2.5 rounded-[132px_132px_0_0] border-t border-primary-300/40" />
+        <div className="relative overflow-hidden rounded-[clamp(132px,34vw,240px)_clamp(132px,34vw,240px)_20px_20px] border-2 border-[#E8B04A] bg-primary-900 px-6 pb-[clamp(24px,5vw,34px)] pt-[clamp(44px,9vw,88px)] text-center shadow-[0_6px_22px_-12px_rgba(11,60,73,0.35)] dark:bg-surface-night-high">
           <h1 className="font-brand text-[30px] leading-[1.7] text-[#F8F2E2]">حاسبة الزكاة</h1>
           <p className="mt-1 text-[12px] leading-6 text-[#F8F2E2]/80">زكاة المال: ٢٫٥٪ على ما بلغ النصاب وحال عليه الحول.</p>
         </div>
