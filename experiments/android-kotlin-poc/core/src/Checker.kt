@@ -65,16 +65,16 @@ class Step(val op: StepOp, val ref: Int = -1, val obs: Int = -1, val at: Int = -
 class Heard(val p: Char, val start: Int, val end: Int, val conf: Double, var junk: Boolean = false)
 
 data class Visit(
-    val word: Int, val covered: Int, val consumed: Int, val cost: Double, val hard: Int, val kept: Int,
-    val obsFrom: Int, val obsTo: Int, val stepFrom: Int? = null, val stepTo: Int? = null,
+    var word: Int, var covered: Int, var consumed: Int, var cost: Double, var hard: Int, var kept: Int,
+    var obsFrom: Int, var obsTo: Int, var stepFrom: Int? = null, var stepTo: Int? = null,
 )
 
 class HeardUnion(val obsFrom: Int, val obsTo: Int, val observed: String)
 class PhraseSupport(val written: String, val alt: String, val need: Double)
 
 data class Issue(
-    val cls: String, val word: Int, val last: Int, val obsFrom: Int, val obsTo: Int,
-    val observed: String? = null, val heardUnion: HeardUnion? = null, val supportRange: Pair<Int, Int>? = null,
+    val cls: String, val word: Int, var last: Int, var obsFrom: Int, var obsTo: Int,
+    var observed: String? = null, val heardUnion: HeardUnion? = null, val supportRange: Pair<Int, Int>? = null,
     val wordLocal: Boolean = false, val pair: String? = null, val pairOnset: Boolean = false, val phrase: PhraseSupport? = null,
     val lexicon: Boolean = false, val madd: Boolean = false, val stringPath: Boolean = false, val manner: Boolean = false,
 )
@@ -332,7 +332,8 @@ class CheckerImpl(private val index: ReferenceIndex, private val options: Checke
 
     private fun flankHeld(issue: Issue): Boolean = true
 
-    private val waqfEdge: Set<Char> = "ۦۥں۾ڇؙۜ".toSet()
+    private val waqfEdge: Set<Char> = "\u06E6\u06E5\u06BA\u06FE\u0687\u06DC\u0619".toSet()  // U+06E6 U+06E5 U+06BA U+06FE U+0687 U+06DC U+0619
+    private val C_VOWEL: Set<Char> = "\u064E\u064F\u0650\u0627\u06E6\u06E5\u06EA".toSet()
     private fun stripEdge(s: String): String {
         var a = 0; var b = s.length
         while (a < b && waqfEdge.contains(s[a])) a++
@@ -411,4 +412,1074 @@ class CheckerImpl(private val index: ReferenceIndex, private val options: Checke
             decided.add(o.issue.word)
             out.add(event(o, "uncertain"))
         }
+    }
+
+    private fun noteSpan(wi: Int) {
+        if (wi < 0) return
+        for (s in allSpans) {
+            val id = spanId(s)
+            if (resolvedSpans.contains(id) || watching.contains(id)) continue
+            if (s.starts.any { wi >= it && wi < it + s.length }) watching.add(id)
+        }
+    }
+    private fun heldSlot(wi: Int): Boolean {
+        for (id in watching) {
+            if (resolvedSpans.contains(id)) continue
+            val s = spanById[id] ?: continue
+            for (st in s.starts) for (off in s.slots) if (st + off == wi) return true
+        }
+        return false
+    }
+    private fun slotWords(): Set<Int> {
+        val out = LinkedHashSet<Int>()
+        for (id in watching) {
+            if (resolvedSpans.contains(id)) continue
+            val s = spanById[id] ?: continue
+            for (st in s.starts) for (off in s.slots) out.add(st + off)
+        }
+        return out
+    }
+    private fun resolveWatching() { for (id in watching) resolvedSpans.add(id); watching.clear() }
+
+    private fun sureOf(o: Open): Boolean =
+        ((declared && !latched) || trackerLocked) && heardSure(o.issue) && supported(o.issue) != false && flankHeld(o.issue)
+
+    private fun releaseFrozen(out: MutableList<CheckerEvent>, drop: Boolean, from: Int = -1, end: Int = Int.MAX_VALUE) {
+        for ((wi, f) in ArrayList(frozen.entries.map { Pair(it.key, it.value) })) {
+            if (wi < from || wi >= end) continue
+            frozen.remove(wi)
+            decided.add(f.o.issue.word)
+            out.add(event(f.o, if (drop) "resolved" else (if (f.sure) "confirmed" else "uncertain")))
+        }
+    }
+    private fun freezeSlot(wi: Int, o: Open) {
+        if (frozen.containsKey(wi)) return
+        frozen[wi] = FrozenAcc(o, sureOf(o))
+        open.remove(wi)
+    }
+    private fun spanStillOpen(wi: Int): Boolean {
+        for (id in watching) {
+            if (resolvedSpans.contains(id)) continue
+            val s = spanById[id] ?: continue
+            if (s.starts.any { wi >= it && wi < it + s.length + 4 }) return true
+        }
+        return false
+    }
+
+    private fun rebase(from: Int, to: Int, out: MutableList<CheckerEvent>) {
+        val span = allSpans.firstOrNull { it.starts.contains(from) && it.starts.contains(to) }
+        var an = anchor
+        if (span == null || an == null) return
+        val delta = to - from
+        val end = from + span.length
+        val slotAt = span.slots.map { from + it }.toSet()
+        for (wi in ArrayList(open.keys)) {
+            if (wi < from || wi >= end) continue
+            val o = open[wi]!!
+            open.remove(wi)
+            if (slotAt.contains(wi)) out.add(event(o, "resolved"))
+            else {
+                val moved = o.issue.word + delta
+                if (decided.contains(moved)) { decided.add(o.issue.word); out.add(event(o, "resolved")) }
+                else {
+                    val issue = o.issue.copy(word = moved, last = o.issue.last + delta)
+                    open[issue.word] = o.copy(issue = issue)
+                }
+            }
+        }
+        releaseFrozen(out, true, from, end)
+        for (w in ArrayList(decided)) if (w >= from && w < end && !slotAt.contains(w)) decided.add(w + delta)
+        for ((w, last) in ArrayList(ledgerSpans.entries.map { Pair(it.key, it.value) })) {
+            if (w < from || w >= end) continue
+            ledgerSpans.remove(w)
+            if (!slotAt.contains(w)) ledgerSpans[w + delta] = last + delta
+        }
+        for (sk in ArrayList(confirmedSkips)) {
+            if (sk.word >= from && sk.word < end && !slotAt.contains(sk.word)) confirmedSkips.add(Skip(sk.word + delta, sk.last + delta))
+        }
+        if (an >= from && an <= end) an += delta else if (an < from) an = to
+        anchor = an
+        if (furthest >= from && furthest < end) furthest += delta
+        if (furthest < an) furthest = an
+        passage?.let { p -> passage = PassageIdx2(p.from + delta, maxOf(p.from + delta, p.to + delta)) }
+        clearLedger()
+        val ayah = ayahOf[an]
+        lo = words[ayahFirst[maxOf(0, ayah - 1)]].start
+        val far = ayahOf[maxOf(an, furthest)]
+        hi = words[ayahLast[minOf(ayahLast.size - 1, far + C_AHEAD_AYAHS)]!!].end
+    }
+
+    private fun dropAnchor(out: MutableList<CheckerEvent>) {
+        for (wi in ArrayList(ledgerIssues.keys)) {
+            val o = open[wi]
+            ledgerIssues.remove(wi)
+            if (o == null) continue
+            open.remove(wi)
+            decided.add(wi)
+            val finalState = if (sureOf(o)) "confirmed" else "uncertain"
+            if (o.issue.cls == "skipped_passage" && finalState == "confirmed") confirmedSkips.add(Skip(o.issue.word, o.issue.last))
+            out.add(event(o, finalState))
+        }
+        sealAll(out)
+        anchor = null
+        furthest = -1
+        obs = ArrayList(obs.takeLast(C_AFTER_DROP))
+    }
+
+    private fun clearLedger() {
+        readAyah.clear(); lockedAyah.clear(); settledAyah = -1; lockSurah = -1; pendingGap = null; ledgerIssues.clear()
+    }
+
+    private fun growSpan(map: LinkedHashMap<Int, AyahSpan>, ayah: Int, word: Int, frameFrom: Int, frameTo: Int) {
+        val h = map[ayah]
+        if (h == null) map[ayah] = AyahSpan(word, word, frameFrom, frameTo)
+        else map[ayah] = AyahSpan(minOf(h.wordFrom, word), maxOf(h.wordTo, word), minOf(h.frameFrom, frameFrom), maxOf(h.frameTo, frameTo))
+    }
+
+    private fun ayahText(ayah: Int): String {
+        val sb = StringBuilder()
+        for (i in ayahFirst[ayah]..ayahLast[ayah]!!) sb.append(letterSkeleton(index.wordText.getOrNull(i) ?: "")).append('\u0000')
+        val s = sb.toString()
+        return if (s.isNotEmpty()) s else ref.substring(words[ayahFirst[ayah]].start, words[ayahLast[ayah]!!].end)
+    }
+
+    private val copyText = HashSet<Int>()
+    init {
+        val skel = ArrayList<String>()
+        val copies = HashMap<String, Int>()
+        for (a in ayahFirst.indices) { val t = ayahText(a); skel.add(t); copies[t] = (copies[t] ?: 0) + 1 }
+        for (a in skel.indices) if ((copies[skel[a]] ?: 0) > 1) for (w in ayahFirst[a]..ayahLast[a]!!) copyText.add(w)
+        for (s in allSpans) {
+            val slot = s.slots.toSet()
+            for (st in s.starts) for (off in 0 until s.length) if (!slot.contains(off)) copyText.add(st + off)
+        }
+    }
+
+    private fun wordPhones(from: Int, to: Int): List<String> {
+        val out = ArrayList<String>()
+        for (i in from..to) out.add(ref.substring(words[i].start, words[i].end))
+        return out
+    }
+    private fun spanFrames(ayah: Int): AyahSpan? = readAyah[ayah] ?: lockedAyah[ayah]
+
+    private fun ledgerFloor(): Int? {
+        val pg = pendingGap
+        if (pg == null || frames == null) return null
+        return spanFrames(pg.left)?.frameFrom
+    }
+
+    private fun ayahFinished(ayah: Int) =
+        (lockedAyah[ayah]?.wordTo ?: -1) >= ayahLast[ayah]!! || (readAyah[ayah]?.wordTo ?: -1) >= ayahLast[ayah]!!
+
+    private fun closeGap(out: MutableList<CheckerEvent>, issues: MutableMap<Int, Issue>, left: Int, right: Int, force: Boolean) {
+        val fr = frames
+        if (fr == null || fr.startFrame < 0 || words[ayahFirst[left]].surah != words[ayahFirst[right]].surah) return
+        val rightLock = lockedAyah[right]
+        val rightRead = readAyah[right]
+        val wordTo = maxOf(rightLock?.wordTo ?: -1, rightRead?.wordTo ?: -1)
+        if (!force && wordTo < ayahLast[right]!! && settledAyah <= right) return
+        val pg = pendingGap
+        if (pg != null && pg.left == left && pg.right == right) pendingGap = null
+        val leftSpan = spanFrames(left)
+        val rightTo = maxOf(rightLock?.frameTo ?: 0, rightRead?.frameTo ?: 0)
+        if (leftSpan == null || wordTo < ayahFirst[right] || rightTo <= leftSpan.frameFrom) return
+        if (leftSpan.frameFrom < fr.startFrame || rightTo > fr.endFrame) return
+        val leftTo = maxOf(leftSpan.wordTo, lockedAyah[left]?.wordTo ?: -1)
+        val leftWords = wordPhones(maxOf(ayahFirst[left], leftSpan.wordFrom), minOf(ayahLast[left]!!, leftTo))
+        val rightWords = wordPhones(ayahFirst[right], minOf(ayahLast[right]!!, wordTo))
+        val idOf: (Char) -> Int = { tokenId[it] ?: 0 }
+        var at = 0
+        val boundary = rightLock?.frameFrom ?: rightRead?.frameFrom ?: rightTo
+        for (i in obs.indices) if (obs[i].start < boundary) at = i
+        for (a in (left + 1) until right) {
+            if (ayahFinished(a) || ledgerDone.contains(a)) continue
+            if (ayahText(a) == ayahText(left) || ayahText(a) == ayahText(right)) continue
+            val n = words.subList(ayahFirst[a], ayahLast[a]!! + 1).count { it.end > it.start }
+            if (n < 3) continue
+            val margin = absenceMargin(fr, idOf, listOf(leftWords, wordPhones(ayahFirst[a], ayahLast[a]!!), rightWords), 1, leftSpan.frameFrom, rightTo)
+            ledgerDone.add(a)
+            if (margin == null || margin < PHRASE_SWITCH) continue
+            val wi = ayahFirst[a]
+            if (decided.contains(wi) || heldSlot(wi) || overlapsConfirmedSkip(wi, ayahLast[a]!!)) continue
+            val openIssue = open[wi]
+            if (openIssue != null && openIssue.issue.cls != "wrong_word" && openIssue.issue.cls != "omitted_word") {
+                if (openIssue.issue.cls == "skipped_passage") ledgerSpans[wi] = ayahLast[a]!!
+                continue
+            }
+            val existing = issues[wi]
+            if (existing != null && existing.cls != "wrong_word" && existing.cls != "omitted_word") {
+                if (existing.cls == "skipped_passage") ledgerSpans[wi] = ayahLast[a]!!
+                continue
+            }
+            if (openIssue != null) { open.remove(wi); out.add(event(openIssue, "resolved")) }
+            val issue = Issue("skipped_passage", wi, ayahLast[a]!!, at, at)
+            ledgerIssues[wi] = issue
+            ledgerSpans[wi] = issue.last
+            issues[wi] = issue
+        }
+    }
+
+    private fun keepLedger(issues: MutableMap<Int, Issue>) {
+        for ((wi, issue) in ArrayList(ledgerIssues.entries.map { Pair(it.key, it.value) })) {
+            if (decided.contains(wi) || ayahFinished(ayahOf[wi])) {
+                ledgerIssues.remove(wi)
+                if (!decided.contains(wi)) ledgerSpans.remove(wi)
+                continue
+            }
+            val now = issues[wi]
+            if (now == null || now.cls == "wrong_word" || now.cls == "omitted_word") issues[wi] = issue
+        }
+    }
+
+    private fun noteLock() {
+        if (cursor < 0 || obs.isEmpty()) return
+        val ayah = ayahOf[cursor]
+        val surah = words[ayahFirst[ayah]].surah
+        val from = obs[minOf(chunkFrom, obs.size - 1)]
+        val to = obs.last()
+        growSpan(lockedAyah, ayah, cursor, from.start, to.end + 1)
+        if (surah != lockSurah) { settledAyah = -1; lockSurah = surah; pendingGap = null }
+        if (settledAyah < 0) { if (ayahFinished(ayah)) settledAyah = ayah; return }
+        if (ayah > settledAyah + 1 && pendingGap?.right != ayah && words[ayahFirst[settledAyah]].surah == surah && ayah - settledAyah <= C_AHEAD_AYAHS + 1) {
+            pendingGap = PendingGap(settledAyah, ayah)
+        }
+        if (ayahFinished(ayah) && ayah > settledAyah) settledAyah = ayah
+    }
+
+    private fun setWindow() {
+        val a = ayahOf[anchor!!]
+        lo = words[ayahFirst[maxOf(0, a - 1)]].start
+        val f = ayahOf[maxOf(anchor!!, furthest)]
+        hi = words[ayahLast[minOf(ayahLast.size - 1, f + C_AHEAD_AYAHS)]!!].end
+    }
+
+    private var costLo = -1
+    private var costHi = -1
+    private var delCost = DoubleArray(0)
+    private class RowCost(val sub: DoubleArray, val ins: DoubleArray)
+    private val rowCosts = HashMap<String, RowCost>()
+
+    private fun refCh(i: Int): Char? = if (i >= 0 && i < ref.length) ref[i] else null
+
+    private fun costsFor(p: Char): RowCost {
+        rowCosts[p.toString()]?.let { return it }
+        val n = hi - lo
+        val c = RowCost(DoubleArray(n), DoubleArray(n + 1))
+        for (i in 0 until n) c.sub[i] = subCost(ref[lo + i], p).toDouble()
+        for (i in 0..n) c.ins[i] = insertionCost(ref, lo + i, p, hi).toDouble()
+        rowCosts[p.toString()] = c
+        return c
+    }
+
+    // The JS keeps the last alignment's rows to skip recomputation; the values are the same, so this recomputes in full.
+    private fun align(): List<Step> {
+        if (lo != costLo || hi != costHi) {
+            costLo = lo; costHi = hi
+            rowCosts.clear()
+            delCost = DoubleArray(hi - lo)
+            for (i in 0 until hi - lo) {
+                val at = lo + i
+                delCost[i] = if (refCh(at) == refCh(at - 1) || refCh(at) == refCh(at + 1)) C_HELD else deletionCost(ref, at).toDouble()
+            }
+        }
+        val a0 = words[anchor!!].start - lo
+        val n = hi - lo
+        val m = obs.size
+        val w = n + 1
+        val d = DoubleArray((m + 1) * w)
+        val op = ByteArray((m + 1) * w)
+        val jumpFrom = IntArray(m + 1)
+        val startsL = ArrayList<Int>()
+        for (i in 0..n) if (wordStarts.contains(lo + i)) startsL.add(i)
+        fun jumps(j: Int) {
+            val row = j * w
+            var k = 0
+            var low = d[row]
+            for (i in 1..n) { val v = d[row + i]; if (v < low) { low = v; k = i } }
+            jumpFrom[j] = k
+            val via = low + C_JUMP
+            for (x in startsL) { val at = row + x; if (via < d[at]) { d[at] = via; op[at] = OP_JUMP.toByte() } }
+        }
+        java.util.Arrays.fill(d, 0, w, INF)
+        java.util.Arrays.fill(op, 0, w, OP_START.toByte())
+        d[a0] = 0.0
+        op[a0] = OP_START.toByte()
+        for (i in (a0 + 1)..n) { d[i] = d[i - 1] + delCost[i - 1]; op[i] = OP_DEL.toByte() }
+        jumps(0)
+        for (j in 1..m) {
+            val p = obs[j - 1].p
+            val cc = costsFor(p)
+            val sub = cc.sub; val insCost = cc.ins
+            val noise = if (j >= 2 && p == obs[j - 2].p) C_HELD else UNIT.toDouble()
+            val row = j * w
+            val prev = row - w
+            val junk = obs[j - 1].junk
+            val leadAt = if (j <= lead) a0 else -1
+            run {
+                val ins = d[prev] + (if (junk) C_PHRASE else if (leadAt == 0) C_LEAD else if (insCost[0] < noise) insCost[0] else noise)
+                d[row] = if (ins < INF) ins else INF
+                op[row] = (if (ins < INF && leadAt == 0) OP_LEAD else OP_INS).toByte()
+            }
+            var left = d[row]
+            for (i in 1..n) {
+                var best = d[prev + i - 1] + sub[i - 1]
+                var o = OP_DIAG
+                val extra: Double = if (junk) C_PHRASE else if (i == leadAt) C_LEAD else { val c = insCost[i]; if (c < noise) c else noise }
+                val ins = d[prev + i] + extra
+                if (ins < best) { best = ins; o = if (i == leadAt) OP_LEAD else OP_INS }
+                val del = left + delCost[i - 1]
+                if (del < best) { best = del; o = OP_DEL }
+                d[row + i] = best
+                op[row + i] = o.toByte()
+                left = best
+            }
+            jumps(j)
+        }
+        var i = 0
+        for (k in 1..n) if (d[m * w + k] < d[m * w + i]) i = k
+        val out = ArrayList<Step>()
+        var j = m
+        while (true) {
+            val o = op[j * w + i].toInt()
+            if (o == OP_START) break
+            if (o == OP_INS) { j--; out.add(Step(StepOp.INS, at = lo + i, obs = j)) }
+            else if (o == OP_LEAD) { j--; out.add(Step(StepOp.LEAD, obs = j)) }
+            else if (o == OP_DIAG) { i--; j--; out.add(Step(StepOp.DIAG, ref = lo + i, obs = j)) }
+            else if (o == OP_DEL) { i--; out.add(Step(StepOp.DEL, ref = lo + i)) }
+            else { out.add(Step(StepOp.JUMP)); i = jumpFrom[j] }
+        }
+        out.reverse()
+        return out
+    }
+
+    private fun markPhrases(from: Int) {
+        for (end in (from + 1)..obs.size) {
+            for (p in phrases) {
+                val start = maxOf(0, end - Math.ceil(p.length * 1.6).toInt() - 4)
+                val tail = obs.subList(start, end).map { it.p }.joinToString("")
+                val a = alignSubstring(tail, 0, tail.length, p, { true })
+                if (a == null || a.end < tail.length - 1 || a.cost.toDouble() / UNIT / p.length > C_PHRASE_MAX_COST) continue
+                if (anchor != null) {
+                    val text = alignSubstring(ref, lo, hi, tail.substring(a.start), { true })
+                    if (text != null && text.cost <= a.cost) continue
+                }
+                for (k in (start + a.start) until end) obs[k].junk = true
+            }
+        }
+    }
+
+    private fun charge(v: Visit, cost: Double) { v.cost += cost; if (cost >= UNIT) v.hard++ }
+    private fun subCharge(r: Char, p: Char): Double = if (r == p) 0.0 else if (CONSONANTS.contains(r) && CONSONANTS.contains(p)) subCost(r, p).toDouble() else C_SOFT
+    private fun delCharge(at: Int): Double = if (refCh(at) == refCh(at - 1) || refCh(at) == refCh(at + 1)) C_HELD else if (CONSONANTS.contains(ref[at])) UNIT.toDouble() else C_SOFT
+    private fun insCharge(at: Int, p: Char, prev: Char?): Double =
+        if (p == refCh(at - 1) || p == refCh(at) || p == prev) C_HELD else if (CONSONANTS.contains(p)) UNIT.toDouble() else C_SOFT
+
+    private fun chargeAlign(wi: Int, from: Int, to: Int): List<Step> {
+        val start = words[wi].start
+        val n = words[wi].end - start
+        val m = maxOf(0, to - from)
+        val W = m + 1
+        val cost = DoubleArray((n + 1) * W)
+        val back = IntArray((n + 1) * W)
+        val kind = IntArray((n + 1) * W)
+        fun obsP(k: Int): Char? = if (k >= 0 && k < obs.size) obs[k].p else null
+        for (j in 1..m) {
+            cost[j] = cost[j - 1] + insCharge(start, obs[from + j - 1].p, obsP(from + j - 2))
+            back[j] = j - 1
+            kind[j] = OP_INS
+        }
+        for (i in 1..n) {
+            val at = start + i - 1
+            val del = delCharge(at)
+            val row = i * W
+            val above = row - W
+            cost[row] = cost[above] + del
+            back[row] = above
+            kind[row] = OP_DEL
+            for (j in 1..m) {
+                val p = obs[from + j - 1].p
+                val sub = subCharge(ref[at], p)
+                var best = cost[above + j - 1] + sub
+                var b = above + j - 1
+                var k = OP_DIAG
+                val dcost = cost[above + j] + del
+                if (dcost < best) { best = dcost; b = above + j; k = OP_DEL }
+                val icost = cost[row + j - 1] + insCharge(at + 1, p, obsP(from + j - 2))
+                if (icost < best) { best = icost; b = row + j - 1; k = OP_INS }
+                cost[row + j] = best
+                back[row + j] = b
+                kind[row + j] = k
+            }
+        }
+        val path = ArrayList<Step>()
+        var cell = n * W + m
+        while (cell > 0) {
+            val i = cell / W
+            val j = cell % W
+            val how = kind[cell]
+            if (how == OP_DIAG) path.add(Step(StepOp.DIAG, ref = start + i - 1, obs = from + j - 1))
+            else if (how == OP_DEL) path.add(Step(StepOp.DEL, ref = start + i - 1))
+            else path.add(Step(StepOp.INS, at = start + i, obs = from + j - 1))
+            cell = back[cell]
+        }
+        path.reverse()
+        return path
+    }
+
+    private fun wrong(v: Visit, last: Int = v.word): Boolean {
+        var weight = 0.0
+        var consonants = 0
+        for (k in words[v.word].start until words[last].end) {
+            val hard = CONSONANTS.contains(ref[k])
+            weight += if (hard) UNIT else C_SOFT
+            if (hard) consonants++
+        }
+        val length = words[last].end - words[v.word].start
+        return v.cost / ((weight * v.covered) / length) > C_WRONG && v.hard >= maxOf(1, minOf(C_MIN_HARD, consonants))
+    }
+
+    private fun skeleton(wi: Int) = ref.substring(words[wi].start, words[wi].end).filter { CONSONANTS.contains(it) }
+    private fun hasConsonant(wi: Int) = ref.substring(words[wi].start, words[wi].end).any { CONSONANTS.contains(it) }
+
+    private fun scoreGap(from: Int, to: Int, said: List<Heard>): Visit {
+        val start = words[from].start
+        val end = words[to].end
+        val v = Visit(from, end - start, said.size, 0.0, 0, 0, 0, 0)
+        val a = alignSubstring(ref, start, end, said.map { it.p }.joinToString(""), { it == start }, AlignOptions(strictStart = true))
+            ?: return v.copy(cost = INF, hard = Int.MAX_VALUE)
+        var at = start
+        for (o in a.path) {
+            if (o.op == OpKind.INS) charge(v, insCharge(at, o.obs, said.getOrNull(o.obsAt - 1)?.p))
+            else {
+                at = a.start + o.refAt + 1
+                charge(v, if (o.op == OpKind.DEL) delCharge(at - 1) else subCharge(o.ref, if (o.op == OpKind.SUB) o.obs else o.ref))
+            }
+        }
+        for (k in a.end until end) charge(v, delCharge(k))
+        return v
+    }
+
+    private fun edgeFit(wi: Int, heard: List<Char>, after: Boolean, noise: Boolean = false): DoubleArray {
+        val w = words[wi]
+        val n = w.end - w.start
+        fun r(i: Int) = if (after) w.start + i else w.end - 1 - i
+        fun pos(i: Int) = if (after) w.start + i else w.end - i
+        fun ins(i: Int, j: Int): Double {
+            val cost = insertionCost(ref, pos(i), heard[j - 1], w.end).toDouble()
+            return if (noise) minOf(cost, if (j >= 2 && heard[j - 1] == heard[j - 2]) C_HELD else UNIT.toDouble()) else cost
+        }
+        fun del(i: Int): Double =
+            if (noise && (refCh(r(i)) == refCh(r(i) - 1) || refCh(r(i)) == refCh(r(i) + 1))) C_HELD else deletionCost(ref, r(i)).toDouble()
+        var row = DoubleArray(heard.size + 1)
+        for (j in 1..heard.size) row[j] = row[j - 1] + ins(0, j)
+        for (i in 1..n) {
+            val next = DoubleArray(heard.size + 1)
+            next[0] = row[0] + del(i - 1)
+            for (j in 1..heard.size) {
+                next[j] = minOf(row[j - 1] + subCost(ref[r(i - 1)], heard[j - 1]), row[j] + del(i - 1), next[j - 1] + ins(i, j))
+            }
+            row = next
+        }
+        return row
+    }
+
+    private fun resplit(issue: Issue, v: Visit, after: Boolean) {
+        if (v.obsFrom < 0) return
+        val at = ArrayList<Int>()
+        for (k in v.obsFrom until v.obsTo) if (!obs[k].junk) at.add(k)
+        if (!after) at.reverse()
+        val heard = at.map { obs[it].p }
+        val keep = at.filter { it < issue.obsFrom || it >= issue.obsTo }.map { obs[it].p }
+        val now = edgeFit(v.word, keep, after)[keep.size]
+        val fit = edgeFit(v.word, heard, after)
+        var best = -1
+        var s = 0
+        while (s + C_MIN_ADDED + 1 <= heard.size) {
+            if (heard.subList(s, heard.size).count { CONSONANTS.contains(it) } >= 2) {
+                if (best < 0 || fit[s] < fit[best]) best = s
+            }
+            s++
+        }
+        if (best < 0 || fit[best] > now) return
+        val rest = at.subList(best, at.size).sorted()
+        issue.obsFrom = rest[0]
+        issue.obsTo = rest.last() + 1
+        issue.observed = rest.map { obs[it].p }.joinToString("")
+    }
+
+    private fun wordSteps(wi: Int, from: Int, to: Int): List<Step> {
+        val word = words[wi]; val n = word.end - word.start; val m = to - from; val width = m + 1
+        val d = DoubleArray((n + 1) * width)
+        val op = IntArray(d.size)
+        fun ins(at: Int, j: Int): Double = minOf(insertionCost(ref, at, obs[from + j - 1].p, word.end).toDouble(),
+            if (from + j - 2 >= 0 && obs[from + j - 1].p == obs[from + j - 2].p) C_HELD else UNIT.toDouble())
+        fun del(at: Int): Double = if (refCh(at) == refCh(at - 1) || refCh(at) == refCh(at + 1)) C_HELD else deletionCost(ref, at).toDouble()
+        for (j in 1..m) { d[j] = d[j - 1] + ins(word.start, j); op[j] = OP_INS }
+        for (i in 1..n) {
+            val row = i * width; val prev = row - width; val at = word.start + i - 1
+            d[row] = d[prev] + del(at); op[row] = OP_DEL
+            for (j in 1..m) {
+                val p = obs[from + j - 1].p
+                d[row + j] = d[prev + j - 1] + subCost(ref[at], p); op[row + j] = OP_DIAG
+                val deletion = d[prev + j] + del(at)
+                if (deletion < d[row + j]) { d[row + j] = deletion; op[row + j] = OP_DEL }
+                val insertion = d[row + j - 1] + ins(at + 1, j)
+                if (insertion < d[row + j]) { d[row + j] = insertion; op[row + j] = OP_INS }
+            }
+        }
+        val path = ArrayList<Step>()
+        var i = n; var j = m
+        while (i != 0 || j != 0) {
+            val o = op[i * width + j]
+            if (o == OP_DIAG) { i--; j--; path.add(Step(StepOp.DIAG, ref = word.start + i, obs = from + j)) }
+            else if (o == OP_DEL) { i--; path.add(Step(StepOp.DEL, ref = word.start + i)) }
+            else { j--; path.add(Step(StepOp.INS, at = word.start + i, obs = from + j)) }
+        }
+        path.reverse()
+        return path
+    }
+
+    class FitMatch(val refAt: Int, val obs: Int)
+    class FitSpan(val cost: Double, val matches: List<FitMatch>)
+    private fun fitSpan(reference: String, from: Int, to: Int): FitSpan? {
+        val n = reference.length; val m = to - from
+        if (n == 0 || m < 0 || from < 0 || to > obs.size) return null
+        val width = m + 1
+        val d = DoubleArray((n + 1) * width)
+        val op = IntArray(d.size)
+        val ps = CharArray(m + 1)
+        val noise = DoubleArray(m + 1)
+        val plain = DoubleArray(m + 1)
+        for (j in 1..m) {
+            val p = obs[from + j - 1].p
+            ps[j] = p
+            noise[j] = if (from + j - 2 >= 0 && p == obs[from + j - 2].p) C_HELD else UNIT.toDouble()
+            val c = insertionCost("", 0, p, 0).toDouble()
+            plain[j] = if (c < noise[j]) c else noise[j]
+        }
+        fun ins(at: Int, j: Int): Double {
+            val p = ps[j]
+            if (!((at > 0 && reference[at - 1] == p) || (at < n && reference[at] == p))) return plain[j]
+            return minOf(insertionCost(reference, at, p, n).toDouble(), noise[j])
+        }
+        fun refc(i: Int): Char? = if (i >= 0 && i < n) reference[i] else null
+        fun del(at: Int): Double = if (refc(at) == refc(at - 1) || refc(at) == refc(at + 1)) C_HELD else deletionCost(reference, at).toDouble()
+        val subRows = HashMap<Char, DoubleArray>()
+        for (j in 1..m) { d[j] = d[j - 1] + ins(0, j); op[j] = OP_INS }
+        for (i in 1..n) {
+            val row = i * width; val prev = row - width; val at = i - 1
+            val r = reference[at]
+            val sub = subRows.getOrPut(r) { val a = DoubleArray(m + 1); for (j in 1..m) a[j] = subCost(r, ps[j]).toDouble(); a }
+            val removal = del(at)
+            d[row] = d[prev] + removal; op[row] = OP_DEL
+            for (j in 1..m) {
+                var best = d[prev + j - 1] + sub[j]
+                var o = OP_DIAG
+                val deletion = d[prev + j] + removal
+                if (deletion < best) { best = deletion; o = OP_DEL }
+                val insertion = d[row + j - 1] + ins(at + 1, j)
+                if (insertion < best) { best = insertion; o = OP_INS }
+                d[row + j] = best; op[row + j] = o
+            }
+        }
+        val matches = ArrayList<FitMatch>()
+        var i = n; var j = m
+        while (i != 0 || j != 0) {
+            val o = op[i * width + j]
+            if (o == OP_DIAG) { i--; j--; matches.add(FitMatch(i, from + j)) }
+            else if (o == OP_DEL) i--
+            else if (j != 0) j--
+            else break
+        }
+        return FitSpan(d[n * width + m], matches)
+    }
+
+    private fun suffixUnspoken(formLength: Int, matches: List<FitMatch>): Boolean {
+        if (frameMs <= 0) return false
+        var stemEnd = -1
+        var onsetStart = Int.MAX_VALUE
+        for (m in matches) {
+            val ph = obs[m.obs]
+            if (ph.conf < minConfidence) continue
+            if (m.refAt < formLength) stemEnd = maxOf(stemEnd, ph.end) else onsetStart = minOf(onsetStart, ph.start)
+        }
+        return stemEnd >= 0 && onsetStart < Int.MAX_VALUE && (onsetStart - stemEnd - 1).toLong() * frameMs < C_SUFFIX_HOLD_MS
+    }
+
+    // ---------------- judge (checker.ts ~1585-2340; the seam-excision block, which needs `seamInsertion`, is not ported) ----------------
+    class JudgeResult(val issues: LinkedHashMap<Int, Issue>, val head: Int, val furthestW: Int, val steps: List<Step>, val right: HashSet<Int>, val visits: List<Visit>)
+    class Repair(val from: Int, val to: Int, val path: List<Step>)
+    class StepEdit(val lo: Int, val hi: Int, val path: List<Step>)
+    private class Within(val issue: Issue, val v: Visit, val after: Boolean)
+    private class Inner(val at: Int, val obs: Int)
+    private class Gap(val word: Int, var last: Int, val obsFrom: Int, val obsTo: Int)
+    private fun sub(a: Int, b: Int): List<Heard> = if (a >= b || a < 0) emptyList() else obs.subList(minOf(a, obs.size), minOf(b, obs.size))
+    private fun subS(st: List<Step>, a: Int, b: Int): List<Step> = if (a >= b || a < 0) emptyList() else st.subList(minOf(a, st.size), minOf(b, st.size))
+
+    private fun judge(stepsIn: List<Step>, recoverAdditions: Boolean = true): JudgeResult? {
+        val visits = ArrayList<Visit>()
+        val added = ArrayList<Issue>()
+        var cur: Visit? = null
+        var block = ArrayList<Int>()
+        var inner = ArrayList<Inner>()
+        var head = -1
+        val within = ArrayList<Within>()
+        fun flushInner() {
+            val v = cur
+            if (v == null || inner.isEmpty()) { inner = ArrayList(); return }
+            if (inner.size >= C_MIN_ADDED + 1 && inner.count { CONSONANTS.contains(obs[it.obs].p) } >= 2) {
+                val w = words[v.word]
+                val after = inner[0].at - w.start >= (w.end - w.start) / 2.0
+                val word = if (after) nextWord(v.word) else v.word
+                val text = inner.map { obs[it.obs].p }.joinToString("")
+                val issue = Issue("added_word", word, word, inner[0].obs, inner.last().obs + 1, observed = text)
+                added.add(issue)
+                within.add(Within(issue, v, after))
+            } else for (k in inner) charge(v, insCharge(k.at, obs[k.obs].p, if (k.obs - 1 >= 0) obs[k.obs - 1].p else null))
+            inner = ArrayList()
+        }
+        fun close() { flushInner(); if (cur != null) visits.add(cur!!); cur = null }
+        var stepAt = 0
+        while (stepAt < stepsIn.size) {
+            val s = stepsIn[stepAt]
+            if (s.op == StepOp.JUMP) { close(); block = ArrayList(); stepAt++; continue }
+            if (s.op == StepOp.LEAD) { stepAt++; continue }
+            if (s.op == StepOp.INS) {
+                val c = cur
+                val inside = c != null && !wordStarts.contains(s.at) && s.at > words[c.word].start && s.at < words[c.word].end
+                if (obs[s.obs].junk) { stepAt++; continue }
+                if (inside) { inner.add(Inner(s.at, s.obs)); c!!.obsTo = s.obs + 1; c.stepTo = stepAt + 1 }
+                else if (cur != null || visits.isNotEmpty()) block.add(s.obs)
+                stepAt++; continue
+            }
+            val wi = index.wordAt(s.ref)
+            val c0 = cur
+            if (c0 == null || c0.word != wi) {
+                val prev = c0
+                close()
+                if (block.size >= C_MIN_ADDED && block.count { CONSONANTS.contains(obs[it].p) } >= 2 && prev != null && nextWord(prev.word) == wi) {
+                    val text = block.map { obs[it].p }.joinToString("")
+                    added.add(Issue("added_word", wi, wi, block[0], block.last() + 1, observed = text))
+                }
+                block = ArrayList()
+                cur = Visit(wi, 0, 0, 0.0, 0, 0, if (s.op == StepOp.DIAG) s.obs else -1, -1, stepAt)
+            }
+            flushInner()
+            val v = cur!!
+            v.stepTo = stepAt + 1
+            v.covered++
+            if (s.op == StepOp.DIAG) {
+                if (v.obsFrom < 0) v.obsFrom = s.obs
+                v.obsTo = s.obs + 1
+                v.consumed++
+                charge(v, subCharge(ref[s.ref], obs[s.obs].p))
+                if (ref[s.ref] == obs[s.obs].p && CONSONANTS.contains(ref[s.ref])) v.kept++
+                head = wi
+            } else charge(v, delCharge(s.ref))
+            stepAt++
+        }
+        close()
+        for (x in within) resplit(x.issue, x.v, x.after)
+        val anchorI = anchor ?: return null
+        fun length(wi: Int) = words[wi].end - words[wi].start
+        fun counts(v: Visit) = v.consumed > 0 && v.covered.toDouble() / length(v.word) >= C_MIN_COVERAGE &&
+            (if (hasConsonant(v.word)) v.kept > 0 && v.consumed >= minOf(2, length(v.word)) else true)
+        val lastVisits = LinkedHashMap<Int, Visit>()
+        val right = HashSet<Int>()
+        for (v in visits) {
+            if (!counts(v) || v.word < anchorI) continue
+            lastVisits[v.word] = v
+            if (!wrong(v)) right.add(v.word)
+        }
+        for (v in visits) {
+            if (!counts(v) || wrong(v) || v.word < anchorI || v.obsFrom < 0 || v.obsTo <= v.obsFrom) continue
+            growSpan(readAyah, ayahOf[v.word], v.word, obs[v.obsFrom].start, obs[v.obsTo - 1].end + 1)
+        }
+        val steps = stepsIn
+        fun heardOf(v: Visit) = sub(v.obsFrom, v.obsTo).map { it.p }.joinToString("")
+        if (recoverAdditions) {
+            val original = visits.filter { counts(it) && !wrong(it) }
+            val intact = original.filter { lexical.matches(it.word, heardOf(it)) }
+            val repairs = ArrayList<Repair>()
+            fun weight(wi: Int): Double = ref.substring(words[wi].start, words[wi].end).sumOf { if (CONSONANTS.contains(it)) UNIT.toDouble() else C_SOFT }
+            class PairV(val left: Visit, val right: Visit, val strict: Boolean)
+            val pairs = ArrayList<PairV>()
+            for (i in 1 until original.size) pairs.add(PairV(original[i - 1], original[i], false))
+            for (i in 1 until intact.size) {
+                pairs.add(PairV(intact[i - 1], intact[i], true))
+                if (i >= 2) {
+                    val left = intact[i - 2]; val detour = intact[i - 1]; val rgt = intact[i]
+                    if (nextWord(left.word) == rgt.word && detour.word > nextWord(rgt.word) &&
+                        !visits.any { v -> v.word == detour.word && v.obsTo <= left.obsFrom && v.obsFrom >= 0 && lexical.matches(v.word, heardOf(v)) }) {
+                        pairs.add(PairV(left, rgt, true))
+                    }
+                }
+            }
+            for (p in pairs) {
+                val left = p.left; val rgt = p.right; val strict = p.strict
+                if (nextWord(left.word) != rgt.word || left.obsTo > rgt.obsFrom || left.stepFrom == null || rgt.stepTo == null) continue
+                if (repairs.any { left.stepFrom!! < it.to && rgt.stepTo!! > it.from }) continue
+                if (strict && open[rgt.word]?.issue?.cls != "added_word" && intact.count { it.obsFrom >= rgt.obsTo } > 1) continue
+                if (strict && visits.any { v -> v.word == left.word && v.obsFrom >= left.obsTo && v.obsTo <= rgt.obsFrom && counts(v) && !wrong(v) }) continue
+                if (open[rgt.word]?.issue?.cls == "wrong_word" || visits.any { v -> v.word == rgt.word && v.obsFrom >= left.obsTo && v.obsFrom < rgt.obsFrom }) continue
+                if (added.any { it.word == rgt.word && it.obsFrom >= left.obsFrom && it.obsTo <= rgt.obsTo }) continue
+                val from = left.obsFrom; val to = rgt.obsTo
+                val represented = subS(steps, left.stepFrom!!, rgt.stepTo!!).filter { it.op != StepOp.DEL && it.op != StepOp.JUMP }.map { it.obs }
+                if (represented.size != to - from || represented.withIndex().any { it.value != from + it.index }) continue
+                val heardL = sub(from, to)
+                if (heardL.any { it.junk }) continue
+                val phones = heardL.map { it.p }
+                val n = phones.size
+                val leftLength = words[left.word].end - words[left.word].start
+                val rightLength = words[rgt.word].end - words[rgt.word].start
+                if (n < leftLength + rightLength + C_MIN_ADDED) continue
+                val leftNow = phones.subList(0, maxOf(0, left.obsTo - from))
+                val rightNow = phones.subList(maxOf(0, rgt.obsFrom - from), phones.size).reversed()
+                val leftLimit = minOf(C_WRONG * weight(left.word), edgeFit(left.word, leftNow, true, true)[leftNow.size])
+                val rightLimit = minOf(C_WRONG * weight(rgt.word), edgeFit(rgt.word, rightNow, false, true)[rightNow.size])
+                val l = edgeFit(left.word, phones, true, true)
+                val r = edgeFit(rgt.word, phones.reversed(), false, true)
+                var joined = INF
+                for (a in 0..n) joined = minOf(joined, l[a] + r[n - a])
+                val consonants = IntArray(n + 1)
+                for (i in phones.indices) consonants[i + 1] = consonants[i] + (if (CONSONANTS.contains(phones[i])) 1 else 0)
+                var bestA = -1; var bestB = -1; var bestCost = INF
+                var a = 1
+                while (a + C_MIN_ADDED < n) {
+                    if (l[a] <= leftLimit) {
+                        var b = a + C_MIN_ADDED
+                        while (b < n) {
+                            if (consonants[b] - consonants[a] >= 2 && r[n - b] <= rightLimit) {
+                                val cost = l[a] + r[n - b]
+                                if (joined - cost >= C_MIN_HARD * UNIT) {
+                                    if (bestA < 0 || cost < bestCost || (cost == bestCost && b - a < bestB - bestA)) { bestA = a; bestB = b; bestCost = cost }
+                                }
+                            }
+                            b++
+                        }
+                    }
+                    a++
+                }
+                if (bestA < 0) continue
+                if (phones.subList(bestA, bestB).filter { CONSONANTS.contains(it) }.toSet().size < 2) continue
+                val ia = from + bestA; val ib = from + bestB
+                val insertion = (ia until ib).map { Step(StepOp.INS, at = words[rgt.word].start, obs = it) }
+                repairs.add(Repair(left.stepFrom!!, rgt.stepTo!!, wordSteps(left.word, from, ia) + insertion + wordSteps(rgt.word, ib, to)))
+            }
+            if (repairs.isNotEmpty()) {
+                val repaired = ArrayList(steps)
+                for (rp in repairs.sortedByDescending { it.from }) {
+                    for (i in 0 until (rp.to - rp.from)) repaired.removeAt(rp.from)
+                    repaired.addAll(rp.from, rp.path)
+                }
+                return judge(repaired, false)
+            }
+        }
+        val seen = lastVisits.keys.toList()
+        val issues = LinkedHashMap<Int, Issue>()
+        if (seen.isEmpty()) return null
+        val first = seen.min() + (if (fromLock) 1 else 0)
+        val reached = maxOf(seen.filter { right.contains(it) }.maxOrNull() ?: first, first)
+        var gap: Gap? = null
+        fun flush(after: Visit?) {
+            val g = gap ?: return
+            val said = if (after != null) sub(g.obsFrom, after.obsFrom) else emptyList()
+            val expected = words[g.last].end - words[g.word].start
+            if (said.size >= maxOf(C_MIN_ADDED, expected / 2) && said.any { CONSONANTS.contains(it.p) }) {
+                if (wrong(scoreGap(g.word, g.last, said), g.last)) {
+                    issues[g.word] = Issue("wrong_word", g.word, g.last, g.obsFrom, after!!.obsFrom, observed = said.map { p -> p.p }.joinToString(""), stringPath = true)
+                }
+                gap = null
+                return
+            }
+            val was = open[g.word]?.issue?.cls
+            if (!(g.last < head || was == "omitted_word" || was == "skipped_passage")) { gap = null; return }
+            fun skeletonEq(a: Int, b: Int): Boolean {
+                val x = skeleton(a); val y = skeleton(b)
+                if (x.isEmpty() || y.isEmpty() || x == y) return false
+                val longer = if (x.length >= y.length) x else y
+                val shorter = if (x.length >= y.length) y else x
+                return longer.length == shorter.length + 1 && longer.endsWith(shorter)
+            }
+            fun onStartI(i: Issue) = ayahFirst[ayahOf[i.word]] == i.word
+            fun slide(match: (Int, Int) -> Boolean): List<Issue> {
+                val out = ArrayList<Issue>()
+                var r: Gap = g
+                var v: Visit? = after
+                while (v != null && nextWord(r.last) == v.word && match(r.word, v.word)) {
+                    r = Gap(nextWord(r.word), v.word, v.obsTo, v.obsTo)
+                    out.add(Issue("omitted_word", r.word, r.last, r.obsFrom, r.obsTo))
+                    v = lastVisits[nextWord(v.word)]
+                }
+                var l: Gap = g
+                var w2: Visit? = lastVisits[prevWord(l.word)]
+                while (w2 != null && match(w2.word, l.last)) {
+                    l = Gap(w2.word, prevWord(l.last), w2.obsFrom, w2.obsFrom)
+                    out.add(Issue("omitted_word", l.word, l.last, l.obsFrom, l.obsTo))
+                    w2 = lastVisits[prevWord(w2.word)]
+                }
+                return out
+            }
+            fun blankOwned(from: Int, to: Int): Boolean {
+                val fr = frames
+                if (fr == null || fr.startFrame < 0 || from < fr.startFrame || to > fr.endFrame) return true
+                val owns = StrictMath.log(0.5)
+                for (f in from until to) if (fr.row(f)[0] < owns) return false
+                return true
+            }
+            fun anchored(i: Issue): Boolean {
+                val at = i.obsFrom
+                if (at > 0 && at < obs.size && frameMs > 0) {
+                    val a = obs[at - 1].end + 1; val b = obs[at].start
+                    if (b - a >= minGapFrames(frameMs) && blankOwned(a, b)) return true
+                }
+                return visits.any { v -> v.consumed > 0 && v.obsFrom >= 0 && v.covered.toDouble() / length(v.word) < C_MIN_COVERAGE && v.obsFrom <= at && at <= v.obsTo }
+            }
+            var chosen = Issue("omitted_word", g.word, g.last, g.obsFrom, g.obsTo)
+            if (!onStartI(chosen)) {
+                val today = slide { a, b -> skeleton(a) == skeleton(b) }.firstOrNull { onStartI(it) } ?: chosen
+                val pauseSeam = if (onStartI(today)) null else slide(::skeletonEq).firstOrNull { onStartI(it) && anchored(it) }
+                chosen = pauseSeam ?: today
+            }
+            val n = words.subList(chosen.word, chosen.last + 1).count { it.end > it.start }
+            issues[chosen.word] = Issue(if (n >= 3) "skipped_passage" else "omitted_word", chosen.word, chosen.last, chosen.obsFrom, chosen.obsTo)
+            gap = null
+        }
+        val top = seen.max()
+        for (wi in first..top) {
+            if (length(wi) == 0) continue
+            val v = lastVisits[wi]
+            if (v == null) {
+                var before = 0
+                for (x in lastVisits.values) if (x.word < wi) before = maxOf(before, x.obsTo)
+                val g = gap
+                if (g != null) g.last = wi else gap = Gap(wi, wi, before, before)
+                continue
+            }
+            flush(v)
+            if (wi == head && v.covered < length(wi)) continue
+            if (!right.contains(wi)) {
+                issues[wi] = Issue("wrong_word", wi, wi, v.obsFrom, v.obsTo, observed = sub(v.obsFrom, v.obsTo).map { it.p }.joinToString(""), stringPath = true)
+            }
+        }
+        flush(null)
+        for (a in added) if (a.word >= first && !issues.containsKey(a.word)) issues[a.word] = a
+        val candidates = ArrayList<Issue>()
+        fun heardV(v: Visit) = sub(v.obsFrom, v.obsTo).map { it.p }.joinToString("")
+        fun complete(v: Visit) = v.covered == length(v.word) && v.obsFrom >= 0 && v.stepFrom != null && v.stepTo != null && lexical.matches(v.word, heardV(v))
+        val intact2 = visits.filter { counts(it) && !wrong(it) && complete(it) }
+        for (i in 1 until intact2.size) {
+            val left = intact2[i - 1]; val rgt = intact2[i]; val wi = nextWord(left.word)
+            if (wi < first || nextWord(wi) != rgt.word || left.obsTo >= rgt.obsFrom || issues.containsKey(wi)) continue
+            if (listOf(left.obsTo, rgt.obsFrom).any { at -> at - 1 >= 0 && at < obs.size && obs[at - 1].p == obs[at].p }) continue
+            if (visits.any { it.word == wi && complete(it) }) continue
+            if (added.any { it.obsFrom < rgt.obsTo && it.obsTo > left.obsFrom }) continue
+            val path = subS(steps, left.stepFrom!!, rgt.stepTo!!)
+            if (path.any { it.op == StepOp.JUMP || it.op == StepOp.LEAD || ((it.op == StepOp.DIAG || it.op == StepOp.DEL) && (index.wordAt(it.ref) < left.word || index.wordAt(it.ref) > rgt.word)) }) continue
+            val represented = path.filter { it.op != StepOp.DEL && it.op != StepOp.JUMP }.map { it.obs }
+            if (represented.size != rgt.obsTo - left.obsFrom || represented.withIndex().any { it.value != left.obsFrom + it.index }) continue
+            if (sub(left.obsFrom, rgt.obsTo).any { it.junk }) continue
+            val observed = sub(left.obsTo, rgt.obsFrom).map { it.p }.joinToString("")
+            if (lexical.alternative(wi, observed, NeighbourContext(
+                    if (ayahOf[left.word] == ayahOf[wi]) heardV(left) else null,
+                    if (ayahOf[rgt.word] == ayahOf[wi]) heardV(rgt) else null))) {
+                candidates.add(Issue("wrong_word", wi, wi, left.obsTo, rgt.obsFrom, observed = observed, supportRange = Pair(left.obsFrom, rgt.obsTo)))
+            }
+        }
+        val settledV = visits.filter { counts(it) && !wrong(it) && it.word >= first && it.obsFrom >= 0 && it.stepFrom != null && it.stepTo != null }
+        for (i in 0 until settledV.size - 1) {
+            val left = settledV[i]; val rgt = settledV[i + 1]
+            if (nextWord(left.word) != rgt.word || left.obsTo > rgt.obsFrom || rgt.stepFrom!! < left.stepTo!!) continue
+            if (issues.containsKey(left.word)) continue
+            if (settledV.any { it !== left && it.word == left.word && lexical.matches(it.word, heardV(it)) }) continue
+            val between = subS(steps, left.stepTo!!, rgt.stepFrom!!)
+            if (between.any { it.op != StepOp.INS }) continue
+            val gapObs = between.filter { it.op == StepOp.INS }.map { it.obs }
+            if (gapObs.size != rgt.obsFrom - left.obsTo || gapObs.withIndex().any { it.value != left.obsTo + it.index }) continue
+            if (sub(left.obsFrom, rgt.obsFrom).any { it.junk }) continue
+            if (added.any { it.obsFrom < rgt.obsFrom && it.obsTo > left.obsFrom }) continue
+            val observed = sub(left.obsFrom, rgt.obsFrom).map { it.p }.joinToString("")
+            val ending = lexical.ending(left.word, observed)
+            if (ending?.observedConsonant != true) continue
+            candidates.add(Issue("wrong_word", left.word, left.word, left.obsFrom, rgt.obsFrom, observed = observed, wordLocal = true))
+        }
+        for (i in 0 until settledV.size - 1) {
+            val left = settledV[i]; val rgt = settledV[i + 1]
+            if (nextWord(left.word) != rgt.word || left.obsTo > rgt.obsFrom || rgt.stepFrom!! < left.stepTo!!) continue
+            if (issues.containsKey(left.word) || candidates.any { it.word == left.word }) continue
+            if (settledV.any { it !== left && it.word == left.word && lexical.matches(it.word, heardV(it)) }) continue
+            val alts = lexical.droppedSuffixes(left.word)
+            if (alts.isEmpty()) continue
+            val from = left.obsFrom; val to = rgt.obsTo
+            if (to <= from || sub(from, to).any { it.junk }) continue
+            if (visits.any { it !== left && it !== rgt && it.obsFrom < to && it.obsTo > from }) continue
+            if (added.any { it.obsFrom < to && it.obsTo > from }) continue
+            val next = ref.substring(words[rgt.word].start, words[rgt.word].end)
+            val written = fitSpan(ref.substring(words[left.word].start, words[left.word].end) + next, from, to) ?: continue
+            var bestForm: String? = null; var bestCost = INF; var bestMatches: List<FitMatch>? = null
+            for (form in alts) {
+                val fit = fitSpan(form + next, from, to) ?: continue
+                if (bestForm == null || fit.cost < bestCost) { bestForm = form; bestCost = fit.cost; bestMatches = fit.matches }
+            }
+            if (bestForm == null || written.cost - bestCost < UNIT) continue
+            if (!suffixUnspoken(bestForm.length, bestMatches!!)) continue
+            candidates.add(Issue("wrong_word", left.word, left.word, from, if (rgt.obsFrom > from) rgt.obsFrom else left.obsTo,
+                observed = bestForm, supportRange = Pair(from, to), pair = bestForm + next))
+        }
+        for (left in settledV) {
+            if (left.covered != length(left.word)) continue
+            if (issues.containsKey(left.word) || candidates.any { it.word == left.word }) continue
+            if (settledV.any { it !== left && it.word == left.word && lexical.matches(it.word, heardV(it)) }) continue
+            val partner = nextWord(left.word)
+            if (partner >= words.size || settledV.any { it.word == partner }) continue
+            val alts = lexical.droppedSuffixes(left.word)
+            if (alts.isEmpty()) continue
+            val later = settledV.firstOrNull { it.obsFrom >= left.obsTo && it.word > left.word }
+            val from = left.obsFrom; val to = if (later != null) later.obsFrom else left.obsTo
+            if (to <= from || sub(from, to).any { it.junk }) continue
+            if (visits.any { it !== left && it.word != partner && it.obsFrom < to && it.obsTo > from && counts(it) }) continue
+            if (added.any { it.obsFrom < to && it.obsTo > from }) continue
+            val next = ref.substring(words[partner].start, words[partner].end)
+            if (next.isEmpty()) continue
+            val written = fitSpan(ref.substring(words[left.word].start, words[left.word].end) + next, from, to) ?: continue
+            var bestForm: String? = null; var bestCost = INF; var bestMatches: List<FitMatch>? = null
+            for (form in alts) {
+                val fit = fitSpan(form + next, from, to) ?: continue
+                if (bestForm == null || fit.cost < bestCost) { bestForm = form; bestCost = fit.cost; bestMatches = fit.matches }
+            }
+            if (bestForm == null || written.cost - bestCost < UNIT) continue
+            val seq = bestForm + next
+            var need = 0; var got = 0
+            for (k in next.indices) if (CONSONANTS.contains(next[k])) {
+                need++
+                val at = bestForm.length + k
+                if (bestMatches!!.any { it.refAt == at && obs[it.obs].p == seq[at] }) got++
+            }
+            if (need == 0 || got < need) continue
+            if (!suffixUnspoken(bestForm.length, bestMatches!!)) continue
+            var onsetObs = to
+            for (m in bestMatches!!) if (m.refAt >= bestForm.length) onsetObs = minOf(onsetObs, m.obs)
+            candidates.add(Issue("wrong_word", left.word, left.word, from, if (onsetObs > from) onsetObs else left.obsTo,
+                observed = bestForm, supportRange = Pair(from, to), pair = seq, pairOnset = true))
+        }
+        fun phraseSpan(s: String): Boolean = phrases.any { p ->
+            if (Math.abs(p.length - s.length) > Math.ceil(p.length * 0.6).toInt() + 4) false
+            else {
+                val hit = alignSubstring(s, 0, s.length, p, { true })
+                hit != null && hit.start == 0 && hit.end >= s.length - 1 && hit.cost.toDouble() / UNIT / p.length <= C_PHRASE_MAX_COST
+            }
+        }
+        for (w1 in LinkedHashSet(visits.map { it.word })) {
+            if (w1 < first || words[w1].end == words[w1].start || ayahFirst[ayahOf[w1]] != w1) continue
+            val prev = prevWord(w1)
+            if (prev < 0 || ayahOf[prev] == ayahOf[w1]) continue
+            val lefts = visits.filter { it.word == prev && complete(it) }
+            val rights = visits.filter { it.word == w1 && complete(it) }
+            var bestLeft: Visit? = null; var bestRight: Visit? = null
+            for (rgt in rights) for (left in lefts) {
+                if (left.obsTo > rgt.obsFrom) continue
+                if (left.stepTo != null && rgt.stepFrom != null && rgt.stepFrom < left.stepTo) continue
+                if (bestRight == null || rgt.obsFrom < bestRight.obsFrom || (rgt.obsFrom == bestRight.obsFrom && left.obsTo > bestLeft!!.obsTo)) { bestLeft = left; bestRight = rgt }
+            }
+            if (bestRight == null || bestRight.obsFrom <= bestLeft!!.obsTo) continue
+            val raw = sub(bestLeft.obsTo, bestRight.obsFrom).filter { !it.junk }.map { it.p }.joinToString("")
+            val said = stripEdge(raw)
+            if (said.isEmpty() || phraseSpan(said)) continue
+            if (lexical.surplusWord(w1, said) == null) continue
+            val existing = issues[w1]
+            if (existing != null && existing.cls != "added_word") continue
+            issues[w1] = Issue("added_word", w1, w1, bestLeft.obsTo, bestRight.obsFrom, observed = said, lexicon = true)
+        }
+        val residueConsonant: Set<Char> = CONSONANTS + setOf('\u0687', '\u06BA', '\u06FE')
+        val inventory = index.tokens.toList()
+        fun gapBlank(from: Int, to: Int): Boolean {
+            val fr = frames
+            if (fr == null || fr.startFrame < 0 || from < fr.startFrame || to > fr.endFrame) return true
+            val owns = StrictMath.log(0.5)
+            for (f in from until to) if (fr.row(f)[0] < owns) return false
+            return true
+        }
+        fun argmax(frame: Int): Int {
+            val row = frames!!.row(frame)
+            var best = 0
+            for (i in 1 until row.size) if (row[i] > row[best]) best = i
+            return best
+        }
+        fun runEndPause(prev: Int): Boolean {
+            if (frameMs <= 0 || prev < 0 || prev + 1 >= obs.size) return false
+            var a = obs[prev].end + 1
+            val b = obs[prev + 1].start
+            val fr = frames
+            if (fr != null && fr.startFrame >= 0 && a >= fr.startFrame && b <= fr.endFrame) {
+                val id = tokenId[obs[prev].p]
+                if (id != null && id != 0) while (a < b && argmax(a) == id) a++
+            }
+            return b - a >= minGapFrames(frameMs) && gapBlank(a, b)
+        }
+        fun formed(s: String) = collapseHeld(s.toList()).joinToString("")
+        fun pausalVisit(v: Visit): Boolean {
+            val iso = index.isolatedWordForms.getOrNull(v.word)
+            if (iso.isNullOrEmpty() || v.obsFrom < 0 || v.obsTo <= v.obsFrom || v.stepFrom == null || v.stepTo == null) return false
+            return formed(heardV(v)) == formed(iso) || formed(stripEdge(heardV(v))) == formed(stripEdge(iso))
+        }
+        fun residueClear(at: Int): Boolean {
+            val fr = frames
+            if (fr == null || fr.startFrame < 0) return true
+            val a = obs[at].start; val b = obs[at].end + 1
+            if (a < fr.startFrame || b > fr.endFrame) return true
+            for (f in a until b) {
+                val id = argmax(f)
+                if (id != 0 && residueConsonant.contains(inventory.getOrElse(id - 1) { ' ' })) return false
+            }
+            return true
+        }
+        fun procliticCut(v: Visit): Int? {
+            if (!procliticOnset(v.word) || v.obsFrom < 0 || v.obsTo <= v.obsFrom || v.stepFrom == null || v.stepTo == null) return null
+            val heardRaw = heardV(v)
+            val tails = ArrayList<String>()
+            for (full in listOf(ref.substring(words[v.word].start, words[v.word].end), index.isolatedWordForms.getOrNull(v.word) ?: "")) {
+                if (full.isNotEmpty() && "وفبكل".contains(full[0]) && formed(heardRaw) != formed(full)) tails.add(full.substring(1))
+            }
+            for (tail in tails) {
+                val stem = if (C_VOWEL.contains(tail.firstOrNull() ?: ' ')) tail.substring(1) else tail
+                val wantTail = formed(tail); val wantStem = formed(stem)
+                if (wantStem.isEmpty()) continue
+                for (i in heardRaw.indices) {
+                    val suf = formed(heardRaw.substring(i))
+                    if (suf != wantTail && suf != wantStem) continue
+                    val keepsVowel = suf == wantTail && C_VOWEL.contains(tail.firstOrNull() ?: ' ')
+                    if (keepsVowel && !residueClear(v.obsFrom + i)) return null
+                    return v.obsFrom + i
+                }
+            }
+            return null
+        }
+        for (rightWord in LinkedHashSet(visits.map { it.word })) {
+            if (rightWord < first || words[rightWord].end == words[rightWord].start || ayahFirst[ayahOf[rightWord]] == rightWord) continue
+            val prev = prevWord(rightWord)
+            if (prev < 0 || ayahOf[prev] != ayahOf[rightWord] || !waqfMarked(prev)) continue
+            val lefts = visits.filter { it.word == prev && (complete(it) || pausalVisit(it)) }
+            val rights = visits.filter { it.word == rightWord && (complete(it) || procliticCut(it) != null) }
+            var bestLeft: Visit? = null; var bestRight: Visit? = null
+            for (rgt in rights) for (left in lefts) {
+                if (left.obsTo > rgt.obsFrom) continue
+                if (left.stepTo != null && rgt.stepFrom != null && rgt.stepFrom < left.stepTo) continue
+                if (bestRight == null || rgt.obsFrom < bestRight.obsFrom || (rgt.obsFrom == bestRight.obsFrom && left.obsTo > bestLeft!!.obsTo)) { bestLeft = left; bestRight = rgt }
+            }
+            if (bestRight == null) continue
+            val cut = if (complete(bestRight)) bestRight.obsFrom else procliticCut(bestRight)!!
+            var pauseAt = bestLeft.obsTo - 1
+            while (pauseAt + 1 < cut && waqfEdge.contains(obs[pauseAt + 1].p)) pauseAt++
+            if (cut <= bestLeft.obsTo || !runEndPause(pauseAt)) continue
+            val raw = sub(bestLeft.obsTo, cut).filter { !it.junk }.map { it.p }.joinToString("")
+            val said = stripEdge(raw)
+            if (said.isEmpty() || phraseSpan(said)) continue
+            if (lexical.surplusWord(rightWord, said) == null) continue
+            val existing = issues[rightWord]
+            if (existing != null && existing.cls != "added_word") continue
+            issues[rightWord] = Issue("added_word", rightWord, rightWord, bestLeft.obsTo, cut, observed = said, lexicon = true)
+        }
+        // (The seam-excision block, which needs `options.seamInsertion`, is not ported.)
+        for (c in candidates) if (!issues.containsKey(c.word)) issues[c.word] = c
+        return JudgeResult(issues, head, if (furthest >= 0) furthest else reached, steps, right, visits)
     }
