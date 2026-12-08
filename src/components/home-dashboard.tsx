@@ -262,6 +262,13 @@ export function HomeDashboard() {
               <span className="block text-[10px] leading-snug text-ink-muted dark:text-ink-night-muted lg:text-xs">الاستماع للقرآن</span>
             </span>
           </Link>
+
+          <Link href="/names" className="flex flex-row-reverse items-center justify-between gap-2 rounded-2xl border border-outline bg-surface p-3 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night lg:gap-3 lg:p-4">
+            <span className="grid size-8 shrink-0 place-items-center lg:size-9 rounded-full bg-gold-light text-gold dark:bg-surface-night-high dark:text-[#E8B04A]"><Icon name="star" className="size-5" /></span>
+            <span className="min-w-0">
+              <span className="block text-sm font-bold text-primary-900 dark:text-ink-night lg:text-base">أسماء الله الحسنى ٩٩</span>
+            </span>
+          </Link>
         </div>
       </section>
 
