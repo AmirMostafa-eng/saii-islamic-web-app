@@ -90,13 +90,13 @@ export function DivineNamesPage() {
         </div>
 
         <ul className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
-          {results.map(({ name, meaning, index }) => (
+          {results.map(({ name, meaning, source, index }) => (
             <li key={index}>
               <button
                 type="button"
                 onClick={() => copyName(name, index)}
                 aria-label={`نسخ الاسم ${name}`}
-                title={meaning ? `${name}: ${meaning}` : name}
+                title={meaning ? `${name}: ${meaning}${source ? ` (${source === "islamqa" ? "إسلام سؤال وجواب" : "إسلام ويب"})` : ""}` : name}
                 className={`flex min-h-[5.5rem] w-full flex-col items-start gap-1 rounded-2xl border px-3 py-3 text-right transition ${copied === index ? "border-primary-300 bg-gold-light dark:border-primary-700 dark:bg-surface-night-high" : "border-outline bg-surface-canvas hover:border-primary-300 hover:bg-gold-light dark:border-outline-night dark:bg-surface-night-canvas dark:hover:border-primary-700 dark:hover:bg-surface-night-high"}`}
               >
                 <span className="flex w-full items-center justify-between gap-2">
@@ -105,7 +105,7 @@ export function DivineNamesPage() {
                     {copied === index ? "نُسخ" : (index + 1).toLocaleString("ar-EG")}
                   </span>
                 </span>
-                {meaning && <span className="line-clamp-2 text-[10.5px] leading-4 text-ink-muted dark:text-ink-night-muted">{meaning}</span>}
+                {meaning && (<span className="flex flex-col items-start gap-0.5"><span className="line-clamp-2 text-[10.5px] leading-4 text-ink-muted dark:text-ink-night-muted">{meaning}</span>{source && <span className="text-[9px] leading-3 text-primary-700 dark:text-primary-300">{source === "islamqa" ? "إسلام سؤال وجواب" : "إسلام ويب"}</span>}</span>)}
               </button>
             </li>
           ))}
@@ -119,10 +119,10 @@ export function DivineNamesPage() {
           التعداد كما ورد في حديث أبي هريرة رضي الله عنه: «إِنَّ لِلَّهِ تَعَالَى تِسْعَةً وَتِسْعِينَ اسْمًا، مِائَةً غَيْرَ وَاحِدَةٍ، مَنْ أَحْصَاهَا دَخَلَ الْجَنَّةَ»، ثم ذكر الأسماء. رواه الترمذي في كتاب الدعوات، حديث ٣٥٠٧.
         </p>
         <p className="mt-3 text-xs leading-6 text-ink-muted dark:text-ink-night-muted">
-          المعاني منقولة بنصّها من «معجم أسماء الله الحسنى» على موقع إسلام ويب، الأجزاء ١-٣، وهو يجري على ما نصّ عليه العلماء كالقرطبي والرازي والبيهقي. ولم يُكتب في هذه الصفحة معنى من عندنا.
+          المعاني منقولة بنصّها من «معجم أسماء الله الحسنى» على موقع إسلام ويب، الأجزاء ١-٣، وهو يجري على ما نصّ عليه العلماء كالقرطبي والرازي والبيهقي. وما لم يذكره المعجم أُخذ من فتاوى «الإسلام سؤال وجواب»، وكُتب في بطاقة الاسم اسم المصدر الذي جاء منه المعنى. ولم يُكتب في هذه الصفحة معنى من عندنا.
         </p>
         <p className="mt-3 text-xs leading-6 text-ink-muted dark:text-ink-night-muted">
-          الأسماء التي لم يذكر المعجم لها معنى في الأجزاء الثلاثة تركت بلا سطر معنى، وهي {namesWithoutMeaning.length.toLocaleString("ar-EG")} اسماً: {namesWithoutMeaning.join("، ")}.
+          الأسماء التي لم يوجد لها نصّ في المصدرين تركت بلا سطر معنى، وهي {namesWithoutMeaning.length.toLocaleString("ar-EG")} اسماً: {namesWithoutMeaning.join("، ")}.
         </p>
         <p className="mt-3 text-xs leading-6 text-ink-muted dark:text-ink-night-muted">
           تنبيه: العدد «تسعة وتسعون» ثابت في الصحيحين، أما تعداد الأسماء فانفرد به هذا الحديث، وقد حكم الترمذي عليه بالغرابة وضعّفه المحققون، وأسماء الله لا تنحصر في هذا العدد. الصفحة تعرض التعداد المشهور كما هو، لا على أنه حصر.
