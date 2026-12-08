@@ -97,3 +97,32 @@ export function EngineDiagnosticsLine({ diagRef, engineLabel, expected, dueLabel
     </div>
   );
 }
+
+/**
+ * Test-build only: the raw engine events and the page's own decisions, newest last,
+ * so a rejected word or a dead tracker can be read straight off the screen.
+ */
+export function EngineLogLine({ logRef, engineLabel }: { logRef: RefObject<string[]>; engineLabel: string }) {
+  const [lines, setLines] = useState<string[]>([]);
+
+  useEffect(() => {
+    const read = () => {
+      const next = logRef.current.slice(-8);
+      setLines((previous) => (previous.join("\n") === next.join("\n") ? previous : next));
+    };
+    read();
+    const id = window.setInterval(read, POLL_MS);
+    return () => window.clearInterval(id);
+  }, [logRef]);
+
+  return (
+    <div
+      id="engine-log"
+      dir="ltr"
+      className="fixed inset-x-0 bottom-20 z-40 max-h-40 overflow-auto border-t border-sky-400/30 bg-black/90 px-2 py-1.5 font-mono text-[10px] leading-4 text-sky-300"
+    >
+      <div className="text-sky-400/60">{engineLabel} events · newest last</div>
+      {lines.length ? lines.map((line, index) => <div key={index}>{line}</div>) : <div>—</div>}
+    </div>
+  );
+}

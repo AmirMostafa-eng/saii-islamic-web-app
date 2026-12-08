@@ -3,7 +3,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SurahBanner, ensurePageFont, qcfFamily, qcfGlyphText } from "@/components/quran-experience";
 import { useCtcEngine } from "./use-ctc";
-import { EngineDiagnosticsLine } from "./engine-diagnostics";
+import { EngineDiagnosticsLine, EngineLogLine } from "./engine-diagnostics";
 import { useTilawaEngine, type EngineMistake, type EngineSignal, type EngineWord } from "./use-tilawa";
 
 type Surah = { number: number; name_arabic: string; name_english: string; verses_count: number; revelation_place: string; pages: [number, number] };
@@ -43,6 +43,13 @@ function nextDue(after: EngineWord | null, list: EngineWord[]): EngineWord | nul
   const index = placeOf(list, after);
   if (index < 0) return list[0];
   return list[index + 1] ?? null;
+}
+
+const CHECKER_WINDOW_MS = 2600;
+
+/** The checker's error classes: any of them means the word he said was not the word. */
+function isErrorClass(value: string) {
+  return value === "wrong_word" || value === "omitted_word" || value === "added_word" || value === "skipped_passage";
 }
 
 const ARABIC_MARKS = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
@@ -121,6 +128,17 @@ export function MushafReciter() {
   // "auto" takes the GPU when the browser has one, "wasm" pins the CPU, so the same
   // phone can be measured both ways.
   const [compute, setCompute] = useState<"auto" | "wasm">("auto");
+  // Test-build only: every engine event and every decision the page takes, in order.
+  const logRef = useRef<string[]>([]);
+  const log = useCallback((line: string) => {
+    const stamp = new Date().toLocaleTimeString("en-GB", { hour12: false });
+    const entry = `${stamp} ${line}`;
+    const entries = logRef.current;
+    entries.push(entry);
+    if (entries.length > 80) entries.shift();
+    const win = window as unknown as { __sig?: string[] };
+    (win.__sig ??= []).push(entry);
+  }, []);
   const [revealedUpto, setRevealedUpto] = useState(0);
   const [said, setSaid] = useState<{ ayah: number; word: number } | null>(null);
   const [waiting, setWaiting] = useState(false);
@@ -128,8 +146,15 @@ export function MushafReciter() {
   const lastHeardRef = useRef(0);
   const pendingRef = useRef<EngineWord | null>(null);
   const pendingAtRef = useRef(0);
-  // What the checker has said about each word: still doubting it, or done with it.
-  const verdictsRef = useRef(new Map<string, string>());
+  // What the checker has said about each word, and whether it called it wrong.
+  const verdictsRef = useRef(new Map<string, { state: string; error: boolean }>());
+  // A word the checker called wrong stays dark until he says it again.
+  const blockedRef = useRef(new Set<string>());
+  // The tracker has already moved past the pending word; only the checker's window is left.
+  const passedRef = useRef(false);
+  const rejectedRef = useRef<{ word: EngineWord; at: number } | null>(null);
+  const resyncAtRef = useRef(0);
+  const resyncRef = useRef<(() => void) | null>(null);
   const [progress, setProgress] = useState<{ loaded: number; total: number } | null>(null);
   const [mistakes, setMistakes] = useState<EngineMistake[]>([]);
   const [showMistakes, setShowMistakes] = useState(false);
@@ -205,59 +230,104 @@ export function MushafReciter() {
   const surah = surahs.find((item) => item.number === surahNumber);
 
   const settle = useCallback((word: EngineWord) => {
+    log(`settle ${word.ayah}:${word.word}`);
+    blockedRef.current.delete(`${word.ayah}:${word.word}`);
+    rejectedRef.current = null;
+    passedRef.current = false;
     saidRef.current = word;
     lastHeardRef.current = Date.now();
     pendingRef.current = null;
     setPending(null);
     setSaid(word);
     setWaiting(false);
-  }, []);
+  }, [log]);
 
   const hold = useCallback((word: EngineWord) => {
+    log(`hold ${word.ayah}:${word.word}`);
+    passedRef.current = false;
     // A fresh try at this word starts clean, so a word he repeats can always come through.
     verdictsRef.current.delete(`${word.ayah}:${word.word}`);
     pendingRef.current = word;
     pendingAtRef.current = Date.now();
     setPending(word);
     setWaiting(false);
-  }, []);
+  }, [log]);
 
   const onSignal = useCallback(
     (signal: EngineSignal) => {
-      const observed = signal.observed;
-      if (!observed) return;
       const list = passageWords(startAyahRef.current, words);
+      if (!list.length) return;
       const due = nextDue(saidRef.current, list);
       if (!due) return;
-      const dueAt = placeOf(list, due);
-      const observedAt = placeOf(list, observed);
-      if (observedAt < 0) return;
-      if (observedAt === dueAt) {
-        // The word that is due was heard, but the model may still change its mind.
-        // It stays dark until the reading moves past it or it settles on its own.
-        if (!pendingRef.current) hold(due);
-        return;
-      }
-      const pendingWord = pendingRef.current;
-      if (pendingWord && observedAt > placeOf(list, pendingWord)) {
-        const verdict = verdictsRef.current.get(`${pendingWord.ayah}:${pendingWord.word}`);
-        if (verdict === "suspected") return; // still being judged: show nothing yet
-        if (verdict === "confirmed") {
-          // The model settled on it being wrong, so it was never shown and never will be.
+      const dueKey = `${due.ayah}:${due.word}`;
+
+      // The engine's own verdict that he said this word wrong: never reveal it, and
+      // keep the position where it is so a correct retry can come through.
+      if (signal.error) {
+        const error = signal.error;
+        if (error.ayah === due.ayah && error.word === due.word) {
+          blockedRef.current.add(dueKey);
+          rejectedRef.current = { word: due, at: Date.now() };
           pendingRef.current = null;
           setPending(null);
           setWaiting(true);
+          log(`reject ${dueKey} (engine error)`);
+        }
+        return;
+      }
+
+      const observed = signal.observed;
+      if (!observed) return;
+      const dueAt = placeOf(list, due);
+      const observedAt = placeOf(list, observed);
+      if (observedAt < 0) return;
+
+      if (observedAt === dueAt) {
+        if (blockedRef.current.has(dueKey)) {
+          // He said it again: a fresh attempt, so it can come through this time.
+          blockedRef.current.delete(dueKey);
+          rejectedRef.current = null;
+          log(`retry ${dueKey}`);
+        }
+        if (!pendingRef.current) hold(due);
+        return;
+      }
+
+      const pendingWord = pendingRef.current;
+      if (pendingWord && observedAt > placeOf(list, pendingWord)) {
+        const key = `${pendingWord.ayah}:${pendingWord.word}`;
+        const verdict = verdictsRef.current.get(key);
+        if (blockedRef.current.has(key) || verdict?.error) {
+          blockedRef.current.add(key);
+          pendingRef.current = null;
+          setPending(null);
+          setWaiting(true);
+          rejectedRef.current = { word: pendingWord, at: Date.now() };
+          log(`reject ${key} (passed but wrong)`);
           return;
         }
-        // Nothing against it: the reading went on past it, so it can be shown.
+        // The reading moved past it: the checker gets its window before it counts.
+        passedRef.current = true;
+        if (verdict?.state === "suspected") return;
+        if (Date.now() - pendingAtRef.current < CHECKER_WINDOW_MS) return;
         settle(pendingWord);
         const after = nextDue(pendingWord, list);
         if (after && observedAt === placeOf(list, after)) hold(after);
         return;
       }
-      if (observedAt > dueAt) setWaiting(true);
+
+      if (observedAt > dueAt) {
+        // He moved on without the due word: it stays dark, and the position holds here.
+        passedRef.current = true;
+        if (!rejectedRef.current) {
+          blockedRef.current.add(dueKey);
+          rejectedRef.current = { word: due, at: Date.now() };
+          log(`skip ${dueKey} (moved past)`);
+        }
+        setWaiting(true);
+      }
     },
-    [hold, settle, words],
+    [hold, log, settle, words],
   );
 
   const onMistake = useCallback((mistake: EngineMistake) => {
@@ -265,8 +335,11 @@ export function MushafReciter() {
   }, []);
 
   // The checker's opinion is recorded per word: a word still being judged is never shown.
-  const onJudge = useCallback((location: EngineWord, state: string) => {
-    verdictsRef.current.set(`${location.ayah}:${location.word}`, state);
+  const onJudge = useCallback((location: EngineWord, state: string, errorClass: string) => {
+    const key = `${location.ayah}:${location.word}`;
+    const error = isErrorClass(errorClass);
+    verdictsRef.current.set(key, { state, error });
+    if (error) blockedRef.current.add(key);
   }, []);
 
   const onProgress = useCallback((loaded: number, total: number) => setProgress({ loaded, total }), []);
@@ -293,7 +366,17 @@ export function MushafReciter() {
     [settle, words],
   );
 
-  const tilawa = useTilawaEngine({ onSignal, onMistake, onJudge, onProgress });
+  const tilawa = useTilawaEngine({ onSignal, onMistake, onJudge, onProgress, onEvent: log });
+
+  // Re-arm the tracker at the word he is actually on, keeping the screen where it is.
+  useEffect(() => {
+    resyncRef.current = () => {
+      const list = passageWords(startAyahRef.current, words);
+      const due = nextDue(saidRef.current, list);
+      if (!due) return;
+      tilawa.start(surahNumber, due.ayah, endAyah ?? due.ayah);
+    };
+  }, [endAyah, surahNumber, tilawa, words]);
   const selected = ENGINES.find((item) => item.id === engine) ?? ENGINES[0];
   const chunk = useCtcEngine({
     model: selected.model,
@@ -329,25 +412,53 @@ export function MushafReciter() {
 
   useEffect(() => {
     if (!listening) return;
+    const strict = engine === "tilawa";
     const id = setInterval(() => {
       const candidate = pendingRef.current;
       if (candidate) {
-        const verdict = verdictsRef.current.get(`${candidate.ayah}:${candidate.word}`);
-        if (verdict === "suspected") return; // wait for the final answer
-        if (verdict === "confirmed") {
+        const key = `${candidate.ayah}:${candidate.word}`;
+        const verdict = verdictsRef.current.get(key);
+        if (blockedRef.current.has(key) || verdict?.error) {
+          blockedRef.current.add(key);
           pendingRef.current = null;
           setPending(null);
           setWaiting(true);
+          rejectedRef.current = { word: candidate, at: Date.now() };
+          log(`reject ${key} (checker)`);
           return;
         }
-        // Nothing against it and the reading stopped moving: it stands.
-        if (Date.now() - pendingAtRef.current > 1400) settle(candidate);
+        if (verdict?.state === "suspected") return; // still being judged
+        const waited = Date.now() - pendingAtRef.current;
+        if (!strict) {
+          // No checker on the transcription engines: a settled pending word stands.
+          if (waited > 1400) {
+            log(`settle-timeout ${key}`);
+            settle(candidate);
+          }
+          return;
+        }
+        // Tilawa: only after the reading moved past it and the checker stayed silent.
+        if (passedRef.current && waited > CHECKER_WINDOW_MS) {
+          log(`settle ${key} (passed, no error)`);
+          settle(candidate);
+        }
+        return;
+      }
+      const rejected = rejectedRef.current;
+      if (rejected) {
+        // A rejected word that the tracker will not come back to: re-arm the engine
+        // at the word he is on instead of sitting here for good.
+        if (Date.now() - rejected.at > 8000 && Date.now() - resyncAtRef.current > 10000) {
+          resyncAtRef.current = Date.now();
+          log(`resync at ${rejected.word.ayah}:${rejected.word.word}`);
+          resyncRef.current?.();
+        }
         return;
       }
       if (Date.now() - lastHeardRef.current > 2600) setWaiting(true);
     }, 300);
     return () => clearInterval(id);
-  }, [listening, settle]);
+  }, [engine, listening, log, settle]);
 
 
   // One way only: tapping reveals and moves the start forward. Nothing on the page
@@ -646,6 +757,8 @@ export function MushafReciter() {
         صفحة تجربة مؤقتة · مش ميزة الحفظ · الأرقام من المصحف نفسه، والنص بيتكشف كلمة كلمة من غير ما الصفحة تتحرك.
         {active.info ? <span className="mt-1 block">{active.info}</span> : null}
       </p>
+
+      {engine === "tilawa" ? <EngineLogLine logRef={logRef} engineLabel="Tilawa" /> : null}
 
       {engine !== "tilawa" ? (
         <EngineDiagnosticsLine

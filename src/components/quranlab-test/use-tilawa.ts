@@ -23,11 +23,13 @@ type Options = {
   /** Every word the checker has an opinion about, before it is final. */
   onJudge: (location: EngineWord, state: string, errorClass: string) => void;
   onProgress: (loaded: number, total: number) => void;
+  /** Every raw event the engine emits, for the test build's diagnostics line. */
+  onEvent?: (line: string) => void;
 };
 
 // Tilawa v2 runs on the device with no key. The model is fetched from tilawa.dev on
 // the first take and cached by the browser afterwards.
-export function useTilawaEngine({ onSignal, onMistake, onJudge, onProgress }: Options) {
+export function useTilawaEngine({ onSignal, onMistake, onJudge, onProgress, onEvent }: Options) {
   const webRef = useRef<WebModule | null>(null);
   const engineRef = useRef<Tilawa | null>(null);
   const sessionRef = useRef<TilawaSession | null>(null);
@@ -36,6 +38,7 @@ export function useTilawaEngine({ onSignal, onMistake, onJudge, onProgress }: Op
   const mistakeRef = useRef(onMistake);
   const judgeRef = useRef(onJudge);
   const progressRef = useRef(onProgress);
+  const eventRef = useRef(onEvent);
   const suspectedRef = useRef(new Map<string, number>());
   const [phase, setPhase] = useState<EnginePhase>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -46,7 +49,8 @@ export function useTilawaEngine({ onSignal, onMistake, onJudge, onProgress }: Op
     mistakeRef.current = onMistake;
     judgeRef.current = onJudge;
     progressRef.current = onProgress;
-  }, [onSignal, onMistake, onJudge, onProgress]);
+    eventRef.current = onEvent;
+  }, [onSignal, onMistake, onJudge, onProgress, onEvent]);
 
   // The web module is tiny next to the model; load it early so a tap can open the
   // microphone synchronously, which iOS requires.
@@ -68,6 +72,12 @@ export function useTilawaEngine({ onSignal, onMistake, onJudge, onProgress }: Op
 
   const handle = useCallback((event: EngineEvent) => {
     if (event.type === "position") {
+      const head = event.observed[0];
+      eventRef.current?.(
+        `pos ${event.state} ${head ? `${head.word.ayah}:${head.word.word}` : "-"} c=${
+          head ? head.confidence.toFixed(2) : "-"
+        }`,
+      );
       const top = event.observed[0];
       if (!top) return;
       // A locked position is the tracker's settled read. A weaker read is only taken when
@@ -78,6 +88,7 @@ export function useTilawaEngine({ onSignal, onMistake, onJudge, onProgress }: Op
       return;
     }
     if (event.type !== "checker") return;
+    eventRef.current?.(`chk ${event.state} ${event.errorClass} @${event.location.ayah}:${event.location.word}`);
     if (event.state === "suspected") {
       if (!suspectedRef.current.has(event.id)) suspectedRef.current.set(event.id, event.timeMs);
       judgeRef.current(event.location, event.state, event.errorClass);
