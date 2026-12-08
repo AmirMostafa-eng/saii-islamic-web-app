@@ -395,10 +395,13 @@ export function QuranLabTestPage() {
       </header>
 
       <section className="mt-4 rounded-xl border border-outline bg-surface p-4 dark:border-outline-night dark:bg-surface-night">
-        <h2 className="text-base font-bold text-primary-900 dark:text-ink-night">١. المفتاح والموديل</h2>
+        <h2 className="text-base font-bold text-primary-900 dark:text-ink-night">1. المفتاح والموديل</h2>
         <p className="mt-1 text-xs leading-5 text-ink-muted dark:text-ink-night-muted">
-          الموديل من Quran Lab وبينزل من عندهم مش من الريبو: ٥٥٫٥ ميجا أول زيارة (٦٨٫٤ ميجا على الجهاز)، وبعدها بيتكاش وبيشتغل أوفلاين.
+          الموديل من Quran Lab وبينزل من عندهم مش من الريبو: 55.5 ميجا أول زيارة (68.4 ميجا على الجهاز)، وبعدها بيتكاش وبيشتغل أوفلاين.
           المفتاح بيتخزن على المتصفح ده بس، فلو حطيته قبل كده تقدر تسيب الخانة فاضية وتضغط الزرار.
+        </p>
+        <p className="mt-2 rounded-lg bg-gold-light p-2 text-xs leading-5 text-ink dark:bg-surface-night-high dark:text-ink-night">
+          المفتاح من sdk.quranlab.ai: تسجيل دخول بحساب Hugging Face، موافقة على الترخيص، وبعدها مفتاح من نوع web مضاف عليه أصل الصفحة دي بالظبط.
         </p>
         <label className="mt-3 block text-sm font-bold text-ink dark:text-ink-night" htmlFor="quranlab-key">
           مفتاح Quran Lab (qlk_v1_…)
@@ -449,7 +452,7 @@ export function QuranLabTestPage() {
       </section>
 
       <section className="mt-4 rounded-xl border border-outline bg-surface p-4 dark:border-outline-night dark:bg-surface-night">
-        <h2 className="text-base font-bold text-primary-900 dark:text-ink-night">٢. المقطع</h2>
+        <h2 className="text-base font-bold text-primary-900 dark:text-ink-night">2. المقطع</h2>
         <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <label className="col-span-2 text-xs font-bold text-ink-muted dark:text-ink-night-muted">
             السورة
@@ -490,12 +493,12 @@ export function QuranLabTestPage() {
             />
           </label>
         </div>
-        <p className="mt-2 text-xs text-ink-muted dark:text-ink-night-muted">المقطع بيتحمّل بحد أقصى ١٠ آيات عشان الصفحة تفضل سريعة.</p>
+        <p className="mt-2 text-xs text-ink-muted dark:text-ink-night-muted">المقطع بيتحمّل بحد أقصى 10 آيات عشان الصفحة تفضل سريعة.</p>
         {passageError ? <p className="mt-2 text-xs text-error">{passageError}</p> : null}
       </section>
 
       <section className="mt-4 rounded-xl border border-outline bg-surface p-4 dark:border-outline-night dark:bg-surface-night">
-        <h2 className="text-base font-bold text-primary-900 dark:text-ink-night">٣. التلاوة</h2>
+        <h2 className="text-base font-bold text-primary-900 dark:text-ink-night">3. التلاوة</h2>
         <div className="mt-2 flex flex-wrap gap-2">
           <button
             type="button"
@@ -523,7 +526,7 @@ export function QuranLabTestPage() {
       </section>
 
       <section className="mt-4 rounded-xl border border-outline bg-surface p-4 dark:border-outline-night dark:bg-surface-night">
-        <h2 className="text-base font-bold text-primary-900 dark:text-ink-night">٤. اللي الموديل سمعه</h2>
+        <h2 className="text-base font-bold text-primary-900 dark:text-ink-night">4. اللي الموديل سمعه</h2>
         {live ? (
           <>
             <p className="mt-2 break-words text-lg leading-8 text-ink dark:text-ink-night" dir="ltr" aria-live="polite">
@@ -563,7 +566,7 @@ export function QuranLabTestPage() {
       </section>
 
       <section className="mt-4 rounded-xl border border-outline bg-surface p-4 dark:border-outline-night dark:bg-surface-night">
-        <h2 className="text-base font-bold text-primary-900 dark:text-ink-night">٥. المحاذاة مع المصحف</h2>
+        <h2 className="text-base font-bold text-primary-900 dark:text-ink-night">5. المحاذاة مع المصحف</h2>
         {!referenceReady ? (
           <p className="mt-2 text-sm leading-6 text-ink-muted dark:text-ink-night-muted">
             المحاذاة محتاجة الموديل والبيانات المرجعية. من غيرهم الصفحة بتوري اللي اتسمع بس ومش بتدّعي إنها عارفة انت في أي كلمة.
@@ -571,7 +574,7 @@ export function QuranLabTestPage() {
         ) : (
           <>
             <p className="mt-1 text-xs leading-5 text-ink-muted dark:text-ink-night-muted">
-              المحاذاة دي بسيطة: بتمشي على وحدات الآية بالترتيب وبتسمح لكل صوت يقفز ٨ وحدات لقدام. بتوريك إن الموديل ماشي معاك ولا لأ،
+              المحاذاة دي بسيطة: بتمشي على وحدات الآية بالترتيب وبتسمح لكل صوت يقفز 8 وحدات لقدام. بتوريك إن الموديل ماشي معاك ولا لأ،
               ومش حكم على التلاوة.
             </p>
             {words ? (
@@ -621,18 +624,18 @@ export function QuranLabTestPage() {
       </section>
 
       <section className="mt-4 rounded-xl border border-outline bg-surface p-4 dark:border-outline-night dark:bg-surface-night">
-        <h2 className="text-base font-bold text-primary-900 dark:text-ink-night">٦. السرعة على الجهاز</h2>
+        <h2 className="text-base font-bold text-primary-900 dark:text-ink-night">6. السرعة على الجهاز</h2>
         {stats ? (
           <>
             <div className="mt-2 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
               <Metric label="آخر تأخير" value={`${Math.round(lags[lags.length - 1])} ms`} />
               <Metric label="المتوسط" value={`${stats.mean} ms`} />
-              <Metric label="٩٥٪" value={`${stats.p95} ms`} />
+              <Metric label="95%" value={`${stats.p95} ms`} />
               <Metric label="الأقصى" value={`${stats.max} ms`} />
             </div>
             <p className="mt-2 text-xs leading-5 text-ink-muted dark:text-ink-night-muted">
               التأخير = الوقت من بداية التلاوة لحد ما الصفحة استلمت نتيجة آخر جزء منها. مش بيشمل تأخير مايك التليفون نفسه
-              (ممكن ٥٠–٢٠٠ مللي حسب الجهاز). الأجزاء: {stats.count} · اتساب: {dropped ?? "—"} · مدة الجلسة:{" "}
+              (ممكن 50–200 مللي حسب الجهاز). الأجزاء: {stats.count} · اتساب: {dropped ?? "—"} · مدة الجلسة:{" "}
               {takeMs === null ? "—" : `${(takeMs / 1000).toFixed(1)} ثانية`}
             </p>
             <p className="mt-2 text-sm font-bold text-ink dark:text-ink-night">
