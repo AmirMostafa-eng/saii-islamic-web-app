@@ -31,7 +31,7 @@ export function EngineDiagnosticsLine({ diagRef, engineLabel, expected, dueLabel
   useEffect(() => {
     const read = () => {
       const current = diagRef.current;
-      const next = { ...current };
+      const next = { ...current, attempts: [...current.attempts] };
       setSnapshot((previous) => (JSON.stringify(previous) === JSON.stringify(next) ? previous : next));
       setInFlight(current.pending > 0 && current.pendingSince ? Math.round((Date.now() - current.pendingSince) / 1000) : null);
     };
@@ -48,7 +48,7 @@ export function EngineDiagnosticsLine({ diagRef, engineLabel, expected, dueLabel
     <div
       id="engine-diag"
       dir="ltr"
-      className="fixed inset-x-0 bottom-20 z-40 max-h-36 overflow-auto border-t border-lime-400/30 bg-black/90 px-2 py-1.5 font-mono text-[10px] leading-4 text-lime-300"
+      className="fixed inset-x-0 bottom-20 z-40 max-h-40 overflow-auto border-t border-lime-400/30 bg-black/90 px-2 py-1.5 font-mono text-[10px] leading-4 text-lime-300"
     >
       <div className="flex items-center justify-between text-lime-400/60">
         <span>
@@ -58,8 +58,9 @@ export function EngineDiagnosticsLine({ diagRef, engineLabel, expected, dueLabel
       </div>
       <div>
         {diag.device}
-        {diag.deviceNote ? ` (${diag.deviceNote})` : ""} · worker got {diag.sentSamples} ({seconds(diag.sentSamples)}s) peak{" "}
-        {diag.sentPeak.toFixed(3)} · pending {diag.pending}
+        {diag.loadMs !== null ? ` · load ${diag.loadMs}ms` : ""}
+        {diag.warmupMs !== null ? ` · shader ${diag.warmupMs}ms` : ""} · worker got {diag.sentSamples} (
+        {seconds(diag.sentSamples)}s) peak {diag.sentPeak.toFixed(3)} · pending {diag.pending}
         {inFlight !== null ? ` (${inFlight}s)` : ""}
         {diag.lastFailed ? ` · failed: ${diag.lastFailed}` : ""}
       </div>
@@ -69,6 +70,12 @@ export function EngineDiagnosticsLine({ diagRef, engineLabel, expected, dueLabel
         {diag.decodeMs !== null ? ` · last ${diag.decodeMs}ms` : ""}
         {diag.avgDecodeMs !== null ? ` · avg ${diag.avgDecodeMs}ms` : ""}
       </div>
+      {diag.attempts.length || diag.watchdog ? (
+        <div className="text-amber-300">
+          {diag.watchdog ? `watchdog: ${diag.watchdog} · ` : ""}
+          {diag.attempts.join(" → ")}
+        </div>
+      ) : null}
       <div>
         raw @{diag.lastAt ?? "—"}:{" "}
         <span dir="rtl" className="break-all text-lime-200">
