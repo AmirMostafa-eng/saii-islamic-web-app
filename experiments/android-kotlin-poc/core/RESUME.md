@@ -7,3 +7,23 @@ Then glue port (mushaf-reciter.tsx / use-tilawa.ts in /tmp/saii branches qc/qt):
 Send bundle with parity report only.
 judge begins at checker.ts line ~1585 (const judge = ...): read fully before writing; Checker.kt appended through suffixUnspoken
 judge() ported through the waqf block (checker.ts ~2340). Next: checker.ts 2340-2840 (commit/push/end/confirm).
+
+## Remaining checklist (next runs)
+1. checker.ts 2340-2840: push/end, the commit loop, confirmations, mistakes(). Port into Checker.kt, then `push`/`end`/`mistakes` overrides.
+2. tables.json generator (node, in /tmp/tilawa): dump Tables.data {waqf, proclitic, listenerChannel} from mushaf-marks.ts + listener-channel.ts.
+   Copy core/assets/ref-v2.json and phrases-v1.json as runtime assets.
+3. Harness Main.kt: load evidence json (k130/kt_evidence.json), run tracker+checker free and memorization(36:1-5), emit events+mistakes json,
+   same call order as session.ts.
+4. Compile: /tmp/kt/kotlinc/bin/kotlinc -cp /tmp/poc/lib/onnxruntime-1.30.0.jar (+ stdlib). Expect many errors; fix.
+5. Parity: compare with /tmp/poc/out*/js_session_*.json via /tmp/poc/compare.py.
+6. Glue port (next phase per parent): /tmp/saii branches qc/qt, src/components/quranlab-test/mushaf-reciter.tsx + use-tilawa.ts:
+   fast reveal on current word, last word not hanging, backward move bounded to current ayah.
+7. Final report only with green parity; attach bundle then.
+
+## Porting gotchas learned
+- Tracker top-level `refOrder(ReferenceWord, WordRef)`; in Checker there is a member `ref` (string) shadowing, so word-order compares use wordRefCmp.
+- Checker constants are C_-prefixed to avoid clashing with Tracker/Local top-levels (HELD etc).
+- Visit and Issue fields are `var` because judge/resplit mutate them.
+- Step is a flat class (op, ref, obs, at) with StepOp enum; "obs" presence checks are `op != DEL && op != JUMP`.
+- ALIGN: alignSubstring returns SpanAlignment(cost Int, per Double, path). alignExact = align.ts `align`.
+- jsRound for Math.round; StrictMath for Math.log.
