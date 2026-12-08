@@ -1,8 +1,8 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SurahBanner, ensurePageFont, qcfFamily, qcfGlyphText } from "@/components/quran-experience";
-import { KEY_STORAGE, useQuranLabEngine } from "./use-quranlab";
+import { useCtcEngine } from "./use-ctc";
 import { useTilawaEngine, type EngineMistake, type EngineSignal, type EngineWord } from "./use-tilawa";
 
 type Surah = { number: number; name_arabic: string; name_english: string; verses_count: number; revelation_place: string; pages: [number, number] };
@@ -44,6 +44,20 @@ function nextDue(after: EngineWord | null, list: EngineWord[]): EngineWord | nul
   return list[index + 1] ?? null;
 }
 
+const ARABIC_MARKS = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
+
+/** Letters only, so a transcript and the mushaf word can be compared. */
+function normalizeArabic(value: string) {
+  return value
+    .replace(ARABIC_MARKS, "")
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه")
+    .replace(/[ؤئ]/g, "ي")
+    .replace(/[^\u0621-\u064A]/g, "")
+    .trim();
+}
+
 const digits = (value: number) => value.toLocaleString("ar-EG");
 
 export function MushafReciter() {
@@ -53,7 +67,7 @@ export function MushafReciter() {
   const [payload, setPayload] = useState<PagePayload | null>(null);
   const [fontPage, setFontPage] = useState(0);
   const [pageError, setPageError] = useState<string | null>(null);
-  const [engine, setEngine] = useState<"tilawa" | "quranlab">("tilawa");
+  const [engine, setEngine] = useState<"tilawa" | "ctc" | "whisper">("tilawa");
   const [revealedUpto, setRevealedUpto] = useState(0);
   const [said, setSaid] = useState<{ ayah: number; word: number } | null>(null);
   const [waiting, setWaiting] = useState(false);
@@ -64,18 +78,10 @@ export function MushafReciter() {
   // What the checker has said about each word: still doubting it, or done with it.
   const verdictsRef = useRef(new Map<string, string>());
   const [progress, setProgress] = useState<{ loaded: number; total: number } | null>(null);
-  const [keyInput, setKeyInput] = useState("");
-  const [showKey, setShowKey] = useState(false);
   const [mistakes, setMistakes] = useState<EngineMistake[]>([]);
   const [showMistakes, setShowMistakes] = useState(false);
   const saidRef = useRef<EngineWord | null>(null);
   const startAyahRef = useRef<number | null>(null);
-
-  const origin = useSyncExternalStore(
-    () => () => {},
-    () => window.location.origin,
-    () => "",
-  );
 
   useEffect(() => {
     fetch("/data/surahs.json")
@@ -212,10 +218,33 @@ export function MushafReciter() {
 
   const onProgress = useCallback((loaded: number, total: number) => setProgress({ loaded, total }), []);
 
-  const tilawa = useTilawaEngine({ onSignal, onMistake, onJudge, onProgress });
-  const quranlab = useQuranLabEngine({ onSignal, onMistake, onJudge, onProgress });
+  const onText = useCallback(
+    (text: string) => {
+      const list = passageWords(startAyahRef.current, words);
+      if (!list.length) return;
+      const heard = text.split(/\s+/).map(normalizeArabic).filter(Boolean);
+      if (!heard.length) return;
+      const textOf = new Map(words.map((word) => [`${word.ayah}:${word.word}`, word.text_uthmani]));
+      let from = 0;
+      for (let guard = 0; guard < 24; guard += 1) {
+        const due = nextDue(saidRef.current, list);
+        if (!due) return;
+        const target = normalizeArabic(textOf.get(`${due.ayah}:${due.word}`) ?? "");
+        if (!target) return;
+        const found = heard.indexOf(target, from);
+        if (found < 0) return;
+        from = found + 1;
+        settle(due);
+      }
+    },
+    [settle, words],
+  );
 
-  const active = engine === "tilawa" ? tilawa : quranlab;
+  const tilawa = useTilawaEngine({ onSignal, onMistake, onJudge, onProgress });
+  const ctc = useCtcEngine({ model: "mostafanewir70/quran-recitation-ctc-onnx", label: "CTC", onText, onProgress });
+  const whisper = useCtcEngine({ model: "eventhorizon0/tarteel-ai-onnx-whisper-base-ar-quran", label: "Whisper", onText, onProgress });
+
+  const active = engine === "tilawa" ? tilawa : engine === "ctc" ? ctc : whisper;
   const listening = active.phase === "listening";
   const preparing = active.phase === "loading";
 
@@ -278,12 +307,12 @@ export function MushafReciter() {
       tilawa.start(surahNumber, startAyah, endAyah);
       return;
     }
-    if (!window.localStorage.getItem(KEY_STORAGE)) {
-      setShowKey(true);
+    if (engine === "ctc") {
+      void ctc.start();
       return;
     }
-    void quranlab.start(surahNumber, startAyah, endAyah);
-  }, [endAyah, engine, quranlab, startAyah, surahNumber, tilawa]);
+    void whisper.start();
+  }, [ctc, endAyah, engine, startAyah, surahNumber, tilawa, whisper]);
 
   const visible = (word: FlatWord) => {
       if (word.end) return true;
@@ -355,7 +384,7 @@ export function MushafReciter() {
 
         <div className="mt-2 flex items-center gap-2">
           <div className="flex rounded-full border border-outline bg-surface-high p-0.5 dark:border-outline-night dark:bg-surface-night-high">
-            {(["tilawa", "quranlab"] as const).map((item) => (
+            {(["tilawa", "ctc", "whisper"] as const).map((item) => (
               <button
                 key={item}
                 type="button"
@@ -365,7 +394,7 @@ export function MushafReciter() {
                   engine === item ? "bg-primary-900 text-white dark:bg-primary-500" : "text-ink-muted dark:text-ink-night-muted"
                 }`}
               >
-                {item === "tilawa" ? "Tilawa" : "Quran Lab"}
+                {item === "tilawa" ? "Tilawa" : item === "ctc" ? "CTC" : "Whisper"}
               </button>
             ))}
           </div>
@@ -387,42 +416,12 @@ export function MushafReciter() {
           {status}
         </p>
 
-        {engine === "quranlab" ? (
-          <details
-            open={showKey}
-            onToggle={(event) => setShowKey((event.currentTarget as HTMLDetailsElement).open)}
-            className="mt-2 rounded-xl border border-outline bg-surface p-2 dark:border-outline-night dark:bg-surface-night"
-          >
-            <summary className="cursor-pointer text-[11px] font-bold text-primary-900 dark:text-primary-300">مفتاح Quran Lab</summary>
-            <div className="mt-2 flex gap-2">
-              <input
-                type="password"
-                value={keyInput}
-                onChange={(event) => setKeyInput(event.target.value)}
-                placeholder="qlk_v1_…"
-                dir="ltr"
-                autoComplete="off"
-                spellCheck={false}
-                aria-label="Quran Lab key"
-                className="min-h-10 min-w-0 flex-1 rounded-lg border border-outline bg-surface-canvas px-2 text-xs dark:border-outline-night dark:bg-surface-night-canvas"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  window.localStorage.setItem(KEY_STORAGE, keyInput.trim());
-                  quranlab.setNeedsKey(false);
-                  setShowKey(false);
-                }}
-                className="min-h-10 rounded-lg bg-primary-900 px-3 text-xs font-bold text-white"
-              >
-                احفظ
-              </button>
-            </div>
-            <p className="mt-1 text-[10px] leading-4 text-ink-muted dark:text-ink-night-muted">
-              الأصل اللي يتحط على المفتاح: <code dir="ltr">{origin}</code>
-            </p>
-          </details>
+        {engine !== "tilawa" ? (
+          <p className="mt-1 text-[10px] leading-4 text-ink-muted dark:text-ink-night-muted">
+            {engine === "ctc" ? "CTC: موديل ٢٤١ ميجا، أول تحميل مرة واحدة." : "Whisper: موديل ١٤٢ ميجا، أول تحميل مرة واحدة."} محتاج ميموري فاضية في المتصفح: لو التاب وقع، اقفل تابات تانية وجرّب تاني.
+          </p>
         ) : null}
+
       </header>
 
       <section
@@ -547,7 +546,7 @@ export function MushafReciter() {
 
       <p className="mt-3 text-center text-[10px] leading-5 text-ink-muted dark:text-ink-night-muted">
         صفحة تجربة مؤقتة · مش ميزة الحفظ · الأرقام من المصحف نفسه، والنص بيتكشف كلمة كلمة من غير ما الصفحة تتحرك.
-        {engine === "tilawa" && tilawa.info ? <span className="mt-1 block">{tilawa.info}</span> : null}
+        {active.info ? <span className="mt-1 block">{active.info}</span> : null}
       </p>
     </div>
   );
