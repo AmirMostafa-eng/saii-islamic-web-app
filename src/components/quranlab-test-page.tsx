@@ -441,6 +441,11 @@ export function QuranLabTestPage() {
             </p>
           </div>
         ) : null}
+        {(phase === "loader" || phase === "download") && !progress ? (
+          <p className="mt-2 text-xs leading-5 text-ink-muted dark:text-ink-night-muted">
+            بيكلّم سيرفر Quran Lab. أول مرة ممكن ياخد لحد نص دقيقة، ولو المفتاح أو أصل الصفحة مش مظبوطين بيقول السبب بعدها.
+          </p>
+        ) : null}
         {info ? (
           <p className="mt-3 rounded-lg bg-surface-high p-2 text-xs leading-5 text-ink dark:bg-surface-night-high dark:text-ink-night" dir="ltr">
             v{info.version} · build {info.build.slice(0, 12)} · {info.context} · {info.chunkMs} ms/chunk · {info.backend}
