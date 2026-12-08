@@ -49,6 +49,8 @@ const config: Config = {
         qcf: ["Amiri", "serif"],
         amiri: ["Amiri", "serif"],
         brand: ["Aref Ruqaa", "Amiri", "serif"],
+        messiri: ["El Messiri", "Amiri", "serif"],
+        "sans-arabic": ["Noto Sans Arabic", "sans-serif"],
       },
       borderRadius: {
         sm: "6px",
