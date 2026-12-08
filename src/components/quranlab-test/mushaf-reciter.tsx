@@ -45,9 +45,8 @@ function nextDue(after: EngineWord | null, list: EngineWord[]): EngineWord | nul
   return list[index + 1] ?? null;
 }
 
-const CHECKER_WINDOW_MS = 1600;
-/** How long a word the checker is still judging may hold the page before it moves on. */
-const SUSPECT_CAP_MS = 4000;
+/** How often the position may jump back inside an ayah, so a repeat cannot loop. */
+const BACK_LIMIT_MS = 600;
 
 /** The checker's error classes: any of them means the word he said was not the word. */
 function isErrorClass(value: string) {
@@ -147,15 +146,17 @@ export function MushafReciter() {
   const [pending, setPending] = useState<EngineWord | null>(null);
   const lastHeardRef = useRef(0);
   const pendingRef = useRef<EngineWord | null>(null);
-  const pendingAtRef = useRef(0);
+  const passedRef = useRef(false);
   // What the checker has said about each word, and whether it called it wrong.
   const verdictsRef = useRef(new Map<string, { state: string; error: boolean }>());
   // A word the checker called wrong stays dark until he says it again.
   const blockedRef = useRef(new Set<string>());
-  // The tracker has already moved past the pending word; only the checker's window is left.
-  const passedRef = useRef(false);
-  // Words the tracker ran past, waiting only for the checker's window to close.
-  const queueRef = useRef<Array<{ word: EngineWord; at: number }>>([]);
+  // When the position last jumped back inside the ayah.
+  const backAtRef = useRef(0);
+  // When the tracker first reported each word, so the reveal delay can be measured.
+  const lockAtRef = useRef(new Map<string, number>());
+  // When the tracker last said anything at all.
+  const lastPosRef = useRef(0);
   const rejectedRef = useRef<{ word: EngineWord; at: number } | null>(null);
   const resyncAtRef = useRef(0);
   const resyncRef = useRef<(() => void) | null>(null);
@@ -234,6 +235,12 @@ export function MushafReciter() {
   const surah = surahs.find((item) => item.number === surahNumber);
 
   const settle = useCallback((word: EngineWord) => {
+    const key = `${word.ayah}:${word.word}`;
+    const locked = lockAtRef.current.get(key);
+    if (locked !== undefined) {
+      log(`reveal ${key} +${Date.now() - locked}ms`);
+      lockAtRef.current.delete(key);
+    }
     log(`settle ${word.ayah}:${word.word}`);
     blockedRef.current.delete(`${word.ayah}:${word.word}`);
     rejectedRef.current = null;
@@ -254,7 +261,6 @@ export function MushafReciter() {
       const at = placeOf(list, word);
       const before = at > 0 ? list[at - 1] : null;
       log(`retract ${word.ayah}:${word.word} (checker)`);
-      queueRef.current = [];
       blockedRef.current.add(`${word.ayah}:${word.word}`);
       rejectedRef.current = { word, at: Date.now() };
       passedRef.current = false;
@@ -267,16 +273,6 @@ export function MushafReciter() {
     [log, words],
   );
 
-  const hold = useCallback((word: EngineWord) => {
-    log(`hold ${word.ayah}:${word.word}`);
-    passedRef.current = false;
-    // A fresh try at this word starts clean, so a word he repeats can always come through.
-    verdictsRef.current.delete(`${word.ayah}:${word.word}`);
-    pendingRef.current = word;
-    pendingAtRef.current = Date.now();
-    setPending(word);
-    setWaiting(false);
-  }, [log]);
 
   const onSignal = useCallback(
     (signal: EngineSignal) => {
@@ -293,8 +289,6 @@ export function MushafReciter() {
         if (error.ayah === due.ayah && error.word === due.word) {
           blockedRef.current.add(dueKey);
           rejectedRef.current = { word: due, at: Date.now() };
-          pendingRef.current = null;
-          setPending(null);
           setWaiting(true);
           log(`reject ${dueKey} (engine error)`);
         }
@@ -303,48 +297,57 @@ export function MushafReciter() {
 
       const observed = signal.observed;
       if (!observed) return;
+      lastPosRef.current = Date.now();
+      const observedKey = `${observed.ayah}:${observed.word}`;
+      if (!lockAtRef.current.has(observedKey)) lockAtRef.current.set(observedKey, Date.now());
       const dueAt = placeOf(list, due);
       const observedAt = placeOf(list, observed);
       if (observedAt < 0) return;
 
-      if (observedAt === dueAt) {
-        if (blockedRef.current.has(dueKey)) {
-          // He said it again: a fresh attempt, so it can come through this time.
-          blockedRef.current.delete(dueKey);
-          rejectedRef.current = null;
-          log(`retry ${dueKey}`);
-        }
-        if (!pendingRef.current) hold(due);
+      // He went back inside the ayah he is on: put the position back on the word he is
+      // reciting again and carry on from there. Only within this ayah, and at most once
+      // per BACK_LIMIT_MS, so a repeat cannot bounce the page back and forth.
+      if (observedAt < dueAt) {
+        const ayahStart = list.findIndex((word) => word.ayah === due.ayah);
+        const now = Date.now();
+        if (ayahStart < 0 || observedAt < ayahStart || now - backAtRef.current < BACK_LIMIT_MS) return;
+        backAtRef.current = now;
+        const before = observedAt > 0 ? list[observedAt - 1] : null;
+        log(`back ${observedKey} (was at ${dueKey})`);
+        verdictsRef.current.delete(observedKey);
+        blockedRef.current.delete(observedKey);
+        rejectedRef.current = null;
+        pendingRef.current = null;
+        setPending(null);
+        saidRef.current = before;
+        setSaid(before);
+        settle(list[observedAt]);
+        // Re-arm the tracker at the word he is on, so it does not pull him forward again.
+        resyncRef.current?.();
         return;
       }
 
-      if (observedAt > dueAt) {
-        // The tracker ran ahead of the page: queue every word it passed, in order, and
-        // reveal them as the checker's window on each one closes.
-        pendingRef.current = null;
-        setPending(null);
-        for (let index = dueAt; index < observedAt; index += 1) {
-          const word = list[index];
-          if (!word) continue;
-          const key = `${word.ayah}:${word.word}`;
-          const verdict = verdictsRef.current.get(key);
-          if (blockedRef.current.has(key) || verdict?.error) {
-            // The page stops here: nothing at or after a word the checker called wrong
-            // may be revealed, so the queue ends at it.
-            blockedRef.current.add(key);
-            rejectedRef.current = { word, at: Date.now() };
-            queueRef.current = [];
-            log(`reject ${key} (passed, checker)`);
-            break;
-          }
-          if (queueRef.current.some((item) => item.word.ayah === word.ayah && item.word.word === word.word)) continue;
-          queueRef.current.push({ word, at: Date.now() });
+      // The tracker is on this word or past it: reveal every word up to it, in order,
+      // right away. The checker's objection, if any, takes words back afterwards.
+      pendingRef.current = null;
+      setPending(null);
+      for (let index = dueAt; index <= observedAt; index += 1) {
+        const word = list[index];
+        if (!word) continue;
+        const key = `${word.ayah}:${word.word}`;
+        const verdict = verdictsRef.current.get(key);
+        if (blockedRef.current.has(key) || verdict?.error) {
+          blockedRef.current.add(key);
+          rejectedRef.current = { word, at: Date.now() };
+          log(`reject ${key} (checker)`);
+          setWaiting(true);
+          return;
         }
-        passedRef.current = true;
-        setWaiting(true);
+        settle(word);
       }
+      setWaiting(false);
     },
-    [hold, log, words],
+    [log, settle, words],
   );
 
   const onMistake = useCallback((mistake: EngineMistake) => {
@@ -442,64 +445,11 @@ export function MushafReciter() {
 
   useEffect(() => {
     if (!listening) return;
-    const strict = engine === "tilawa";
     const id = setInterval(() => {
-      const candidate = pendingRef.current;
-      if (candidate) {
-        const key = `${candidate.ayah}:${candidate.word}`;
-        const verdict = verdictsRef.current.get(key);
-        if (blockedRef.current.has(key) || verdict?.error) {
-          blockedRef.current.add(key);
-          pendingRef.current = null;
-          setPending(null);
-          setWaiting(true);
-          rejectedRef.current = { word: candidate, at: Date.now() };
-          log(`reject ${key} (checker)`);
-          return;
-        }
-        const waited = Date.now() - pendingAtRef.current;
-        if (verdict?.state === "suspected" && waited < SUSPECT_CAP_MS) return; // still being judged
-        if (!strict) {
-          // No checker on the transcription engines: a settled pending word stands.
-          if (waited > 1400) {
-            log(`settle-timeout ${key}`);
-            settle(candidate);
-          }
-          return;
-        }
-        // Tilawa: only after the reading moved past it and the checker stayed silent.
-        if (passedRef.current && waited > CHECKER_WINDOW_MS) {
-          log(`settle ${key} (passed, no error)`);
-          settle(candidate);
-        }
-        return;
-      }
-      // Reveal the words the tracker already passed, in order, once each window closed.
-      while (queueRef.current.length) {
-        const head = queueRef.current[0];
-        const key = `${head.word.ayah}:${head.word.word}`;
-        const verdict = verdictsRef.current.get(key);
-        if (blockedRef.current.has(key) || verdict?.error) {
-          queueRef.current = [];
-          blockedRef.current.add(key);
-          rejectedRef.current = { word: head.word, at: Date.now() };
-          setWaiting(true);
-          log(`reject ${key} (queued)`);
-          return;
-        }
-        const waited = Date.now() - head.at;
-        // A judged word goes through at once; one still being judged or never judged
-        // waits out its cap, and the page moves on when the cap is reached.
-        const judged = verdict !== undefined && verdict.state !== "suspected";
-        const cap = verdict ? SUSPECT_CAP_MS : CHECKER_WINDOW_MS;
-        if (!judged && waited < cap) return;
-        queueRef.current.shift();
-        settle(head.word);
-      }
       const rejected = rejectedRef.current;
       if (rejected) {
-        // A rejected word that the tracker will not come back to: re-arm the engine
-        // at the word he is on instead of sitting here for good.
+        // A rejected word the tracker will not come back to: re-arm the engine at the
+        // word he is on instead of sitting here for good.
         if (Date.now() - rejected.at > 8000 && Date.now() - resyncAtRef.current > 10000) {
           resyncAtRef.current = Date.now();
           log(`resync at ${rejected.word.ayah}:${rejected.word.word}`);
@@ -510,7 +460,7 @@ export function MushafReciter() {
       if (Date.now() - lastHeardRef.current > 2600) setWaiting(true);
     }, 300);
     return () => clearInterval(id);
-  }, [engine, listening, log, settle]);
+  }, [engine, listening, log]);
 
 
   // One way only: tapping reveals and moves the start forward. Nothing on the page
@@ -536,6 +486,7 @@ export function MushafReciter() {
     pendingRef.current = null;
     setWaiting(false);
     verdictsRef.current = new Map();
+    lockAtRef.current.clear();
     lastHeardRef.current = Date.now();
     setProgress(null);
     setMistakes([]);
