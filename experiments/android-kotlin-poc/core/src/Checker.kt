@@ -1483,3 +1483,361 @@ class CheckerImpl(private val index: ReferenceIndex, private val options: Checke
         for (c in candidates) if (!issues.containsKey(c.word)) issues[c.word] = c
         return JudgeResult(issues, head, if (furthest >= 0) furthest else reached, steps, right, visits)
     }
+
+    private fun onsetOf(st: List<Step>, issue: Issue): Boolean {
+        if (issue.phrase != null) return true
+        val next = nextWord(issue.last)
+        if (next >= words.size) return false
+        var n = 0
+        for (s in st) if (s.op == StepOp.DIAG && s.obs >= issue.obsTo && index.wordAt(s.ref) == next && ref[s.ref] == obs[s.obs].p) n++
+        return n >= minOf(C_ONSET, words[next].end - words[next].start)
+    }
+
+    private fun readOnPast(o: Open, visits: List<Visit>): Boolean {
+        if (!confirmNextWord && nowMs - o.sinceMs < confirmDelayMs) return false
+        val tail = visits.lastOrNull() ?: return false
+        if (tail.word <= o.issue.last) return false
+        val after = HashSet<Int>()
+        for (v in visits) {
+            if (v.word <= o.issue.last || v.obsFrom < 0 || obs[v.obsFrom].start * frameMs < o.sinceMs || wrong(v)) continue
+            after.add(v.word)
+        }
+        return after.size >= 2 && sureOf(o)
+    }
+
+    private fun collapseStr(t: String) = collapseHeld(t.toList()).joinToString("")
+
+    private fun parallelCandidates(aligned: List<Step>): List<Issue> {
+        val fr = frames
+        if (fr == null || fr.startFrame < 0 || parallels.isEmpty()) return emptyList()
+        var loW = Int.MAX_VALUE
+        var hiW = -1
+        for (s in aligned) if (s.op == StepOp.DIAG) { val wi = index.wordAt(s.ref); if (wi < loW) loW = wi; if (wi > hiW) hiW = wi }
+        if (hiW < loW) return emptyList()
+        fun covered(start: Int, length: Int): Pair<Int, Int>? {
+            val w0 = words[start].start
+            val w1 = words[start + length - 1].end
+            val entry = start
+            val exit = start + length - 1
+            var from = -1; var to = -1; var entryDiag = false; var exitDiag = false; var run = false
+            for (s in aligned) {
+                if (s.op == StepOp.JUMP || s.op == StepOp.LEAD) {
+                    if (exitDiag) break
+                    from = -1; to = -1; entryDiag = false; exitDiag = false; run = false
+                    continue
+                }
+                val refAt = if (s.op == StepOp.INS) s.at else s.ref
+                if (refAt < w0 || refAt >= w1) {
+                    if (exitDiag) break
+                    if (run) { from = -1; to = -1; entryDiag = false; exitDiag = false; run = false }
+                    continue
+                }
+                run = true
+                val wi = index.wordAt(minOf(refAt, w1 - 1))
+                if (s.op == StepOp.DIAG && wi == entry) entryDiag = true
+                if (s.op == StepOp.DIAG && wi == exit) exitDiag = true
+                if (s.op != StepOp.DEL && s.op != StepOp.JUMP && entryDiag) { if (from < 0) from = s.obs; to = s.obs + 1 }
+            }
+            return if (entryDiag && exitDiag && to > from) Pair(from, to) else null
+        }
+        fun switchedClarity(path: ParallelPath, span: Pair<Int, Int>): Double {
+            val heardL = obs.subList(span.first, span.second)
+            val said = heardL.map { it.p }.joinToString("")
+            val off = alignExact(path.written, said).filter { it.op == OpKind.SUB || it.op == OpKind.INS }.map { it.obsAt }.toSet()
+            val on = alignExact(path.alt, said).filter { it.op == OpKind.MATCH && off.contains(it.obsAt) }.map { heardL[it.obsAt].conf }
+            if (on.isNotEmpty()) { var sum = 0.0; for (c in on) sum += c; return sum / on.size }
+            fun edits(a: String, b: String) = alignExact(a, b).count { it.op != OpKind.MATCH }
+            return if (edits(collapseStr(path.alt), collapseStr(said)) < edits(collapseStr(path.written), collapseStr(said))) 1.0 else 0.0
+        }
+        val out = ArrayList<Issue>()
+        val taken = HashSet<Int>()
+        for (w in loW..hiW) {
+            val paths = parallels[w] ?: continue
+            if (taken.contains(w) || decided.contains(w)) continue
+            var bestPath: ParallelPath? = null
+            var bestSpan: Pair<Int, Int>? = null
+            var bestMargin = -INF
+            var bestNeed = 0.0
+            for (path in paths) {
+                val span = covered(path.start, 4) ?: continue
+                val f0 = obs[span.first].start
+                val f1 = obs[span.second - 1].end + 1
+                if (f1 - f0 < 4 || f0 < fr.startFrame || f1 > fr.endFrame) continue
+                val altNll = fr.nll(ids(collapseStr(path.alt)), f0, f1)
+                if (!altNll.isFinite()) continue
+                var speech = 0.0
+                var heardN = 0
+                val blankOwns = StrictMath.log(0.5)
+                for (f in f0 until f1) {
+                    val row = fr.row(f)
+                    if (row[0] >= blankOwns) continue
+                    var top = row[1]
+                    for (i in 2 until row.size) if (row[i] > top) top = row[i]
+                    speech += StrictMath.exp(top)
+                    heardN++
+                }
+                if (heardN < 4 || speech / heardN < PHRASE_PEAK) continue
+                val margin = fr.nll(ids(collapseStr(path.written)), f0, f1) - altNll
+                val need = if (switchedClarity(path, span) < C_UNSURE) 2 * support else PHRASE_SWITCH
+                if (!(margin >= need) || (bestPath != null && margin <= bestMargin)) continue
+                bestPath = path; bestSpan = span; bestMargin = margin; bestNeed = need
+            }
+            val bp = bestPath ?: continue
+            taken.add(w)
+            out.add(Issue("wrong_word", w, w, bestSpan!!.first, bestSpan.second, observed = bp.altWord,
+                supportRange = Pair(bestSpan.first, bestSpan.second), phrase = PhraseSupport(bp.written, bp.alt, bestNeed)))
+        }
+        return out
+    }
+
+    private fun evaluate(out: MutableList<CheckerEvent>, final: Boolean) {
+        if (watching.isNotEmpty() && (final || (cursor >= 0 && !spanStillOpen(cursor)))) {
+            resolveWatching()
+            releaseFrozen(out, false)
+        }
+        val anchorI = anchor ?: return
+        if (obs.isEmpty()) return
+        setWindow()
+        steps = align()
+        val judged = judge(steps)
+        val beforeGap = pendingGap
+        noteLock()
+        val issues: LinkedHashMap<Int, Issue> = judged?.issues ?: LinkedHashMap()
+        if (beforeGap != null && (pendingGap == null || beforeGap.left != pendingGap.left || beforeGap.right != pendingGap.right)) {
+            closeGap(out, issues, beforeGap.left, beforeGap.right, true)
+        }
+        pendingGap?.let { closeGap(out, issues, it.left, it.right, final) }
+        keepLedger(issues)
+        if (ledgerSpans.isNotEmpty()) for ((wi, issue) in ArrayList(issues.entries.map { Pair(it.key, it.value) })) {
+            if (issue.cls != "skipped_passage" || ledgerSpans.containsKey(wi)) continue
+            for (last in ledgerSpans.values) {
+                if (issue.word <= last) continue
+                var same = true
+                for (w in (last + 1) until issue.word) {
+                    if (words[w].end == words[w].start) continue
+                    if (!copyText.contains(w)) { same = false; break }
+                }
+                if (same) { issues.remove(wi); break }
+            }
+        }
+        if (judged == null && issues.isEmpty()) return
+        if (judged != null) steps = judged.steps
+        val head = judged?.head ?: cursor
+        val reached = judged?.furthestW ?: cursor
+        val right = judged?.right ?: HashSet()
+        for (candidate in ArrayList(issues.values)) {
+            if (candidate.supportRange != null && supported(candidate, true) != true) issues.remove(candidate.word)
+        }
+        for (candidate in parallelCandidates(steps)) {
+            val existing = issues.values.firstOrNull { it.word <= candidate.word && candidate.word <= it.last }
+            if (existing != null && !(existing.cls == "omitted_word" && existing.word == candidate.word && existing.last == candidate.word)) continue
+            if (supported(candidate, true) != true) continue
+            issues[candidate.word] = candidate
+            right.remove(candidate.word)
+        }
+        for ((wi, addedI) in ArrayList(issues.entries.map { Pair(it.key, it.value) })) {
+            if (addedI.cls != "added_word" || addedI.lexicon || decided.contains(wi)) continue
+            val wrongI = issues[prevWord(wi)]
+            if (wrongI == null || wrongI.cls != "wrong_word") continue
+            val vis = (judged?.visits ?: emptyList()).map { ObsSpan(it.obsFrom, it.obsTo) }
+            val ctx = object : SwapContext {
+                override fun nextWord(wi: Int) = this@CheckerImpl.nextWord(wi)
+                override val visits: List<ObsSpan> = vis
+                override fun labelledPause(prev: Int) = this@CheckerImpl.labelledPause(prev)
+                override fun heard(span: ObsSpan) = heardSpan(wrongI.copy(obsFrom = span.obsFrom, obsTo = span.obsTo))
+                override fun spellsWord(wi: Int, heard: String) = lexical.surplusWord(wi, heard)
+            }
+            val union = swapTailUnion(
+                Accusation(wrongI.cls, wrongI.word, wrongI.last, wrongI.obsFrom, wrongI.obsTo, wrongI.lexicon),
+                Accusation(addedI.cls, addedI.word, addedI.last, addedI.obsFrom, addedI.obsTo, addedI.lexicon), ctx)
+            if (union == null) continue
+            issues[wrongI.word] = wrongI.copy(heardUnion = union)
+            issues.remove(wi)
+        }
+        for (wi in ArrayList(issues.keys)) if (wi >= words.size) issues.remove(wi)
+        furthest = maxOf(furthest, reached)
+        for ((wi, o) in ArrayList(open.entries.map { Pair(it.key, it.value) })) {
+            val now = issues[wi]
+            if (now == null) {
+                if (heldSlot(wi) && wi < anchorI) { freezeSlot(wi, o); continue }
+                open.remove(wi)
+                out.add(event(o, "resolved"))
+                ledgerSpans.remove(wi)
+            } else {
+                val moved = now.cls != o.issue.cls
+                open[wi] = o.copy(issue = now)
+                if (moved) out.add(event(o.copy(issue = now), "suspected"))
+            }
+        }
+        for ((wi, issue) in issues) {
+            if (open.containsKey(wi) || decided.contains(wi)) continue
+            if (issue.cls == "skipped_passage" && overlapsConfirmedSkip(issue.word, issue.last)) continue
+            seq++
+            val o = Open("${words[wi].surah}:${words[wi].ayah}:${words[wi].word}#$seq", issue, nowMs)
+            open[wi] = o
+            out.add(event(o, "suspected"))
+        }
+        for (o in ArrayList(open.values)) {
+            val issue = o.issue
+            val omission = issue.cls == "omitted_word" || issue.cls == "skipped_passage"
+            val followed = issue.pairOnset || onsetOf(steps, issue)
+            val past = head != issue.word || (issue.pairOnset && final)
+            val due = if (omission) final || ayahOf[reached] >= ayahOf[issue.last] + 2
+                else past && followed && (confirmNextWord || nowMs - o.sinceMs >= confirmDelayMs ||
+                    (final && declared && (!latched || options.finaliseFree) && right.any { it > issue.last }))
+            if (heldSlot(issue.word)) continue
+            if (due) decide(o, out)
+            else if (final) decide(o, out, "uncertain")
+            else if (omission && omissionDue && !o.due && declared && !latched && judged != null && readOnPast(o, judged.visits)) {
+                val upd = o.copy(due = true)
+                open[o.issue.word] = upd
+                out.add(event(upd, "suspected"))
+            }
+        }
+        if (latched && passage != null) {
+            val p = passage!!
+            passage = PassageIdx2(maxOf(p.from, ayahFirst[maxOf(0, ayahOf[anchorI] - 1)]), maxOf(p.to, furthest, anchorI))
+        }
+        if (!final && obs.size > C_MAX_WINDOW) commit(steps, out)
+    }
+
+    private fun commit(st: List<Step>, out: MutableList<CheckerEvent>) {
+        val limit = obs.size - C_KEEP
+        var cut = -1
+        var at = -1
+        for (k in st.indices) {
+            val s = st[k]
+            if (s.op != StepOp.DIAG || s.obs >= limit) continue
+            val next = st.getOrNull(k + 1)
+            if (wordStarts.contains(s.ref + 1) && next?.op == StepOp.DIAG && next.ref == s.ref + 1) { cut = s.obs + 1; at = s.ref + 1 }
+        }
+        if (cut < 0) return
+        val floor = obs[cut].start
+        for (b in maddNow(st).baseline) if (b.frame < floor && pastMadd.none { it.frame == b.frame }) pastMadd.add(b)
+        val word = index.wordAt(at)
+        for (o in ArrayList(open.values)) if (o.issue.word < word && heldSlot(o.issue.word)) freezeSlot(o.issue.word, o)
+        for (o in ArrayList(open.values)) if (o.issue.word < word && !heldSlot(o.issue.word)) decide(o, out)
+        for ((wi, o) in ArrayList(open.entries.map { Pair(it.key, it.value) })) {
+            val range = o.issue.supportRange
+            val union = o.issue.heardUnion
+            open[wi] = o.copy(issue = o.issue.copy(
+                obsFrom = maxOf(0, o.issue.obsFrom - cut), obsTo = maxOf(0, o.issue.obsTo - cut),
+                heardUnion = if (union != null) HeardUnion(maxOf(0, union.obsFrom - cut), maxOf(0, union.obsTo - cut), union.observed) else null,
+                supportRange = if (range != null) Pair(maxOf(0, range.first - cut), maxOf(0, range.second - cut)) else null))
+        }
+        obs = ArrayList(obs.subList(cut, obs.size))
+        anchor = word
+        lead = 0
+        fromLock = false
+    }
+
+    private fun track(events: List<EngineEvent>, out: MutableList<CheckerEvent>): Int? {
+        var next: Int? = null
+        for (ev in events) {
+            val p = (ev as? PositionOut)?.e ?: continue
+            val rel = p.relocated
+            if (rel != null) {
+                trackerLocked = true
+                val from = wordIndex(rel.first)
+                val to = wordIndex(rel.second)
+                resolveWatching()
+                if (from >= 0 && to >= 0 && from != to) rebase(from, to, out) else releaseFrozen(out, false)
+                continue
+            }
+            val c0 = p.observed.firstOrNull()
+            if (p.state == TrackerState.LOCKED && c0 != null) {
+                cursor = wordIndex(c0.word)
+                if (p.spanHold) { noteSpan(cursor); noteSpan(wordIndex(c0.span.start)) }
+            }
+            if (p.hold == "start") {
+                val skip = slotWords()
+                resolveWatching()
+                releaseFrozen(out, false)
+                sealOpen(out, skip)
+            }
+            if (p.state != TrackerState.LOCKED) {
+                trackerLocked = false
+                if (latched && passage != null) { passage = null; declared = false }
+                if (declared) continue
+                if (anchor != null) dropAnchor(out)
+                next = null
+                continue
+            }
+            trackerLocked = true
+            val start = wordIndex(c0!!.span.start)
+            val end = wordIndex(c0.word)
+            if (latched && passage == null) { passage = PassageIdx2(start, end); declared = true; next = start; continue }
+            if (declared) {
+                if (end - start + 1 < C_JUMP_WORDS || !offPassage(start) || !offPassage(end) || fitsPassage(start, end)) continue
+                if (latched) passage = PassageIdx2(start, end) else declared = false
+                if (anchor != null) dropAnchor(out)
+                next = start
+                continue
+            }
+            if (passage != null && !offPassage(end)) {
+                declared = true
+                if (anchor != null) dropAnchor(out)
+                next = start
+                continue
+            }
+            if (anchor == null) { if (next == null) next = start }
+            else if (words[end].start < lo || words[end].start >= hi) { dropAnchor(out); next = start }
+        }
+        return next
+    }
+
+    private fun anchorOn(next: Int?, events: List<EngineEvent>) {
+        if (anchor == null && next == null && declared && obs.isNotEmpty()) {
+            anchor = passage!!.from
+            lead = obs.size
+            fromLock = false
+            furthest = -1
+        } else if (anchor == null && next != null) {
+            anchor = next
+            val lastPos = events.filterIsInstance<PositionOut>().lastOrNull()?.e
+            val end = lastPos!!.observed[0].word
+            val endWord = wordIndex(end)
+            val span = words[endWord].end - words[next].start
+            lead = maxOf(0, obs.size - span - 4)
+            fromLock = true
+            furthest = -1
+        }
+    }
+
+    private var seq = 0
+
+    override fun push(evidence: PhonemeEvidence, events: List<EngineEvent>): List<CheckerEvent> {
+        val out = ArrayList<CheckerEvent>()
+        frameMs = evidence.frameMs
+        evidence.posteriors?.let { frames?.append(it) }
+        val next = track(events, out)
+        val before = obs.size
+        for (p in evidence.phonemes) obs.add(Heard(p.p, p.start, p.end, p.conf))
+        chunkFrom = before
+        markPhrases(before)
+        obs.lastOrNull()?.let { nowMs = maxOf(nowMs, (it.end + 1) * frameMs.toDouble()) }
+        anchorOn(next, events)
+        if (anchor == null) {
+            if (obs.size > C_HISTORY) obs = ArrayList(obs.subList(obs.size - C_HISTORY, obs.size))
+        } else {
+            evaluate(out, false)
+        }
+        if (obs.isNotEmpty()) {
+            val fl = ledgerFloor()
+            frames?.dropBefore(if (fl == null) obs[0].start else minOf(obs[0].start, fl))
+        }
+        return out
+    }
+
+    override fun end(events: List<EngineEvent>): List<CheckerEvent> {
+        val out = ArrayList<CheckerEvent>()
+        val next = track(events, out)
+        anchorOn(next, events)
+        evaluate(out, true)
+        return out
+    }
+
+    override fun mistakes(): List<CheckerEvent> = emitted.filter { it.state == "confirmed" || (options.countResolved && it.state == "resolved") }
+}
+
+fun createChecker(index: ReferenceIndex, options: CheckerOptions = CheckerOptions()): Checker = CheckerImpl(index, options)

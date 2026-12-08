@@ -27,3 +27,9 @@ judge() ported through the waqf block (checker.ts ~2340). Next: checker.ts 2340-
 - Step is a flat class (op, ref, obs, at) with StepOp enum; "obs" presence checks are `op != DEL && op != JUMP`.
 - ALIGN: alignSubstring returns SpanAlignment(cost Int, per Double, path). alignExact = align.ts `align`.
 - jsRound for Math.round; StrictMath for Math.log.
+
+## Checker port complete (uncompiled) as of this run
+Checker.kt now covers checker.ts in full except: the seam-excision block (needs options.seamInsertion), the
+boundaryWindows/legalReadings path, the pausal-manner block at checker.ts ~2300-2340 (needs `slot` context),
+and v2 features (gating/heads/durations/occurrences/declaredFlankAnchor). parallelCandidates is ported.
+NEXT: tables.json generator, harness Main.kt, compile with kotlinc, fix errors, parity run, then the glue port.
