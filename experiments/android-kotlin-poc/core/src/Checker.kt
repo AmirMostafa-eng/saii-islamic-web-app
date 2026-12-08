@@ -76,7 +76,7 @@ data class Issue(
     val cls: String, val word: Int, var last: Int, var obsFrom: Int, var obsTo: Int,
     var observed: String? = null, val heardUnion: HeardUnion? = null, val supportRange: Pair<Int, Int>? = null,
     val wordLocal: Boolean = false, val pair: String? = null, val pairOnset: Boolean = false, val phrase: PhraseSupport? = null,
-    val lexicon: Boolean = false, val madd: Boolean = false, val stringPath: Boolean = false, val manner: Boolean = false,
+    val lexicon: Boolean = false, val madd: Boolean = false, val stringPath: Boolean = false, var manner: Boolean = false,
 )
 
 data class Open(val id: String, val issue: Issue, val sinceMs: Double, val occurrence: Int? = null, val due: Boolean = false)
@@ -737,6 +737,8 @@ class CheckerImpl(private val index: ReferenceIndex, private val options: Checke
         }
         var i = 0
         for (k in 1..n) if (d[m * w + k] < d[m * w + i]) i = k
+        if (System.getenv("KTDBG") == "2")
+            System.err.println("WIN lo=$lo hi=$hi a0=$a0 n=$n m=$m lead=$lead iEnd=$i last=${d[m * w + i]}")
         val out = ArrayList<Step>()
         var j = m
         while (true) {
@@ -831,7 +833,7 @@ class CheckerImpl(private val index: ReferenceIndex, private val options: Checke
         var consonants = 0
         for (k in words[v.word].start until words[last].end) {
             val hard = CONSONANTS.contains(ref[k])
-            weight += if (hard) UNIT else C_SOFT
+            weight += if (hard) UNIT.toDouble() else C_SOFT
             if (hard) consonants++
         }
         val length = words[last].end - words[v.word].start
@@ -1007,7 +1009,7 @@ class CheckerImpl(private val index: ReferenceIndex, private val options: Checke
     }
 
     // ---------------- judge (checker.ts ~1585-2340; the seam-excision block, which needs `seamInsertion`, is not ported) ----------------
-    class JudgeResult(val issues: LinkedHashMap<Int, Issue>, val head: Int, val furthestW: Int, val steps: List<Step>, val right: HashSet<Int>, val visits: List<Visit>)
+    class JudgeResult(val issues: LinkedHashMap<Int, Issue>, val head: Int, val furthestW: Int, val steps: List<Step>, val right: HashSet<Int>, val visits: List<Visit>, val lexical: List<Issue>, val bound: Set<Int>)
     class Repair(val from: Int, val to: Int, val path: List<Step>)
     class StepEdit(val lo: Int, val hi: Int, val path: List<Step>)
     private class Within(val issue: Issue, val v: Visit, val after: Boolean)
@@ -1376,10 +1378,11 @@ class CheckerImpl(private val index: ReferenceIndex, private val options: Checke
             val lefts = visits.filter { it.word == prev && complete(it) }
             val rights = visits.filter { it.word == w1 && complete(it) }
             var bestLeft: Visit? = null; var bestRight: Visit? = null
-            for (rgt in rights) for (left in lefts) {
-                if (left.obsTo > rgt.obsFrom) continue
-                if (left.stepTo != null && rgt.stepFrom != null && rgt.stepFrom < left.stepTo) continue
-                if (bestRight == null || rgt.obsFrom < bestRight.obsFrom || (rgt.obsFrom == bestRight.obsFrom && left.obsTo > bestLeft!!.obsTo)) { bestLeft = left; bestRight = rgt }
+            for (rgt in rights) for (lf in lefts) {
+                if (lf.obsTo > rgt.obsFrom) continue
+                val lTo = lf.stepTo; val rFrom = rgt.stepFrom
+                if (lTo != null && rFrom != null && rFrom < lTo) continue
+                if (bestRight == null || rgt.obsFrom < bestRight.obsFrom || (rgt.obsFrom == bestRight.obsFrom && lf.obsTo > bestLeft!!.obsTo)) { bestLeft = lf; bestRight = rgt }
             }
             if (bestRight == null || bestRight.obsFrom <= bestLeft!!.obsTo) continue
             val raw = sub(bestLeft.obsTo, bestRight.obsFrom).filter { !it.junk }.map { it.p }.joinToString("")
@@ -1461,27 +1464,85 @@ class CheckerImpl(private val index: ReferenceIndex, private val options: Checke
             val lefts = visits.filter { it.word == prev && (complete(it) || pausalVisit(it)) }
             val rights = visits.filter { it.word == rightWord && (complete(it) || procliticCut(it) != null) }
             var bestLeft: Visit? = null; var bestRight: Visit? = null
-            for (rgt in rights) for (left in lefts) {
-                if (left.obsTo > rgt.obsFrom) continue
-                if (left.stepTo != null && rgt.stepFrom != null && rgt.stepFrom < left.stepTo) continue
-                if (bestRight == null || rgt.obsFrom < bestRight.obsFrom || (rgt.obsFrom == bestRight.obsFrom && left.obsTo > bestLeft!!.obsTo)) { bestLeft = left; bestRight = rgt }
+            for (rgt in rights) for (lf in lefts) {
+                if (lf.obsTo > rgt.obsFrom) continue
+                val lTo = lf.stepTo; val rFrom = rgt.stepFrom
+                if (lTo != null && rFrom != null && rFrom < lTo) continue
+                if (bestRight == null || rgt.obsFrom < bestRight.obsFrom || (rgt.obsFrom == bestRight.obsFrom && lf.obsTo > bestLeft!!.obsTo)) { bestLeft = lf; bestRight = rgt }
             }
             if (bestRight == null) continue
+            val bl = bestLeft ?: continue
             val cut = if (complete(bestRight)) bestRight.obsFrom else procliticCut(bestRight)!!
-            var pauseAt = bestLeft.obsTo - 1
+            var pauseAt = bl.obsTo - 1
             while (pauseAt + 1 < cut && waqfEdge.contains(obs[pauseAt + 1].p)) pauseAt++
-            if (cut <= bestLeft.obsTo || !runEndPause(pauseAt)) continue
-            val raw = sub(bestLeft.obsTo, cut).filter { !it.junk }.map { it.p }.joinToString("")
+            if (cut <= bl.obsTo || !runEndPause(pauseAt)) continue
+            val raw = sub(bl.obsTo, cut).filter { !it.junk }.map { it.p }.joinToString("")
             val said = stripEdge(raw)
             if (said.isEmpty() || phraseSpan(said)) continue
             if (lexical.surplusWord(rightWord, said) == null) continue
             val existing = issues[rightWord]
             if (existing != null && existing.cls != "added_word") continue
-            issues[rightWord] = Issue("added_word", rightWord, rightWord, bestLeft.obsTo, cut, observed = said, lexicon = true)
+            issues[rightWord] = Issue("added_word", rightWord, rightWord, bl.obsTo, cut, observed = said, lexicon = true)
         }
         // (The seam-excision block, which needs `options.seamInsertion`, is not ported.)
-        for (c in candidates) if (!issues.containsKey(c.word)) issues[c.word] = c
-        return JudgeResult(issues, head, if (furthest >= 0) furthest else reached, steps, right, visits)
+        // A twin that only drops the madd before a hamza. Waqf still removes that vowel, so a labelled pause stays
+        // quiet. Everywhere else the span has to be shorter than this reciter's own matched madd munfasil.
+        for (m in maddNow(stepsIn).flags) {
+            if (issues.containsKey(m.word) || decided.contains(m.word)) continue
+            val drop = madd.drops[m.word] ?: continue
+            val visit = visits.firstOrNull { v -> v.word == m.word && v.obsFrom >= 0 && v.obsFrom <= m.consObs && v.obsTo > m.consObs }
+            issues[m.word] = Issue("wrong_word", m.word, m.word, visit?.obsFrom ?: m.consObs, m.hamzaObs, observed = drop.alt, madd = true)
+            right.remove(m.word)
+        }
+        // Pausal manner: a wrong word or an omission on the closing word of an ayah, where the speech in the slot
+        // contradicts the written pausal final.
+        fun closingSlot(wi: Int, fallbackFrom: Int): Pair<Int, Int>? {
+            if ((ayahLast[ayahOf[wi]] ?: -1) != wi) return null
+            val ayah = ayahOf[wi]
+            val prev = prevWord(wi)
+            var anchored = -1
+            for (v in visits) {
+                if (v.word != prev || v.obsFrom < 0 || v.obsTo <= anchored) continue
+                if (visits.any { u -> u.obsFrom >= 0 && u.word > prev && u.obsTo > 0 && u.obsTo <= v.obsFrom }) continue
+                anchored = v.obsTo
+            }
+            val start = if (anchored >= 0) anchored else fallbackFrom
+            if (start < 0 || start > obs.size) return null
+            var limit = obs.size
+            for (v in visits) {
+                if (v.obsFrom < start || ayahOf[v.word] == ayah) continue
+                if (v.obsFrom < limit) limit = v.obsFrom
+            }
+            if (limit <= start) return null
+            var to = -1
+            var i = start
+            while (i < limit) {
+                if (C_PAUSE_TOKEN.contains(obs[i].p)) { to = i; break }
+                if (i + 1 < obs.size && runEndPause(i)) { to = i + 1; break }
+                i++
+            }
+            return if (to > start) Pair(start, to) else null
+        }
+        fun slotText(from: Int, to: Int): List<Char> =
+            obs.subList(from, to).filter { !it.junk && !C_PAUSE_TOKEN.contains(it.p) }.map { it.p }
+        fun mannerContradicts(wi: Int, phones: List<Char>): Boolean {
+            val heard = lastManner(phones.joinToString(""))
+            val written = pausalManner(wi)
+            return heard != null && written != null && heard != written
+        }
+        for ((wi, issue) in ArrayList(issues.entries.map { Pair(it.key, it.value) })) {
+            if (issue.phrase != null || issue.word != wi) continue
+            if (issue.cls != "wrong_word" && issue.cls != "omitted_word") continue
+            val slot = closingSlot(wi, issue.obsFrom) ?: continue
+            val phones = slotText(slot.first, slot.second)
+            if (!mannerContradicts(wi, phones)) continue
+            if (issue.cls == "wrong_word" && issue.last == wi) { issue.manner = true; continue }
+            if (issue.cls != "omitted_word" || issue.word != wi) continue
+            val consonant = phones.any { p -> CONSONANTS.contains(p) || C_MANNER[p] == "nasal" }
+            if (phones.size < 2 || !consonant) continue
+            issues[wi] = Issue("wrong_word", wi, wi, slot.first, slot.second, observed = phones.joinToString(""), stringPath = true, manner = true)
+        }
+        return JudgeResult(issues, head, reached, steps, right, visits.filter { counts(it) }, candidates, lastVisits.keys.toSet())
     }
 
     private fun onsetOf(st: List<Step>, issue: Issue): Boolean {
@@ -1600,14 +1661,23 @@ class CheckerImpl(private val index: ReferenceIndex, private val options: Checke
         setWindow()
         steps = align()
         val judged = judge(steps)
+        if (System.getenv("KTDBG") != null) {
+            val sb = StringBuilder("DBG anchor=").append(anchor).append(" obs=").append(obs.size).append(" nsteps=").append(steps.size).append(" fur=").append(furthest).append(" jf=").append(judged?.furthestW).append(" right=").append(judged?.right?.sorted()?.joinToString("/")).append(" |")
+            judged?.issues?.forEach { (k, v) -> sb.append(" ").append(k).append(' ').append(v.cls).append(' ').append(v.obsFrom).append('-').append(v.obsTo).append(" \"").append(v.observed).append("\" |") }
+            System.err.println(sb)
+            if (System.getenv("KTDBG") == "2")
+                System.err.println("STEPS " + steps.joinToString(",") { "${it.op.name.lowercase()}:${it.ref}:${it.obs}:${it.at}" })
+        }
         val beforeGap = pendingGap
         noteLock()
         val issues: LinkedHashMap<Int, Issue> = judged?.issues ?: LinkedHashMap()
-        if (beforeGap != null && (pendingGap == null || beforeGap.left != pendingGap.left || beforeGap.right != pendingGap.right)) {
+        val nowGap = pendingGap
+        if (beforeGap != null && (nowGap == null || beforeGap.left != nowGap.left || beforeGap.right != nowGap.right)) {
             closeGap(out, issues, beforeGap.left, beforeGap.right, true)
         }
         pendingGap?.let { closeGap(out, issues, it.left, it.right, final) }
         keepLedger(issues)
+        val bound = judged?.bound ?: emptySet<Int>()
         if (ledgerSpans.isNotEmpty()) for ((wi, issue) in ArrayList(issues.entries.map { Pair(it.key, it.value) })) {
             if (issue.cls != "skipped_passage" || ledgerSpans.containsKey(wi)) continue
             for (last in ledgerSpans.values) {
@@ -1615,7 +1685,7 @@ class CheckerImpl(private val index: ReferenceIndex, private val options: Checke
                 var same = true
                 for (w in (last + 1) until issue.word) {
                     if (words[w].end == words[w].start) continue
-                    if (!copyText.contains(w)) { same = false; break }
+                    if (!bound.contains(w) || !copyText.contains(w)) { same = false; break }
                 }
                 if (same) { issues.remove(wi); break }
             }
@@ -1625,8 +1695,9 @@ class CheckerImpl(private val index: ReferenceIndex, private val options: Checke
         val head = judged?.head ?: cursor
         val reached = judged?.furthestW ?: cursor
         val right = judged?.right ?: HashSet()
-        for (candidate in ArrayList(issues.values)) {
-            if (candidate.supportRange != null && supported(candidate, true) != true) issues.remove(candidate.word)
+        if (judged != null) for (candidate in judged.lexical) if (supported(candidate, true) == true) {
+            issues[candidate.word] = candidate
+            right.remove(candidate.word)
         }
         for (candidate in parallelCandidates(steps)) {
             val existing = issues.values.firstOrNull { it.word <= candidate.word && candidate.word <= it.last }
@@ -1651,7 +1722,7 @@ class CheckerImpl(private val index: ReferenceIndex, private val options: Checke
                 Accusation(wrongI.cls, wrongI.word, wrongI.last, wrongI.obsFrom, wrongI.obsTo, wrongI.lexicon),
                 Accusation(addedI.cls, addedI.word, addedI.last, addedI.obsFrom, addedI.obsTo, addedI.lexicon), ctx)
             if (union == null) continue
-            issues[wrongI.word] = wrongI.copy(heardUnion = union)
+            issues[wrongI.word] = wrongI.copy(heardUnion = HeardUnion(union.obsFrom, union.obsTo, union.observed))
             issues.remove(wi)
         }
         for (wi in ArrayList(issues.keys)) if (wi >= words.size) issues.remove(wi)

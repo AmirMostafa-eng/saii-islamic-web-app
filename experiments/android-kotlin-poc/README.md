@@ -7,7 +7,7 @@ Question: does a Kotlin port of the Tilawa lite model pipeline (yazinsai/tilawa,
 - `js/poc-replay.ts`: feeds Kotlin evidence into the unchanged JS tracker/checker (`Session.pushEvidence`).
 - `compare.py`, `run_variants.sh`: comparison helpers.
 
-Not ported: the tracker and checker (`packages/core`, about 5 000 lines). Word positions and error classes in the comparison come from the JS tracker/checker fed with Kotlin's evidence.
+`core/`: the tracker and checker (`packages/core`, about 5 000 lines) ported to Kotlin and proven against the JS SDK: `core/WIP.md` has the parity table, the build/run commands and what is not ported. Word positions and error classes in the comparison below come from the JS tracker/checker fed with Kotlin's evidence; the `core/` run compares Kotlin's own tracker/checker against the same reference.
 
 Model: https://tilawa.dev/v1/models/spliced-clean-lite/1-int8/ (model.onnx sha256 4974de78...0f1b, 24 650 054 bytes, verified). Not committed.
 
@@ -27,6 +27,7 @@ java -cp port.jar:onnxruntime-1.30.0.jar:kotlin-stdlib.jar tilawa.poc.PortKt <mo
 | Model log_probs, ORT 1.20.0 in Kotlin vs 1.30.0 in JS | max abs diff 0.27 to 0.36 in log-prob (int8 kernels differ between ORT versions) |
 | Decoded phonemes (token, start, end, conf, top-5 posteriors) | identical with ORT 1.30.0; with ORT 1.20.0 same tokens and start frames, only confidence digits differ |
 | Position events and mistakes (JS tracker/checker on Kotlin evidence vs JS on audio) | byte-identical with ORT 1.30.0 on all four files, free and declared mode |
+| Position events and mistakes (Kotlin tracker/checker vs JS tracker/checker, same evidence) | byte-identical on all four files, free and declared mode (`core/WIP.md`) |
 
 Edited files (spliced with ffmpeg from the same recording; the originals are not erroneous): `omit` (1.5 s cut at 10 s), `added` (1.4 s from 5 s repeated at 14 s), `swapped` (16 to 17.5 s replaced by 3 to 4.5 s).
 

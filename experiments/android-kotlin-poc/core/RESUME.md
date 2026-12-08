@@ -1,42 +1,37 @@
-Resume: port checker.ts (/tmp/tilawa/packages/core/src/checker.ts) from line ~1130 ("Per-window cost tables: costLo/costHi/delCost/rowCosts").
-Kotlin so far in /tmp/poc/core/src (also committed on /tmp/saii branch android-kotlin-tracker-checker-wip, experiments/android-kotlin-poc/core/src).
-Checker.kt ends after sealOpen (checker.ts line ~816); also still to append: noteSpan, heldSlot, slotWords, resolveWatching, sureOf, releaseFrozen, freezeSlot, spanStillOpen, rebase, dropAnchor, clearLedger, growSpan, ayahText, copyText, wordPhones, spanFrames, ledgerFloor, closeGap, keepLedger, ayahFinished, noteLock, setWindow (checker.ts 816-1130, read already, NOT yet written to Kotlin).
-Conventions: private C_ constants, no v2/gating/boundary/heads; Heard class; Step class; alignExact = align.ts.
-Then: tables.json generator, harness Main, compile (kotlinc /tmp/kt/kotlinc/bin, ORT jar /tmp/poc/lib/onnxruntime-1.30.0.jar), parity vs /tmp/poc/out*/js_session_*.json.
-Then glue port (mushaf-reciter.tsx / use-tilawa.ts in /tmp/saii branches qc/qt): fast reveal, last-word settle, backward within ayah.
-Send bundle with parity report only.
-judge begins at checker.ts line ~1585 (const judge = ...): read fully before writing; Checker.kt appended through suffixUnspoken
-judge() ported through the waqf block (checker.ts ~2340). Next: checker.ts 2340-2840 (commit/push/end/confirm).
+Resume notes. State as of the parity run: **core tracker+checker parity is green on all four files, free and declared**
+(see WIP.md for the table, the build/run commands and the honest list of what is not ported).
 
-## Remaining checklist (next runs)
-1. checker.ts 2340-2840: push/end, the commit loop, confirmations, mistakes(). Port into Checker.kt, then `push`/`end`/`mistakes` overrides.
-2. tables.json generator (node, in /tmp/tilawa): dump Tables.data {waqf, proclitic, listenerChannel} from mushaf-marks.ts + listener-channel.ts.
-   Copy core/assets/ref-v2.json and phrases-v1.json as runtime assets.
-3. Harness Main.kt: load evidence json (k130/kt_evidence.json), run tracker+checker free and memorization(36:1-5), emit events+mistakes json,
-   same call order as session.ts.
-4. Compile: /tmp/kt/kotlinc/bin/kotlinc -cp /tmp/poc/lib/onnxruntime-1.30.0.jar (+ stdlib). Expect many errors; fix.
-5. Parity: compare with /tmp/poc/out*/js_session_*.json via /tmp/poc/compare.py.
-6. Glue port (next phase per parent): /tmp/saii branches qc/qt, src/components/quranlab-test/mushaf-reciter.tsx + use-tilawa.ts:
-   fast reveal on current word, last word not hanging, backward move bounded to current ayah.
-7. Final report only with green parity; attach bundle then.
+## Where things are
+- Sources: `/tmp/poc/core/src/*.kt` (package tilawa.core), harness `/tmp/poc/core/harness/{Main.kt,Json.kt}`.
+  Mirrored in this repo at `experiments/android-kotlin-poc/core/`. Copy back over after any change, commit, re-bundle.
+- Assets: `/tmp/saii/experiments/android-kotlin-poc/core/assets/{tables.json,phrases-v1.json}` (+ `ref-v2.json`
+  copied from `/tmp/tilawa/packages/core/assets`, not committed).
+- TS source of truth: `/tmp/tilawa/packages/core/src/*.ts`, `packages/sdk/src/session.ts`.
+- Evidence dumps and JS reference events: `/tmp/poc/out{,_omit,_added,_swapped}/js_evidence.json` and
+  `js_session_{free,mem_36_1_5}.json`.
+- Comparison: `python3 /tmp/poc/compare2.py out/js_session_free.json=ktout/clean_session_free.json=label ...`
+  (strips the capabilities event, deep-equals the rest). `/tmp/poc/compare_steps.py`, `/tmp/poc/compare_win.py` diff
+  the KTDBG dumps.
+- JS-side differential harness: `/tmp/tilawa/packages/sdk/src/bench/parity-cli.ts` runs the core SOURCE (not dist)
+  through the same evidenceGrid; it reproduces `js_session_*.json` exactly, so it is the right reference for a
+  future divergence hunt. Note `@tilawa/core` resolves to `dist`, so editing `src/checker.ts` alone does not affect
+  the SDK path.
 
-## Porting gotchas learned
-- Tracker top-level `refOrder(ReferenceWord, WordRef)`; in Checker there is a member `ref` (string) shadowing, so word-order compares use wordRefCmp.
-- Checker constants are C_-prefixed to avoid clashing with Tracker/Local top-levels (HELD etc).
-- Visit and Issue fields are `var` because judge/resplit mutate them.
-- Step is a flat class (op, ref, obs, at) with StepOp enum; "obs" presence checks are `op != DEL && op != JUMP`.
-- ALIGN: alignSubstring returns SpanAlignment(cost Int, per Double, path). alignExact = align.ts `align`.
-- jsRound for Math.round; StrictMath for Math.log.
+## Build / run
+```
+/tmp/kt/kotlinc/bin/kotlinc -nowarn -cp /tmp/poc/lib/onnxruntime-1.30.0.jar core/src/*.kt core/harness/*.kt -d build/core.jar
+java -Xmx4g -cp build/core.jar:/tmp/poc/lib/onnxruntime-1.30.0.jar:/tmp/kt/kotlinc/lib/kotlin-stdlib.jar \
+  tilawa.poc.MainKt <assets dir> <js_evidence.json> <out prefix>
+```
 
-## Checker port complete (uncompiled) as of this run
-Checker.kt now covers checker.ts in full except: the seam-excision block (needs options.seamInsertion), the
-boundaryWindows/legalReadings path, the pausal-manner block at checker.ts ~2300-2340 (needs `slot` context),
-and v2 features (gating/heads/durations/occurrences/declaredFlankAnchor). parallelCandidates is ported.
-NEXT: tables.json generator, harness Main.kt, compile with kotlinc, fix errors, parity run, then the glue port.
+## Next (parent's order): the glue behaviours, as their own small port
+Source is in the Saii page glue, not in packages/core: `/tmp/saii` branches `qc`/`qt`,
+`src/components/quranlab-test/mushaf-reciter.tsx` and `use-tilawa.ts`. Three behaviours Amir approved:
+1. fast reveal on the current word,
+2. the last word not hanging (settle at session end),
+3. the backward move bounded to the current ayah.
+Port them as a small Kotlin policy layer over the checker's events (they are pure functions of the event stream plus
+the ayah boundaries), with the same evidence replay proving the same reveal sequence as the TS.
 
-## Tables generator: attempted, not working yet
-/tmp/tilawa/packages/sdk/src/bench/gen-tables.ts (copied to experiments/android-kotlin-poc/) imports
-waqfMarked/procliticOnset/LISTENER_CHANNEL from "@tilawa/core" and fails to resolve. Fix: import directly from
-../core/src/mushaf-marks.js and ../core/src/listener-channel.js with npx tsx run from packages/sdk, or export them
-from core's index. Output shape wanted: {waqf: b64 bitmask per word, proclitic: b64, listenerChannel: ChannelCounts},
-matching Tables.data in Marks.kt (waqf/proclitic are ByteArray from base64).
+## Then
+README results table, final bundle to the parent, and the honesty list in the report (WIP.md carries it).
