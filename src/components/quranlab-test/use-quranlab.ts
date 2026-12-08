@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { EnginePhase, EngineSignal } from "./use-tilawa";
+import type { EngineMistake, EnginePhase, EngineSignal } from "./use-tilawa";
 
 // Quran Lab (TajweedFormer) runs in its own cross-origin frame and needs a web key
 // bound to this page's exact https origin. Kept as a second engine so the same
@@ -71,16 +71,18 @@ type ExpectedUnit = { unit: number; ayah: number; word: number };
 
 type Options = {
   onSignal: (signal: EngineSignal) => void;
+  onMistake: (mistake: EngineMistake) => void;
   onProgress: (loaded: number, total: number) => void;
 };
 
-export function useQuranLabEngine({ onSignal, onProgress }: Options) {
+export function useQuranLabEngine({ onSignal, onMistake, onProgress }: Options) {
   const clientRef = useRef<QLClient | null>(null);
   const modelRef = useRef<QLModel | null>(null);
   const sessionRef = useRef<QLSession | null>(null);
   const expectedRef = useRef<ExpectedUnit[]>([]);
   const cursorRef = useRef(0);
   const signalRef = useRef(onSignal);
+  const mistakeRef = useRef(onMistake);
   const progressRef = useRef(onProgress);
   const [phase, setPhase] = useState<EnginePhase>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -88,8 +90,9 @@ export function useQuranLabEngine({ onSignal, onProgress }: Options) {
 
   useEffect(() => {
     signalRef.current = onSignal;
+    mistakeRef.current = onMistake;
     progressRef.current = onProgress;
-  }, [onSignal, onProgress]);
+  }, [onSignal, onMistake, onProgress]);
 
   const readKey = useCallback(() => {
     const stored = typeof window === "undefined" ? "" : window.localStorage.getItem(KEY_STORAGE) ?? "";
@@ -119,9 +122,17 @@ export function useQuranLabEngine({ onSignal, onProgress }: Options) {
     cursorRef.current = cursor;
     const last = cursor > 0 ? expected[cursor - 1] : null;
     const next = cursor < expected.length ? expected[cursor] : null;
+    if (insertion && next) {
+      mistakeRef.current({
+        id: `chunk-${chunk.index}-${next.ayah}-${next.word}`,
+        errorClass: "added_word",
+        location: { ayah: next.ayah, word: next.word },
+        afterMs: null,
+      });
+    }
     signalRef.current({
-      said: last ? { ayah: last.ayah, word: last.word } : null,
-      hold: insertion && next ? { ayah: next.ayah, word: next.word } : null,
+      observed: last ? { ayah: last.ayah, word: last.word } : null,
+      error: null,
     });
   }, []);
 
