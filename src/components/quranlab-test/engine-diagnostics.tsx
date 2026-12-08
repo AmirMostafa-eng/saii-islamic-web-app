@@ -57,13 +57,17 @@ export function EngineDiagnosticsLine({ diagRef, engineLabel, expected, dueLabel
         <span>{diag.model}</span>
       </div>
       <div>
-        mic {diag.micSamples} samples ({seconds(diag.micSamples)}s) peak {diag.micPeak.toFixed(3)} · ctx {diag.ctxState}
+        {diag.device}
+        {diag.deviceNote ? ` (${diag.deviceNote})` : ""} · worker got {diag.sentSamples} ({seconds(diag.sentSamples)}s) peak{" "}
+        {diag.sentPeak.toFixed(3)} · pending {diag.pending}
+        {inFlight !== null ? ` (${inFlight}s)` : ""}
+        {diag.lastFailed ? ` · failed: ${diag.lastFailed}` : ""}
       </div>
       <div>
-        worker got {diag.sentSamples} ({seconds(diag.sentSamples)}s) peak {diag.sentPeak.toFixed(3)} · pending {diag.pending}
-        {inFlight !== null ? ` (${inFlight}s)` : ""} · decoded {diag.chunks}
-        {diag.decodeMs !== null ? ` · ${diag.decodeMs}ms` : ""}
-        {diag.lastFailed ? ` · failed: ${diag.lastFailed}` : ""}
+        mic {diag.micSamples} ({seconds(diag.micSamples)}s) peak {diag.micPeak.toFixed(3)} · ctx {diag.ctxState} · decoded{" "}
+        {diag.chunks}
+        {diag.decodeMs !== null ? ` · last ${diag.decodeMs}ms` : ""}
+        {diag.avgDecodeMs !== null ? ` · avg ${diag.avgDecodeMs}ms` : ""}
       </div>
       <div>
         raw @{diag.lastAt ?? "—"}:{" "}

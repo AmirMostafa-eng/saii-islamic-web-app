@@ -118,6 +118,9 @@ export function MushafReciter() {
   const [fontPage, setFontPage] = useState(0);
   const [pageError, setPageError] = useState<string | null>(null);
   const [engine, setEngine] = useState("tilawa");
+  // "auto" takes the GPU when the browser has one, "wasm" pins the CPU, so the same
+  // phone can be measured both ways.
+  const [compute, setCompute] = useState<"auto" | "wasm">("auto");
   const [revealedUpto, setRevealedUpto] = useState(0);
   const [said, setSaid] = useState<{ ayah: number; word: number } | null>(null);
   const [waiting, setWaiting] = useState(false);
@@ -297,6 +300,7 @@ export function MushafReciter() {
     label: selected.label,
     whisper: selected.whisper,
     dtype: selected.dtype,
+    device: compute,
     onText,
     onProgress,
   });
@@ -466,6 +470,30 @@ export function MushafReciter() {
             ))}
           </div>
         </div>
+
+        {engine !== "tilawa" ? (
+          <div className="mt-1 flex items-center gap-1 text-[10px] text-ink-muted dark:text-ink-night-muted">
+            <span>الحساب:</span>
+            {([
+              { id: "auto", label: "WebGPU" },
+              { id: "wasm", label: "wasm" },
+            ] as const).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setCompute(item.id)}
+                disabled={listening}
+                className={`rounded-full px-2 py-0.5 font-bold disabled:opacity-50 ${
+                  compute === item.id
+                    ? "bg-primary-900 text-white dark:bg-primary-500"
+                    : "border border-outline dark:border-outline-night"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
 
         <div className="mt-2 flex items-center gap-2">
           <button

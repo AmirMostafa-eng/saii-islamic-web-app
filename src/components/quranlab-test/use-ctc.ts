@@ -9,6 +9,8 @@ type Options = {
   /** Whisper models need the language pinned, or they answer in English. */
   whisper?: boolean;
   dtype?: "q4" | "q8";
+  /** "auto" uses the GPU when the browser has one, "wasm" pins the CPU. */
+  device?: "auto" | "wasm";
   onText: (text: string) => void;
   onProgress: (loaded: number, total: number) => void;
 };
@@ -16,6 +18,8 @@ type Options = {
 /** What the diagnostics line shows: the microphone, the worker, and the last raw transcript. */
 export type EngineDiagnostics = {
   model: string;
+  device: string;
+  deviceNote: string | null;
   micSamples: number;
   micPeak: number;
   ctxState: string;
@@ -28,11 +32,14 @@ export type EngineDiagnostics = {
   lastAt: string | null;
   lastFailed: string | null;
   decodeMs: number | null;
+  avgDecodeMs: number | null;
 };
 
 export function emptyDiagnostics(model: string): EngineDiagnostics {
   return {
     model,
+    device: "—",
+    deviceNote: null,
     micSamples: 0,
     micPeak: 0,
     ctxState: "—",
@@ -45,6 +52,7 @@ export function emptyDiagnostics(model: string): EngineDiagnostics {
     lastAt: null,
     lastFailed: null,
     decodeMs: null,
+    avgDecodeMs: null,
   };
 }
 
@@ -62,7 +70,7 @@ function clock() {
  * Everything it knows about the microphone and the model is kept in a ref, so the
  * diagnostics line can read it without re-rendering the mushaf.
  */
-export function useCtcEngine({ model, label, whisper = false, dtype = "q4", onText, onProgress }: Options) {
+export function useCtcEngine({ model, label, whisper = false, dtype = "q4", device = "auto", onText, onProgress }: Options) {
   const [phase, setPhase] = useState<EnginePhase>("idle");
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -72,6 +80,7 @@ export function useCtcEngine({ model, label, whisper = false, dtype = "q4", onTe
   const streamRef = useRef<MediaStream | null>(null);
   const timerRef = useRef<number | null>(null);
   const pcmRef = useRef<Float32Array[]>([]);
+  const decodeTotalRef = useRef(0);
   const textRef = useRef(onText);
   const progressRef = useRef(onProgress);
   const diagRef = useRef<EngineDiagnostics>(emptyDiagnostics(model));
@@ -114,6 +123,7 @@ export function useCtcEngine({ model, label, whisper = false, dtype = "q4", onTe
     setPhase("loading");
     teardown();
     diagRef.current = emptyDiagnostics(model);
+    decodeTotalRef.current = 0;
     let worker: Worker;
     try {
       worker = new Worker(new URL("./asr-worker.ts", import.meta.url), { type: "module" });
@@ -126,7 +136,16 @@ export function useCtcEngine({ model, label, whisper = false, dtype = "q4", onTe
     let inflight = 0;
 
     const openMic = async () => {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
+      // No processing at all: the phone's own gain control pushed the input into
+      // clipping, and echo/noise filtering colours the recitation the model hears.
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          channelCount: 1,
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+        },
+      });
       streamRef.current = stream;
       const ctx = new AudioContext({ sampleRate: SAMPLE_RATE });
       ctxRef.current = ctx;
@@ -179,6 +198,9 @@ export function useCtcEngine({ model, label, whisper = false, dtype = "q4", onTe
         peak?: number;
         ms?: number;
         failed?: string;
+        device?: string;
+        dtype?: string;
+        note?: string;
       }>,
     ) => {
       const message = event.data;
@@ -187,7 +209,10 @@ export function useCtcEngine({ model, label, whisper = false, dtype = "q4", onTe
         return;
       }
       if (message.type === "ready") {
-        setInfo(`${label} · ${dtype} · worker`);
+        const active = `${message.device ?? "wasm"} ${message.dtype ?? dtype}`;
+        diagRef.current.device = active;
+        diagRef.current.deviceNote = message.note ?? null;
+        setInfo(`${label} · ${active} · worker`);
         void openMic().catch((value) => {
           setError(
             value instanceof DOMException && value.name === "NotAllowedError"
@@ -212,6 +237,10 @@ export function useCtcEngine({ model, label, whisper = false, dtype = "q4", onTe
         diagRef.current.lastRaw = message.text ?? "";
         diagRef.current.lastAt = clock();
         diagRef.current.decodeMs = message.ms ?? null;
+        if (typeof message.ms === "number") {
+          decodeTotalRef.current += message.ms;
+          diagRef.current.avgDecodeMs = Math.round(decodeTotalRef.current / diagRef.current.chunks);
+        }
         diagRef.current.lastFailed = message.failed ?? null;
         setBusy(inflight > 0);
         if (message.text) textRef.current(message.text);
@@ -226,8 +255,8 @@ export function useCtcEngine({ model, label, whisper = false, dtype = "q4", onTe
       setError(`الـ worker بتاع ${label} وقع.`);
       setPhase("error");
     };
-    worker.postMessage({ type: "load", model, dtype, whisper });
-  }, [dtype, label, model, teardown, whisper]);
+    worker.postMessage({ type: "load", model, dtype, whisper, device });
+  }, [device, dtype, label, model, teardown, whisper]);
 
   return { phase, error, info, busy, start, stop, diagRef };
 }

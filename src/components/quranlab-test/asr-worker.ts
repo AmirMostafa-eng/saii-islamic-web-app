@@ -2,11 +2,12 @@
 
 import { env, pipeline } from "@huggingface/transformers";
 
-type Load = { type: "load"; model: string; dtype: "q4" | "q8"; whisper: boolean };
+type Load = { type: "load"; model: string; dtype: "q4" | "q8"; whisper: boolean; device: "auto" | "wasm" };
 type Transcribe = { type: "transcribe"; id: number; audio: Float32Array };
 type Message = Load | Transcribe | { type: "dispose" };
 
 type Runner = (audio: Float32Array, options?: Record<string, unknown>) => Promise<unknown>;
+type Adapter = { features: { has(name: string): boolean } };
 
 let runner: Runner | null = null;
 let whisper = false;
@@ -26,30 +27,76 @@ function peakOf(audio: Float32Array) {
   return peak;
 }
 
+/** The GPU when the browser has one, otherwise the CPU. Never throws. */
+async function probeGpu(): Promise<{ adapter: Adapter | null; note?: string }> {
+  const gpu = (self as unknown as { navigator?: { gpu?: { requestAdapter(): Promise<Adapter | null> } } }).navigator?.gpu;
+  if (!gpu) return { adapter: null, note: "no navigator.gpu" };
+  try {
+    const adapter = await gpu.requestAdapter();
+    return adapter ? { adapter } : { adapter: null, note: "no adapter" };
+  } catch (error) {
+    return { adapter: null, note: `adapter failed: ${error instanceof Error ? error.message : String(error)}` };
+  }
+}
+
 self.onmessage = async (event: MessageEvent<Message>) => {
   const message = event.data;
   if (message.type === "load") {
-    try {
-      // One thread: a phone that cannot spawn shared threads stalls instead of running,
-      // and a single thread keeps the tab usable while a chunk is decoded.
-      const wasm = env.backends.onnx.wasm as unknown as { numThreads?: number; proxy?: boolean };
-      wasm.numThreads = 1;
-      wasm.proxy = false;
-      const loaded = await pipeline("automatic-speech-recognition", message.model, {
-        dtype: message.dtype,
-        device: "wasm",
+    // One thread for the CPU path: a phone that cannot spawn shared threads stalls
+    // instead of running, and one thread keeps the tab usable while a chunk decodes.
+    const wasm = env.backends.onnx.wasm as unknown as { numThreads?: number; proxy?: boolean };
+    wasm.numThreads = 1;
+    wasm.proxy = false;
+
+    let device: "webgpu" | "wasm" = "wasm";
+    let dtype: string = message.dtype;
+    let note: string | undefined;
+
+    if (message.device !== "wasm") {
+      const probe = await probeGpu();
+      note = probe.note;
+      if (probe.adapter) {
+        device = "webgpu";
+        // fp16 halves the work per weight when the adapter can do it.
+        dtype = probe.adapter.features.has("shader-f16") ? "fp16" : "fp32";
+      }
+    }
+
+    const build = (target: "webgpu" | "wasm", type: string) =>
+      pipeline("automatic-speech-recognition", message.model, {
+        dtype: type as "q8",
+        device: target,
         progress_callback: (progress: { status?: string; loaded?: number; total?: number }) => {
           if (progress.status === "progress" && progress.loaded && progress.total) {
             self.postMessage({ type: "progress", loaded: progress.loaded, total: progress.total });
           }
         },
       });
-      runner = loaded as unknown as Runner;
-      whisper = message.whisper;
-      self.postMessage({ type: "ready" });
+
+    try {
+      runner = (await build(device, dtype)) as unknown as Runner;
     } catch (error) {
-      self.postMessage({ type: "error", message: error instanceof Error ? error.message : String(error) });
+      if (device !== "webgpu") {
+        self.postMessage({ type: "error", message: error instanceof Error ? error.message : String(error) });
+        return;
+      }
+      // A GPU that will not build the model is not an error: fall back to the CPU.
+      note = `webgpu failed: ${error instanceof Error ? error.message : String(error)}`.slice(0, 120);
+      device = "wasm";
+      dtype = message.dtype;
+      try {
+        runner = (await build("wasm", dtype)) as unknown as Runner;
+      } catch (fallbackError) {
+        self.postMessage({
+          type: "error",
+          message: fallbackError instanceof Error ? fallbackError.message : String(fallbackError),
+        });
+        return;
+      }
     }
+
+    whisper = message.whisper;
+    self.postMessage({ type: "ready", device, dtype, note });
     return;
   }
   if (message.type === "transcribe") {
