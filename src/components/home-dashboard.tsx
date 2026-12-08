@@ -235,8 +235,8 @@ export function HomeDashboard() {
         <p className="px-1 text-[10px] text-ink-muted dark:text-ink-night-muted">{schedule?.source === "ummahapi" ? "المصدر: UmmahAPI" : "حساب محلي"} · {settings.location.name}</p>
       </section>
 
-      <section className="grid gap-4 lg:grid-cols-12 xl:grid-cols-5 xl:items-start" aria-label="اختصاراتك اليومية">
-        <Link href={lastRead ? `/quran?verse=${encodeURIComponent(lastRead.verseKey)}&page=${lastRead.page}` : "/quran?surah=1"} className="block rounded-2xl border border-outline bg-surface p-4 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night lg:col-span-12 lg:p-6 xl:col-span-2 xl:p-4">
+      <section className="grid grid-cols-3 gap-3 xl:grid-cols-4 xl:gap-4" aria-label="اختصاراتك اليومية">
+        <Link href={lastRead ? `/quran?verse=${encodeURIComponent(lastRead.verseKey)}&page=${lastRead.page}` : "/quran?surah=1"} className="col-span-3 block rounded-2xl border border-outline bg-surface p-4 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night xl:col-span-1">
           <div className="flex flex-row-reverse items-center justify-between gap-2.5">
             <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-100 text-primary-700 dark:bg-surface-night-high dark:text-primary-300"><Icon name="book" className="size-5" /></span>
             <div>
@@ -246,30 +246,28 @@ export function HomeDashboard() {
           </div>
         </Link>
 
-        <div className="grid grid-cols-2 gap-3 lg:col-span-12 lg:gap-4 xl:col-span-3 xl:grid-cols-3 xl:items-start">
-          <Link href={`/azkar?period=${azkarPeriod}`} className="order-first flex flex-row-reverse items-center justify-between gap-2 rounded-2xl border border-outline bg-surface p-3 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night lg:gap-3 lg:p-4">
-            <span className="grid size-8 shrink-0 place-items-center lg:size-9 rounded-full bg-gold-light text-gold dark:bg-surface-night-high dark:text-[#E8B04A]"><Icon name="sparkles" className="size-5" /></span>
-            <span className="min-w-0">
-              <span className="block text-sm font-bold text-primary-900 dark:text-ink-night lg:text-base">أذكار {azkarLabel}</span>
-              <span className="block text-[10px] leading-snug text-ink-muted dark:text-ink-night-muted lg:text-xs">الورد اليومي المقترح</span>
-            </span>
-          </Link>
+        <Link href={`/azkar?period=${azkarPeriod}`} className="flex flex-row-reverse items-center justify-between gap-1.5 rounded-2xl border border-outline bg-surface p-2 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night sm:gap-2 sm:p-3 xl:gap-3 xl:p-4">
+          <span className="grid size-6 shrink-0 place-items-center sm:size-8 xl:size-9 rounded-full bg-gold-light text-gold dark:bg-surface-night-high dark:text-[#E8B04A]"><Icon name="sparkles" className="size-3.5 sm:size-5" /></span>
+          <span className="min-w-0">
+            <span className="block text-[11px] font-bold leading-tight text-primary-900 dark:text-ink-night sm:text-sm xl:text-base">أذكار {azkarLabel}</span>
+            <span className="mt-0.5 block text-[9px] leading-snug text-ink-muted dark:text-ink-night-muted sm:text-[10px] xl:text-xs">الورد اليومي المقترح</span>
+          </span>
+        </Link>
 
-          <Link href="/listen" className="flex flex-row-reverse items-center justify-between gap-2 rounded-2xl border border-outline bg-surface p-3 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night lg:gap-3 lg:p-4">
-            <span className="grid size-8 shrink-0 place-items-center lg:size-9 rounded-full bg-primary-100 text-primary-700 dark:bg-surface-night-high dark:text-primary-300"><Icon name="play" className="size-5" /></span>
-            <span className="min-w-0">
-              <span className="block text-sm font-bold text-primary-900 dark:text-ink-night lg:text-base">الصوتيات</span>
-              <span className="block text-[10px] leading-snug text-ink-muted dark:text-ink-night-muted lg:text-xs">الاستماع للقرآن</span>
-            </span>
-          </Link>
+        <Link href="/listen" className="flex flex-row-reverse items-center justify-between gap-1.5 rounded-2xl border border-outline bg-surface p-2 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night sm:gap-2 sm:p-3 xl:gap-3 xl:p-4">
+          <span className="grid size-6 shrink-0 place-items-center sm:size-8 xl:size-9 rounded-full bg-primary-100 text-primary-700 dark:bg-surface-night-high dark:text-primary-300"><Icon name="play" className="size-3.5 sm:size-5" /></span>
+          <span className="min-w-0">
+            <span className="block text-[11px] font-bold leading-tight text-primary-900 dark:text-ink-night sm:text-sm xl:text-base">الصوتيات</span>
+            <span className="mt-0.5 block text-[9px] leading-snug text-ink-muted dark:text-ink-night-muted sm:text-[10px] xl:text-xs">الاستماع للقرآن</span>
+          </span>
+        </Link>
 
-          <Link href="/names" className="flex flex-row-reverse items-center justify-between gap-2 rounded-2xl border border-outline bg-surface p-3 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night lg:gap-3 lg:p-4">
-            <span className="grid size-8 shrink-0 place-items-center lg:size-9 rounded-full bg-gold-light text-gold dark:bg-surface-night-high dark:text-[#E8B04A]"><Icon name="star" className="size-5" /></span>
-            <span className="min-w-0">
-              <span className="block text-sm font-bold text-primary-900 dark:text-ink-night lg:text-base">أسماء الله الحسنى ٩٩</span>
-            </span>
-          </Link>
-        </div>
+        <Link href="/names" className="flex flex-row-reverse items-center justify-between gap-1.5 rounded-2xl border border-outline bg-surface p-2 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night sm:gap-2 sm:p-3 xl:gap-3 xl:p-4">
+          <span className="grid size-6 shrink-0 place-items-center sm:size-8 xl:size-9 rounded-full bg-gold-light text-gold dark:bg-surface-night-high dark:text-[#E8B04A]"><Icon name="star" className="size-3.5 sm:size-5" /></span>
+          <span className="min-w-0">
+            <span className="block text-[11px] font-bold leading-tight text-primary-900 dark:text-ink-night sm:text-sm xl:text-base">أسماء الله الحسنى ٩٩</span>
+          </span>
+        </Link>
       </section>
 
       <p className="pb-2 text-center text-xs text-ink-muted dark:text-ink-night-muted">اللهم اجعل هذا اليوم عامراً بذكرك وشكرك وحسن عبادتك</p>
@@ -280,7 +278,7 @@ export function HomeDashboard() {
           {adviceList.map((item) => (
             <article key={item.id} className="rounded-2xl border border-outline bg-surface p-4 shadow-calm dark:border-outline-night dark:bg-surface-night">
               <div className="flex flex-row-reverse items-center justify-between gap-2.5">
-                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gold-light text-gold dark:bg-surface-night-high dark:text-[#E8B04A]"><Icon name="sparkles" className="size-5" /></span>
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gold-light text-gold dark:bg-surface-night-high dark:text-[#E8B04A]"><Icon name="sparkles" className="size-3.5 sm:size-5" /></span>
                 <div className="min-w-0 flex-1 mb-1">
                   <h2 className="font-bold text-primary-900 dark:text-ink-night pb-1">{item.title}</h2>
                   <p className="text-xs text-ink-muted dark:text-ink-night-muted">{item.when}</p>
