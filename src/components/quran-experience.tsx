@@ -8,6 +8,10 @@ import { createPortal } from "react-dom";
 import { BackToSurahIndex } from "@/components/back-to-surah-index";
 import { Icon } from "@/components/icons";
 import { RubStar } from "@/components/rub-star";
+import { ShareAyahSheet } from "@/components/share-ayah";
+import { ensurePageFont, qcfFamily } from "@/lib/qcf-font";
+
+export { ensurePageFont, qcfFamily };
 import { defaultSettings, getBookmarks, getLastRead, getSettings, removeBookmark, saveBookmark, saveLastRead, updateSettings, type Bookmark, type PrayerSettings } from "@/lib/storage";
 import { getLocalVerse, normalizeArabic, preloadQuranSearch, searchLocalQuran, type QuranVerse } from "@/lib/arabic-search";
 import { readCachedPage, storeCachedPage } from "@/lib/quran-page-cache";
@@ -90,32 +94,8 @@ function withVerseKeys(verses?: PagePayload["verses"], words?: Word[]): Word[] {
   return (words ?? []).map((word) => (word.verse_key ? word : { ...word, verse_key: verseKeyOf(word) }));
 }
 
-export function qcfFamily(page: number) {
-  return `QCFPage${page}`;
-}
-
-export function ensurePageFont(page: number) {
-  if (typeof document === "undefined" || !page) return Promise.resolve();
-  const id = `sakina-qcf-page-${page}`;
-  if (!document.getElementById(id)) {
-    const style = document.createElement("style");
-    style.id = id;
-    style.textContent = `@font-face{font-family:${qcfFamily(page)};src:url('/api/fonts/qcf-v2/${page}') format('woff2');font-display:block}`;
-    document.head.appendChild(style);
-  }
-  const preloadId = `sakina-qcf-preload-${page}`;
-  if (!document.getElementById(preloadId)) {
-    const preload = document.createElement("link");
-    preload.id = preloadId;
-    preload.rel = "preload";
-    preload.as = "font";
-    preload.type = "font/woff2";
-    preload.crossOrigin = "anonymous";
-    preload.href = `/api/fonts/qcf-v2/${page}`;
-    document.head.appendChild(preload);
-  }
-  return document.fonts.load(`1em ${qcfFamily(page)}`).then(() => undefined).catch(() => undefined);
-}
+// qcfFamily and ensurePageFont moved to @/lib/qcf-font so the share card can load the same page
+// font without importing this component; they are re-exported above for existing callers.
 
 
 const bannerMask = (extra: Record<string, string>) => ({ WebkitMaskImage: "url(/banner-frame.svg)", maskImage: "url(/banner-frame.svg)", WebkitMaskRepeat: "no-repeat", maskRepeat: "no-repeat", ...extra });
@@ -192,6 +172,7 @@ export function QuranExperience() {
   const [lastRead, setLastRead] = useState<ReturnType<typeof getLastRead>>(null);
   const [mounted, setMounted] = useState(false);
   const [modal, setModal] = useState<"tafsir" | "reciter" | null>(null);
+  const [shareVerse, setShareVerse] = useState("");
   const [tafsirId, setTafsirId] = useState("muyassar");
   const [tafsir, setTafsir] = useState<Tafsir | null>(null);
   const [tafsirLoading, setTafsirLoading] = useState(false);
@@ -291,6 +272,7 @@ export function QuranExperience() {
   const pageWords = useMemo(() => withVerseKeys(payload?.verses, payload?.data?.words), [payload]);
   const markerWord = useMemo(() => pageWords.find((word) => word.char_type_name === "end"), [pageWords]);
   const pageFirstVerse = useMemo(() => pageWords[0]?.verse_key?.split(":").map(Number), [pageWords]);
+  const shareWords = useMemo(() => (shareVerse ? pageWords.filter((word) => word.verse_key === shareVerse) : []), [pageWords, shareVerse]);
   const boundaryMarks = useMemo(() => {
     const marks = new Map<Word, { hizb: number; juz: number }>();
     pageWords.forEach((word, index) => {
@@ -560,7 +542,7 @@ export function QuranExperience() {
                   const endsVerse = wordIndex === pageWords.length - 1 || pageWords[wordIndex + 1]?.verse_key !== verseKey;
                   const ayahNumber = verseKey ? Number(verseKey.split(":")[1]) : Number.NaN;
                   const showAyah = endsVerse && Number.isFinite(ayahNumber);
-                  return <span key={`${verseKey || "word"}-${lineNumber}-${index}`} className={`${active ? "rounded-md bg-gold/20" : ""} relative me-[0.05em] last:me-0`}>{startsNewVerse && verseKey ? <span className="sr-only">الآية {verseKey}: </span> : null}{showAyah ? <button ref={(element) => { markerRefs.current[verseKey] = element; }} type="button" onClick={() => setSelected(selected === verseKey ? "" : verseKey)} aria-label={`خيارات الآية ${verseKey.split(":").map((part) => Number(part).toLocaleString("ar-EG")).join(":")}`} aria-haspopup="menu" aria-expanded={selected === verseKey} className="peer absolute left-0 top-1/2 size-8 -translate-y-1/2 rounded-full outline-none focus-visible:outline-none"/> : null}<span className={`font-qcf transition-colors${showAyah && word.char_type_name === "end" ? " peer-focus-visible:text-gold dark:peer-focus-visible:text-primary-300" : ""}${selected === verseKey && showAyah && word.char_type_name === "end" ? " text-gold dark:text-primary-300" : ""}`} style={{ fontFamily: `${qcfFamily(page)}, serif` }}>{qcfGlyphText(word.code_v2 ?? word.text_uthmani, word.text_uthmani)}</span>{showAyah && word.sajdah_number != null ? <span className="pointer-events-none absolute left-1/2 top-full z-10 mt-[0.34rem] flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full border border-gold/50 bg-gold/10 px-[0.86rem] py-[1px] font-sans text-[0.55rem] font-bold leading-none text-gold dark:border-primary-300/40 dark:bg-primary-300/10 dark:text-primary-300"><span aria-hidden="true" className="font-amiri text-[0.68rem] leading-none">{sajdahGlyph}</span>سجدة</span> : null}{showAyah && selected === verseKey && verseKey && typeof document !== "undefined" ? createPortal(<span ref={menuRef} dir="rtl" role="menu" aria-label={`خيارات الآية ${verseKey}`} onKeyDown={(event) => handleMenuKeyDown(event, verseKey)} style={{ position: "fixed", top: menuPos?.top ?? 0, left: menuPos?.left ?? 0, visibility: menuPos ? "visible" : "hidden" }} className="z-50 flex flex-wrap gap-1 rounded-xl border border-outline bg-surface p-2 text-[0.8rem] font-sans shadow-lg dark:border-outline-night dark:bg-surface-night"><button role="menuitem" className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => { closeVerseMenu(verseKey); void openTafsir(verseKey); }}>التفسير</button><button role="menuitem" className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => { markStopped(verseKey); restoreMarkerFocus(verseKey); }}>موضع توقفي</button><button role="menuitem" className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => { closeVerseMenu(verseKey); void playVerse(verseKey); }}>استمع</button></span>, document.body) : null}</span>;
+                  return <span key={`${verseKey || "word"}-${lineNumber}-${index}`} className={`${active ? "rounded-md bg-gold/20" : ""} relative me-[0.05em] last:me-0`}>{startsNewVerse && verseKey ? <span className="sr-only">الآية {verseKey}: </span> : null}{showAyah ? <button ref={(element) => { markerRefs.current[verseKey] = element; }} type="button" onClick={() => setSelected(selected === verseKey ? "" : verseKey)} aria-label={`خيارات الآية ${verseKey.split(":").map((part) => Number(part).toLocaleString("ar-EG")).join(":")}`} aria-haspopup="menu" aria-expanded={selected === verseKey} className="peer absolute left-0 top-1/2 size-8 -translate-y-1/2 rounded-full outline-none focus-visible:outline-none"/> : null}<span className={`font-qcf transition-colors${showAyah && word.char_type_name === "end" ? " peer-focus-visible:text-gold dark:peer-focus-visible:text-primary-300" : ""}${selected === verseKey && showAyah && word.char_type_name === "end" ? " text-gold dark:text-primary-300" : ""}`} style={{ fontFamily: `${qcfFamily(page)}, serif` }}>{qcfGlyphText(word.code_v2 ?? word.text_uthmani, word.text_uthmani)}</span>{showAyah && word.sajdah_number != null ? <span className="pointer-events-none absolute left-1/2 top-full z-10 mt-[0.34rem] flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full border border-gold/50 bg-gold/10 px-[0.86rem] py-[1px] font-sans text-[0.55rem] font-bold leading-none text-gold dark:border-primary-300/40 dark:bg-primary-300/10 dark:text-primary-300"><span aria-hidden="true" className="font-amiri text-[0.68rem] leading-none">{sajdahGlyph}</span>سجدة</span> : null}{showAyah && selected === verseKey && verseKey && typeof document !== "undefined" ? createPortal(<span ref={menuRef} dir="rtl" role="menu" aria-label={`خيارات الآية ${verseKey}`} onKeyDown={(event) => handleMenuKeyDown(event, verseKey)} style={{ position: "fixed", top: menuPos?.top ?? 0, left: menuPos?.left ?? 0, visibility: menuPos ? "visible" : "hidden" }} className="z-50 flex flex-wrap gap-1 rounded-xl border border-outline bg-surface p-2 text-[0.8rem] font-sans shadow-lg dark:border-outline-night dark:bg-surface-night"><button role="menuitem" className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => { closeVerseMenu(verseKey); void openTafsir(verseKey); }}>التفسير</button><button role="menuitem" className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => { markStopped(verseKey); restoreMarkerFocus(verseKey); }}>موضع توقفي</button><button role="menuitem" className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => { closeVerseMenu(verseKey); void playVerse(verseKey); }}>استمع</button><button role="menuitem" className="min-h-10 rounded-lg px-3 hover:bg-gold/20" onClick={() => { closeVerseMenu(verseKey); setShareVerse(verseKey); }}>مشاركة كصورة</button></span>, document.body) : null}</span>;
                 })}</div></Fragment>;
                 })}
               </div>}
@@ -592,6 +574,7 @@ export function QuranExperience() {
           </div>
         </>
       )}
+      {shareVerse && <ShareAyahSheet verseKey={shareVerse} page={page} surahName={surahs[Number(shareVerse.split(":")[0]) - 1]?.name_arabic ?? ""} words={shareWords} onClose={() => { const key = shareVerse; setShareVerse(""); markerRefs.current[key]?.focus(); }} />}
       {modal && <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-5" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) setModal(null); }}><section role="dialog" aria-modal="true" aria-labelledby="quran-modal-title" className="max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-t-[1.75rem] border border-outline bg-surface p-5 dark:border-outline-night dark:bg-surface-night sm:rounded-[1.75rem]"><div className="flex items-center justify-between"><h2 id="quran-modal-title" className="text-xl font-bold">{modal === "tafsir" ? `تفسير الآية ${tafsirVerse}` : "اختيار القارئ"}</h2><button aria-label="إغلاق" onClick={() => setModal(null)} className="grid size-11 place-items-center rounded-full hover:bg-surface-canvas dark:hover:bg-surface-night-high">×</button></div>{modal === "tafsir" ? <><div className="my-4 flex flex-wrap gap-2">{tafsirs.map((item) => <button key={item.id} onClick={async () => { setTafsirId(item.id); updateSettings({ tafsirId: item.id }); const [s, a] = tafsirVerse.split(":"); setTafsirLoading(true); setTafsir(null); try { const r = await fetch(`/api/tafsir/${item.id}/${s}/${a}`); const data = await r.json(); if (!r.ok) throw new Error(data.error); setTafsir(data); } catch { setTafsir({ error: "تعذر تحميل التفسير، حاول مرة أخرى." }); } finally { setTafsirLoading(false); } }} className={`min-h-11 rounded-xl px-4 text-sm font-semibold ${tafsirId === item.id ? "bg-primary-900 text-white" : "bg-surface-canvas dark:bg-surface-night-high"}`}>{item.label}</button>)}</div>{tafsirLoading ? <p className="py-8 text-center">جارٍ تحميل التفسير…</p> : <p className="whitespace-pre-wrap text-base leading-8">{tafsir?.error ?? (tafsir?.text ? cleanTafsirText(tafsir.text, tafsirId) : tafsir?.tafsir || "لم يظهر نص التفسير.")}</p>}<p className="mt-4 text-xs text-ink-muted dark:text-ink-night-muted">{tafsirs.find((item) => item.id === tafsirId)?.label} · {tafsirs.find((item) => item.id === tafsirId)?.author}</p></> : <div className="mt-4 grid gap-2 sm:grid-cols-2">{reciters.map((item) => <button key={item.id} onClick={() => { const next = { ...settings, reciterId: String(item.id) }; updateSettings({ reciterId: String(item.id) }); setSettings(next); setModal(null); if (activeVerse) void playVerse(activeVerse); }} className={`min-h-14 rounded-xl border px-4 text-right ${String(item.id) === settings.reciterId ? "border-primary-700 bg-primary-100 dark:border-gold dark:bg-surface-night-high" : "border-outline dark:border-outline-night"}`}><span className="block font-semibold">{item.name_arabic}</span><span className="text-xs text-ink-muted dark:text-ink-night-muted">{item.name} · {item.style}</span></button>)}</div>}</section></div>}
     </div>
   );
