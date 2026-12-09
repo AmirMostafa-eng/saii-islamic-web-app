@@ -16,6 +16,8 @@ export type EngineWord = { ayah: number; word: number; surah?: number };
 export type EngineSignal = {
   observed: EngineWord | null;
   error: EngineWord | null;
+  /** How well the speech fitted the word he landed on: the tracker's own numbers. */
+  fit: { confidence: number; cost: number; per: number; state: string; hold: boolean } | null;
   /** The words the evidence actually covers, start to the word just heard. */
   span: { start: EngineWord; end: EngineWord } | null;
   /** Words shown earlier that he said as another place: they go dark again. */
@@ -102,6 +104,13 @@ export function useTilawaEngine({ onSignal, onMistake, onJudge, onProgress, onEv
       signalRef.current({
         observed: { ayah: observed.ayah, word: observed.word, surah: observed.surah },
         error: null,
+        fit: {
+          confidence: top.confidence,
+          cost: top.cost,
+          per: top.per,
+          state: event.state,
+          hold: event.hold === "start",
+        },
         span,
         withdrawn,
       });
@@ -126,6 +135,7 @@ export function useTilawaEngine({ onSignal, onMistake, onJudge, onProgress, onEv
       signalRef.current({
         observed: null,
         error: { ayah: event.location.ayah, word: event.location.word, surah: event.location.surah },
+        fit: null,
         span: null,
         withdrawn: null,
       });

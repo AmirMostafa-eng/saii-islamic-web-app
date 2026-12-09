@@ -54,6 +54,18 @@ function nextDue(after: EngineWord | null, list: EngineWord[]): EngineWord | nul
 /** How often the position may jump back inside an ayah, so a repeat cannot loop. */
 const BACK_LIMIT_MS = 600;
 
+/**
+ * How well the speech has to fit a word before the page counts it as heard. Tilawa reports the
+ * alignment cost per phoneme (`cost`) and the phoneme error rate (`per`) for the word it locked on,
+ * and `hold: "start"` when it starts a misfit hold. Measured elsewhere on Alafasy audio: a clean
+ * ayah locked at per 0.00-0.11, a near-miss vowel error at 0.11, a phonetically distant wrong word
+ * at 0.18-0.33. Both must be exceeded to call a fit weak, so one loose number alone does not move
+ * the page. A doubtful lock is what would otherwise take the page to a word he never said, and the
+ * take now stops on a wrong word, so a loose fit must not get that far.
+ */
+const FIT_PER_MAX = 0.12;
+const FIT_COST_MAX = 0.35;
+
 /** The checker's error classes: any of them means the word he said was not the word. */
 function isErrorClass(value: string) {
   return value === "wrong_word" || value === "omitted_word" || value === "added_word" || value === "skipped_passage";
@@ -149,6 +161,11 @@ export function MushafReciter() {
   const [revealedUpto, setRevealedUpto] = useState(0);
   const [said, setSaid] = useState<{ ayah: number; word: number } | null>(null);
   const [waiting, setWaiting] = useState(false);
+  // The take that stopped on a mistake: the word the checker called wrong, until he presses start.
+  const [halted, setHalted] = useState<{ ayah: number; word: number; errorClass: string } | null>(null);
+  const haltedRef = useRef(false);
+  // Stops whichever engine is running, so a halt can bring the microphone down from a callback.
+  const stopRef = useRef<(() => void) | null>(null);
   const [pending, setPending] = useState<EngineWord | null>(null);
   const lastHeardRef = useRef(0);
   const pendingRef = useRef<EngineWord | null>(null);
@@ -306,8 +323,28 @@ export function MushafReciter() {
   );
 
 
+  /**
+   * The checker has finally called a word wrong: the take is over. The engine and the microphone go
+   * down, no further position is accepted, and the page says which word was wrong until he presses
+   * start. No retry inside the take, no jump to another ayah, and no carrying on past the mistake.
+   */
+  const halt = useCallback(
+    (location: EngineWord, errorClass: string) => {
+      if (haltedRef.current) return;
+      haltedRef.current = true;
+      log(`halt ${location.ayah}:${location.word} (${errorClass})`);
+      pendingRef.current = null;
+      setPending(null);
+      setWaiting(false);
+      setHalted({ ayah: location.ayah, word: location.word, errorClass });
+      stopRef.current?.();
+    },
+    [log],
+  );
+
   const onSignal = useCallback(
     (signal: EngineSignal) => {
+      if (haltedRef.current) return;
       const list = passageWords(startAyahRef.current, words);
       if (!list.length) return;
       const due = nextDue(saidRef.current, list);
@@ -335,6 +372,19 @@ export function MushafReciter() {
       const dueAt = placeOf(list, due);
       const observedAt = placeOf(list, observed);
       if (observedAt < 0) return;
+
+      // The tracker's own numbers decide whether the speech fitted the word at all. A misfit hold,
+      // or a fit that is both loose and phonetically far, is not a word heard: nothing is painted
+      // and the page keeps waiting for it.
+      const fit = signal.fit;
+      if (fit) {
+        log(`fit ${observedKey} per=${fit.per.toFixed(3)} cost=${fit.cost.toFixed(3)} conf=${fit.confidence.toFixed(2)} ${fit.state}${fit.hold ? " hold" : ""}`);
+        if (fit.hold || (fit.per > FIT_PER_MAX && fit.cost > FIT_COST_MAX)) {
+          log(`weak ${observedKey} (not a match)`);
+          setWaiting(true);
+          return;
+        }
+      }
 
       // Words he said as another place go dark again, as the engine instructs.
       if (signal.withdrawn?.length) {
@@ -418,17 +468,29 @@ export function MushafReciter() {
   // and a word it finally calls wrong is taken back even when the page already showed it.
   const onJudge = useCallback(
     (location: EngineWord, state: string, errorClass: string) => {
+      if (haltedRef.current) return;
       const key = keyOf(location);
       const error = isErrorClass(errorClass);
       verdictsRef.current.set(key, { state, error });
       if (!error) return;
       blockedRef.current.add(key);
-      // A suspicion is enough to keep the word dark; only a final verdict takes back
-      // a word the page has already shown.
+      // A suspicion is not a mistake: it only keeps the word dark. The take stops on the final
+      // verdict, and only when that verdict is about a word the page has actually reached - the
+      // word he is on, or one it already showed - so a verdict about a word far away cannot end it.
       if (state === "suspected") return;
+      const list = passageWords(startAyahRef.current, words);
+      const due = nextDue(saidRef.current, list);
+      const here = due !== null && due.ayah === location.ayah && due.word === location.word;
+      const shown = revealedRef.current.has(key);
+      if (!here && !shown) {
+        log(`verdict ${key} (not this word)`);
+        return;
+      }
+      // The word keeps the mark it already has: it turns red where it is drawn.
       retract(location);
+      halt(location, errorClass);
     },
-    [retract],
+    [halt, log, retract, words],
   );
 
   const onProgress = useCallback((loaded: number, total: number) => setProgress({ loaded, total }), []);
@@ -481,6 +543,12 @@ export function MushafReciter() {
   const listening = active.phase === "listening";
   const preparing = active.phase === "loading";
 
+  useEffect(() => {
+    stopRef.current = () => {
+      void active.stop();
+    };
+  }, [active]);
+
   const passage = useMemo(() => passageWords(startAyah, words), [startAyah, words]);
   const dueWord = nextDue(said, passage);
   // What the page is waiting to hear, normalized the same way a transcript is, so a
@@ -502,6 +570,7 @@ export function MushafReciter() {
   useEffect(() => {
     if (!listening) return;
     const id = setInterval(() => {
+      if (haltedRef.current) return;
       const rejected = rejectedRef.current;
       if (rejected) {
         // A rejected word the tracker will not come back to: re-arm the engine at the
@@ -550,6 +619,8 @@ export function MushafReciter() {
     lastHeardRef.current = Date.now();
     setProgress(null);
     setMistakes([]);
+    haltedRef.current = false;
+    setHalted(null);
     if (engine === "tilawa") {
       tilawa.start(surahNumber, startAyah, endAyah);
       return;
@@ -566,6 +637,7 @@ export function MushafReciter() {
   };
 
   const status = (() => {
+    if (halted) return "التسميعة متوقفة على غلط";
     if (active.error) return active.error;
     if (preparing && progress) return `بينزّل الموديل ${(progress.loaded / 1048576).toFixed(1)} من ${(progress.total / 1048576).toFixed(1)} ميجا`;
     if (preparing) return "بيجهّز المحرك…";
@@ -679,6 +751,17 @@ export function MushafReciter() {
             {preparing ? "بيجهّز…" : listening ? "توقف" : "ابدأ"}
           </button>
         </div>
+
+        {halted ? (
+          <div
+            role="alert"
+            className="mt-2 rounded-xl border border-[#c0392b]/40 bg-[#c0392b]/10 px-3 py-2 text-[11px] leading-5 text-[#c0392b] dark:border-[#ff8a80]/40 dark:bg-[#ff8a80]/10 dark:text-[#ff8a80]"
+          >
+            <span className="block font-bold">وقفنا: {MISTAKE_LABEL[halted.errorClass] ?? halted.errorClass}</span>
+            <span className="block">الكلمة {digits(halted.word)} · الآية {digits(halted.ayah)}</span>
+            <span className="mt-0.5 block">التسميعة اتوقفت والسامع قفل. دُس على ابدأ تبدأ تسميعة جديدة من الأول.</span>
+          </div>
+        ) : null}
 
         <p className="mt-2 h-10 overflow-hidden text-[11px] leading-5 text-ink-muted dark:text-ink-night-muted" role="status">
           {status}
