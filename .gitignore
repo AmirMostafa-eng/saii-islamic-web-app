@@ -157,3 +157,5 @@ vite.config.ts.timestamp-*
 .nx/migrate-runs
 
 tsconfig.tsbuildinfo
+# private sunnah.com snapshot, built by scripts/hadith-build.mjs
+/.hadith-data/

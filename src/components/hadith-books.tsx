@@ -79,11 +79,16 @@ export function HadithBooks({ collection }: { collection: string }) {
 
           <ol className="divide-y divide-outline overflow-hidden rounded-2xl border border-outline bg-surface dark:divide-outline-night dark:border-outline-night dark:bg-surface-night">
             {current.books.map((book) => (
-              <li key={book.number} className="flex items-center justify-between gap-4 px-4 py-3.5 sm:px-5">
-                <span className="min-w-0 font-semibold leading-7 text-primary-900 dark:text-ink-night">{book.nameAr}</span>
-                <span className="shrink-0 text-xs tabular-nums text-ink-muted dark:text-ink-night-muted">
-                  {book.hadithCount.toLocaleString("ar-EG")} حديث
-                </span>
+              <li key={book.number}>
+                <Link
+                  href={`/hadith/${current.name}/${book.number}`}
+                  className="flex min-h-14 items-center justify-between gap-4 px-4 py-3.5 transition hover:bg-surface-high sm:px-5 dark:hover:bg-surface-night-high"
+                >
+                  <span className="min-w-0 font-semibold leading-7 text-primary-900 dark:text-ink-night">{book.nameAr}</span>
+                  <span className="shrink-0 text-xs tabular-nums text-ink-muted dark:text-ink-night-muted">
+                    {book.hadithCount.toLocaleString("ar-EG")} حديث
+                  </span>
+                </Link>
               </li>
             ))}
           </ol>

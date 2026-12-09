@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@/components/icons";
 
@@ -29,20 +30,11 @@ function count(value: number) {
   return groups.join("،");
 }
 
-function normalize(value: string) {
-  return value
-    .replace(/[\u064B-\u0652\u0670\u0640]/g, "")
-    .replace(/[أإآٱ]/g, "ا")
-    .replace(/ى/g, "ي")
-    .replace(/ة/g, "ه")
-    .trim();
-}
-
 export function HadithLibrary() {
   const [data, setData] = useState<Payload | null>(null);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
-  const [search, setSearch] = useState("");
+  const router = useRouter();
 
   useEffect(() => {
     let active = true;
@@ -74,12 +66,7 @@ export function HadithLibrary() {
     }
     return Array.from(byLicense.entries()).sort((a, b) => a[0].localeCompare(b[0]));
   }, [collections]);
-  const needle = normalize(search);
-  const visible = needle
-    ? collections.filter((collection) =>
-        normalize(`${collection.titleAr} ${collection.authorAr}`).includes(needle),
-      )
-    : collections;
+  const visible = collections;
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
@@ -116,7 +103,8 @@ export function HadithLibrary() {
             role="search"
             onSubmit={(event) => {
               event.preventDefault();
-              setSearch(query.trim());
+              const term = query.trim();
+              if (term) router.push(`/hadith/search?q=${encodeURIComponent(term)}`);
             }}
             className="mt-5 max-w-xl"
           >
@@ -146,7 +134,7 @@ export function HadithLibrary() {
                 بحث
               </button>
             </div>
-            <p className="mt-2 text-[11px] leading-5 text-primary-100/60">النتائج تظهر بعد الضغط على بحث</p>
+            <p className="mt-2 text-[11px] leading-5 text-primary-100/60">يبحث في نص الأحاديث وعناوين الأبواب، والنتائج تظهر بعد الضغط على بحث</p>
           </form>
         </div>
       </section>
@@ -159,26 +147,6 @@ export function HadithLibrary() {
 
       {!data && !error ? (
         <div className="py-16 text-center text-sm text-ink-muted dark:text-ink-night-muted">جارٍ تحميل الكتب…</div>
-      ) : null}
-
-      {needle && collections.length ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-ink-muted dark:text-ink-night-muted">
-          <p>
-            {visible.length
-              ? `${count(visible.length)} من ${count(collections.length)} كتاباً تطابق «${search}»`
-              : `لا يوجد كتاب يطابق «${search}»`}
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              setQuery("");
-              setSearch("");
-            }}
-            className="font-semibold text-primary-700 underline dark:text-primary-300"
-          >
-            عرض كل الكتب
-          </button>
-        </div>
       ) : null}
 
       {visible.length ? (
