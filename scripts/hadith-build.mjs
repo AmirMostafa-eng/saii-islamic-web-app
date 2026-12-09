@@ -12,6 +12,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
+import { isStrong } from "../src/lib/hadith-grade.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, ".hadith-data");
@@ -21,6 +22,7 @@ const TAG = process.env.HADITH_DATA_TAG || "v2026-12-07";
 const ASSET = "HadithTable.sql.gz";
 const SHA256 = "1cbd4665949fe1902d2442f4164c547f646092d287ad65f3223cde879397dcb5";
 const SIZE = 19570320;
+const FORMAT = "format-2"; // bump when the files or the search index change shape
 
 const COLUMNS = ["collection", "bookNumber", "babID", "englishBabNumber", "arabicBabNumber", "hadithNumber", "ourHadithNumber", "arabicURN", "arabicBabName", "arabicText", "arabicgrade1", "englishURN", "englishBabName", "englishText", "englishgrade1", "last_updated", "xrefs"];
 const ESCAPES = { 0: "\0", "'": "'", '"': '"', b: "\b", n: "\n", r: "\r", t: "\t", Z: "\x1a", "\\": "\\" };
@@ -175,16 +177,16 @@ function build(sql) {
     mkdirSync(join(OUT, "books", book.collection), { recursive: true });
     writeFileSync(join(OUT, "books", id + ".json"), JSON.stringify(book.hadiths));
     book.hadiths.forEach((hadith, position) => {
-      index.push([ci, book.book, position, normalizeArabic(hadith.cn), normalizeArabic(hadith.t), /صحيح|حسن/.test(hadith.g || "") && !/ضعيف|موضوع|منكر|شاذ|باطل/.test(hadith.g || "") ? 1 : 0]);
+      index.push([ci, book.book, position, normalizeArabic(hadith.cn), normalizeArabic(hadith.t), isStrong(hadith.g) ? 1 : 0]);
     });
     total += book.hadiths.length;
   }
   writeFileSync(join(OUT, "search.json"), JSON.stringify({ collections, rows: index }));
-  writeFileSync(join(OUT, "READY"), `${SHA256}\n${total}\n`);
+  writeFileSync(join(OUT, "READY"), `${SHA256}\n${FORMAT}\n${total}\n`);
   console.log(`hadith-build: ${total} hadith, ${books.size} books, ${collections.length} collections written to .hadith-data`);
 }
 
-const ready = existsSync(join(OUT, "READY")) && readFileSync(join(OUT, "READY"), "utf8").startsWith(SHA256);
+const ready = existsSync(join(OUT, "READY")) && readFileSync(join(OUT, "READY"), "utf8").startsWith(`${SHA256}\n${FORMAT}\n`);
 if (ready && !process.env.HADITH_FORCE) {
   console.log("hadith-build: .hadith-data is already built from the pinned snapshot");
 } else if (process.env.HADITH_DUMP) {

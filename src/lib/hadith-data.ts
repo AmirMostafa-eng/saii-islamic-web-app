@@ -5,6 +5,7 @@ import "server-only";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import meta from "../../public/data/hadith.json";
+import { gradeKind as gradeKindOf, isStrong } from "./hadith-grade.mjs";
 
 export type Hadith = {
   n: string; // hadith number as sunnah.com prints it
@@ -31,6 +32,8 @@ export function hadithInstalled(): boolean {
   return existsSync(join(DATA, "READY"));
 }
 
+export { displayGrade } from "./hadith-grade.mjs";
+
 // sunnah.com spells the Forty Hadith of al-Nawawi "nawawi40"; every other slug is the same.
 export function sunnahUrl(collection: string, number: string): string {
   const slug = collection === "forty" ? "nawawi40" : collection;
@@ -55,17 +58,10 @@ export function loadBook(collection: string, book: string): Hadith[] | null {
 
 export type GradeKind = "sahih" | "hasan" | "daif" | "other" | "none";
 
-export function gradeKind(grade: string | null): GradeKind {
-  if (!grade) return "none";
-  if (/ضعيف|موضوع|منكر|شاذ|باطل/.test(grade)) return "daif";
-  if (/صحيح/.test(grade)) return "sahih";
-  if (/حسن/.test(grade)) return "hasan";
-  return "other";
-}
+export const gradeKind = gradeKindOf as (grade: string | null) => GradeKind;
 
 export function isSahihOrHasan(hadith: Hadith): boolean {
-  const kind = gradeKind(hadith.g);
-  return kind === "sahih" || kind === "hasan";
+  return isStrong(hadith.g);
 }
 
 // ---- search -------------------------------------------------------------------------------

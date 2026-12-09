@@ -1,4 +1,4 @@
-import { type Hadith, gradeKind, sunnahUrl } from "@/lib/hadith-data";
+import { type Hadith, displayGrade, gradeKind, sunnahUrl } from "@/lib/hadith-data";
 
 const GRADE_STYLE = {
   sahih: "bg-emerald-100 text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-200",
@@ -7,6 +7,8 @@ const GRADE_STYLE = {
   other: "bg-surface-high text-ink dark:bg-surface-night-high dark:text-ink-night",
   none: "bg-surface-high text-ink-muted dark:bg-surface-night-high dark:text-ink-night-muted",
 } as const;
+
+const KIND_LABEL = { sahih: "صحيح", hasan: "حسن", daif: "ضعيف", other: "الدرجة في المصدر" } as const;
 
 export function arabicNumber(value: number | string) {
   return String(value).replace(/\d/g, (digit) => "٠١٢٣٤٥٦٧٨٩"[Number(digit)]);
@@ -24,6 +26,11 @@ export function HadithCard({
   context?: string;
 }) {
   const kind = gradeKind(hadith.g);
+  const full = displayGrade(hadith.g);
+  // A short grade is the badge. A long one (partial, conditional, per-part) puts the kind on the
+  // badge and the source's own words in a line under it, so the qualifier is never lost.
+  const long = full.length > 24;
+  const badge = kind === "none" ? "غير مصنَّف في المصدر" : long ? KIND_LABEL[kind] : full;
   return (
     <article className="rounded-2xl border border-outline bg-surface p-4 dark:border-outline-night dark:bg-surface-night sm:p-5">
       <header className="flex flex-wrap items-center gap-2">
@@ -31,10 +38,15 @@ export function HadithCard({
           {arabicNumber(hadith.n)}
         </span>
         <span className={`rounded-full px-3 py-1 text-xs font-bold ${GRADE_STYLE[kind]}`}>
-          {hadith.g ?? "غير مصنَّف في المصدر"}
+          {badge}
         </span>
         {hadith.r ? <span className="text-xs text-ink-muted dark:text-ink-night-muted">حكم: {hadith.r}</span> : null}
       </header>
+      {long && kind !== "none" ? (
+        <p className="mt-3 rounded-xl bg-surface-high px-3 py-2 text-xs leading-6 text-ink-muted dark:bg-surface-night-high dark:text-ink-night-muted">
+          الدرجة في المصدر: {full}
+        </p>
+      ) : null}
       {context ? <p className="mt-3 text-xs leading-6 text-ink-muted dark:text-ink-night-muted">{context}</p> : null}
       <p className="mt-3 font-amiri text-[20px] leading-[2.2] text-primary-900 dark:text-ink-night">{hadith.t}</p>
       <footer className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-outline pt-3 text-xs text-ink-muted dark:border-outline-night dark:text-ink-night-muted">
