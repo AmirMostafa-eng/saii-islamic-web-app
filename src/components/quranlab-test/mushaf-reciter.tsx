@@ -26,10 +26,16 @@ const MISTAKE_LABEL: Record<string, string> = {
   skipped_passage: "مقطع اتخطى",
 };
 
-/** The words of the passage being tested, in mushaf order, ayah numbers only. */
+/**
+ * The words of the passage being tested, in mushaf order, ayah numbers only.
+ * The surah travels with every word: the page keys the words it has painted by surah, ayah and word,
+ * and a passage stripped of the surah fell back to the surah of whichever page the screen rendered
+ * first. On every later page the painted keys then never matched the drawn words, so the words he had
+ * heard stayed invisible while the log showed them settling.
+ */
 function passageWords(startAyah: number | null, words: FlatWord[]): EngineWord[] {
   if (!startAyah) return [];
-  return words.filter((word) => !word.end && word.ayah >= startAyah).map((word) => ({ ayah: word.ayah, word: word.word }));
+  return words.filter((word) => !word.end && word.ayah >= startAyah).map((word) => ({ ayah: word.ayah, word: word.word, surah: word.surah }));
 }
 
 function placeOf(list: EngineWord[], ref: EngineWord): number {
