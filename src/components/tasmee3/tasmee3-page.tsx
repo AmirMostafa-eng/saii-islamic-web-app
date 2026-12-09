@@ -1,0 +1,323 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ensurePageFont, qcfFamily } from "@/components/quran-experience";
+import { getTasmee3LastPage, saveTasmee3LastPage } from "@/lib/storage";
+import { buildExpectedWords, type Tasmee3Word } from "@/lib/tasmee3/words";
+import { createTasmee3State, tasmee3Reducer, type Tasmee3Action, type Tasmee3State } from "@/lib/tasmee3/reducer";
+
+type Word = { verse_key?: string; surah_number?: number; ayah_number?: number; text_uthmani?: string; code_v2?: string; line_number: number; char_type_name: string };
+type Payload = { verses?: Array<{ verse_key?: string; verse_number: number; words?: Word[] }>; data?: { words?: Word[] } };
+
+function flatten(payload: Payload | null): Word[] {
+  if (!payload) return [];
+  if (payload.verses) {
+    return payload.verses.flatMap((verse) =>
+      (verse.words ?? []).map((word) => ({
+        ...word,
+        verse_key: word.verse_key ?? verse.verse_key,
+        ayah_number: word.ayah_number ?? verse.verse_number,
+        surah_number: word.surah_number ?? (verse.verse_key ? Number(verse.verse_key.split(":")[0]) : undefined),
+      })),
+    );
+  }
+  return payload.data?.words ?? [];
+}
+
+function byLine(words: Word[]) {
+  const lines = new Map<number, Word[]>();
+  words.forEach((word) => {
+    const items = lines.get(word.line_number) ?? [];
+    items.push(word);
+    lines.set(word.line_number, items);
+  });
+  return [...lines.entries()].sort(([a], [b]) => a - b);
+}
+
+export function Tasmee3Page() {
+  const [page, setPage] = useState(1);
+  const [payload, setPayload] = useState<Payload | null>(null);
+  const [fontReady, setFontReady] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [modelReady, setModelReady] = useState(false);
+  const [modelProgress, setModelProgress] = useState(0);
+  const [modelError, setModelError] = useState("");
+  const [micError, setMicError] = useState("");
+  const [hiddenAyahs, setHiddenAyahs] = useState<Set<string>>(new Set());
+  const [state, setState] = useState<Tasmee3State>(() => createTasmee3State());
+  const [debug] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("debug") === "1");
+  const [hypothesis, setHypothesis] = useState("");
+  const [inferenceMs, setInferenceMs] = useState(0);
+  const [backend, setBackend] = useState("جارٍ التحقق");
+  const workerRef = useRef<Worker | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const contextRef = useRef<AudioContext | null>(null);
+  const sessionRef = useRef(1);
+  const intervalRef = useRef<number | null>(null);
+  const samplesRef = useRef<Float32Array[]>([]);
+  const expectedRef = useRef<Tasmee3Word[]>([]);
+
+  const words = useMemo(() => flatten(payload), [payload]);
+  const ayahs = useMemo(() => [...new Set(words.map((word) => word.verse_key).filter((key): key is string => Boolean(key)))], [words]);
+  const startAyah = useMemo(() => ayahs.find((ayah) => hiddenAyahs.has(ayah)) ?? "", [ayahs, hiddenAyahs]);
+  const expected = useMemo(() => buildExpectedWords(payload ? payload as unknown as Parameters<typeof buildExpectedWords>[0] : {}), [payload]);
+  useEffect(() => { expectedRef.current = expected; }, [expected]);
+
+  const dispatch = useCallback((action: Tasmee3Action) => {
+    setState((current) => tasmee3Reducer(current, action, expected));
+  }, [expected]);
+
+  const loadPage = useCallback(async (target: number) => {
+    const safe = Math.max(1, Math.min(604, target));
+    setPage(safe);
+    saveTasmee3LastPage(safe);
+    setLoading(true);
+    setFontReady(false);
+    setPayload(null);
+    void ensurePageFont(safe).then(() => setFontReady(true));
+    try {
+      const response = await fetch(`/api/quran/page/${safe}`, { cache: "force-cache" });
+      if (!response.ok) throw new Error("تعذر تحميل الصفحة");
+      const data = await response.json() as Payload;
+      setPayload(data);
+    } catch {
+      setPayload(null);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const requested = Number(params.get("page"));
+    const frame = requestAnimationFrame(() => {
+      void loadPage(requested >= 1 && requested <= 604 ? requested : getTasmee3LastPage());
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [loadPage]);
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const all = flatten(payload).map((word) => word.verse_key).filter((key): key is string => Boolean(key));
+      setHiddenAyahs(new Set([...new Set(all)]));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [payload]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof Worker === "undefined") {
+      queueMicrotask(() => setModelError("متصفحك لا يدعم المستمع المحلي."));
+      return;
+    }
+    const worker = new Worker(new URL("./asr-worker.ts", import.meta.url), { type: "module" });
+    workerRef.current = worker;
+    worker.onmessage = (event: MessageEvent) => {
+      const message = event.data;
+      if (message.sessionId !== sessionRef.current) return;
+      if (message.type === "progress") setModelProgress(Math.round((message.loaded / message.total) * 100));
+      if (message.type === "ready") {
+        setModelReady(true);
+        setModelProgress(100);
+        setBackend(`${message.backend} · ${message.dtype}`);
+      }
+      if (message.type === "load-error") setModelError(message.message);
+      if (message.type === "hypothesis") {
+        setHypothesis(message.text);
+        setInferenceMs(message.inferenceMs);
+        if (!message.failed) {
+          setState((current) => tasmee3Reducer(current, { type: "HYPOTHESIS", sessionId: sessionRef.current, hypothesis: message.text, redecoded: message.redecoded }, expectedRef.current));
+        }
+      }
+    };
+    worker.postMessage({ type: "load", sessionId: sessionRef.current, model: "tarteel-ai/whisper-base-ar-quran", dtype: "q8", backend: "wasm" });
+    return () => {
+      worker.postMessage({ type: "dispose", sessionId: sessionRef.current });
+      worker.terminate();
+      workerRef.current = null;
+    };
+  }, []);
+
+  const stopCapture = useCallback(() => {
+    if (intervalRef.current !== null) window.clearInterval(intervalRef.current);
+    intervalRef.current = null;
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    void contextRef.current?.suspend();
+  }, []);
+
+  useEffect(() => {
+    const onHidden = () => {
+      if (document.hidden) {
+        stopCapture();
+        sessionRef.current += 1;
+        setState((current) => tasmee3Reducer(current, { type: "STOP", reason: "manual" }, []));
+      }
+    };
+    document.addEventListener("visibilitychange", onHidden);
+    window.addEventListener("beforeunload", onHidden);
+    return () => {
+      document.removeEventListener("visibilitychange", onHidden);
+      window.removeEventListener("beforeunload", onHidden);
+    };
+  }, [stopCapture]);
+
+  const resetToSelecting = useCallback((toggledAyah?: string) => {
+    stopCapture();
+    sessionRef.current += 1;
+    setState((current) => tasmee3Reducer(current, { type: "RESET", sessionId: sessionRef.current }, []));
+    setMicError("");
+    setHypothesis("");
+    if (toggledAyah) setHiddenAyahs((current) => {
+      const next = new Set(current);
+      if (next.has(toggledAyah)) next.delete(toggledAyah);
+      else next.add(toggledAyah);
+      return next;
+    });
+  }, [stopCapture]);
+
+  const ayahNumber = (verseKey: string) => verseKey ? verseKey.split(":")[1] : "";
+
+  const start = async () => {
+    if (!modelReady || !startAyah) return;
+    const visibleAfterStart = ayahs.filter((ayah) => !hiddenAyahs.has(ayah));
+    const startIndex = ayahs.indexOf(startAyah);
+    setHiddenAyahs((current) => {
+      const next = new Set(current);
+      visibleAfterStart.forEach((ayah) => {
+        if (ayahs.indexOf(ayah) >= startIndex) next.add(ayah);
+      });
+      return next;
+    });
+    setMicError("");
+    try {
+      const stream = await navigator.mediaDevices?.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+      if (!stream) throw new Error("no-mic");
+      streamRef.current = stream;
+      const context = new AudioContext();
+      contextRef.current = context;
+      await context.resume();
+      const source = context.createMediaStreamSource(stream);
+      const processor = context.createScriptProcessor(4096, 1, 1);
+      source.connect(processor);
+      processor.connect(context.destination);
+      processor.onaudioprocess = (event) => {
+        samplesRef.current.push(new Float32Array(event.inputBuffer.getChannelData(0)));
+        if (samplesRef.current.length > 8) samplesRef.current.shift();
+      };
+      let inferenceId = 0;
+      intervalRef.current = window.setInterval(() => {
+        if (!stream.active) return;
+        const length = samplesRef.current.reduce((sum, chunk) => sum + chunk.length, 0);
+        if (length < 6400) return;
+        const audio = new Float32Array(length);
+        let offset = 0;
+        samplesRef.current.forEach((chunk) => { audio.set(chunk, offset); offset += chunk.length; });
+        const shifted = audio.slice(Math.floor(1600));
+        workerRef.current?.postMessage({ type: "transcribe", sessionId: sessionRef.current, id: ++inferenceId, audio, shifted }, [audio.buffer, shifted.buffer]);
+      }, 400);
+      dispatch({ type: "START", sessionId: sessionRef.current, pointer: words.findIndex((word) => word.verse_key === startAyah && word.char_type_name === "word") });
+    } catch (error) {
+      const name = error instanceof DOMException ? error.name : "";
+      setMicError(name === "NotAllowedError" ? "لم يُسمح للوصول إلى الميكروفون. فعّل الإذن ثم أعد المحاولة." : "لا يتوفر ميكروفون أو تعذر تشغيله.");
+    }
+  };
+
+  const toggleAyah = (verseKey: string) => {
+    if (state.phase === "listening") return;
+    resetToSelecting(verseKey);
+  };
+
+  const stopManual = () => {
+    stopCapture();
+    sessionRef.current += 1;
+    setState((current) => tasmee3Reducer(current, { type: "STOP", reason: "manual" }, []));
+  };
+
+  const message = state.stopReason === "mistake" && state.redWord !== null
+    ? `وقع خطأ في الآية ${expected ? 1 : 1} عند الكلمة «${words[state.redWord]?.text_uthmani ?? ""}»`
+    : state.stopReason === "finished" ? "أتممتَ التسميع" : "";
+
+  return (
+    <div dir="rtl" className="mx-auto max-w-5xl">
+      <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="mb-2 text-xs font-bold text-gold">تسميع من الحفظ</p>
+          <h1 className="text-3xl font-bold text-primary-900 dark:text-primary-200">التسميع</h1>
+        </div>
+        <div className="flex gap-2">
+          <select aria-label="اختر سورة" className="min-h-11 rounded-xl border border-outline bg-surface px-3 dark:border-outline-night dark:bg-surface-night" value="" onChange={(event) => fetch(`/api/quran/locate/${event.target.value}`).then((r) => r.json()).then((data) => void loadPage(data.verses?.[0]?.page_number ?? page)).catch(() => undefined)}>
+            <option value="">اختر سورة</option>
+            {Array.from({ length: 114 }, (_, i) => i + 1).map((number) => <option key={number} value={number}>{number}</option>)}
+          </select>
+          <label className="sr-only" htmlFor="tasmee3-page">رقم الصفحة</label>
+          <input id="tasmee3-page" type="number" min={1} max={604} value={page} onChange={(event) => void loadPage(Number(event.target.value))} className="h-11 w-24 rounded-xl border border-outline bg-surface text-center dark:border-outline-night dark:bg-surface-night" />
+        </div>
+      </header>
+
+      <section className="rounded-[1.75rem] border border-gold/30 bg-surface-paper p-3 shadow-sm sm:p-8 dark:bg-surface-night-paper">
+        {!modelReady && <div role="status" className="mb-4 rounded-xl bg-gold/10 px-4 py-3 text-sm">جارٍ تجهيز المستمع… {modelProgress.toLocaleString("ar-EG")}٪</div>}
+        {modelError && <div role="alert" className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-red-700/30 p-3 text-sm"><span>{modelError}</span><button className="min-h-11 rounded-lg px-3 font-bold" onClick={() => window.location.reload()}>إعادة المحاولة</button></div>}
+        {micError && <div role="alert" className="mb-4 rounded-xl border border-red-700/30 p-3 text-sm">{micError}</div>}
+
+        {(loading || (words.length > 0 && !fontReady)) && <p role="status" className="py-16 text-center text-sm">جارٍ تحميل الصفحة…</p>}
+        {!loading && words.length > 0 && fontReady && (
+          <div dir="rtl" className="mx-auto max-w-3xl text-center" style={{ fontFamily: `${qcfFamily(page)}, Amiri, serif`, fontSize: "1.9rem", lineHeight: 2.15 }}>
+            {byLine(words).map(([lineNumber, lineWords]) => (
+              <div key={lineNumber} className="relative min-h-10">
+                {lineWords.map((word, index) => {
+                  const verseKey = word.verse_key ?? "";
+                  const wordIndex = words.indexOf(word);
+                  const endsVerse = wordIndex === words.length - 1 || words[wordIndex + 1]?.verse_key !== verseKey;
+                  const revealed = state.revealed.includes(wordIndex);
+                  const red = state.redWord === wordIndex;
+                  const hidden = state.phase === "listening" || state.phase === "stopped" ? !revealed && !red : hiddenAyahs.has(verseKey);
+                  return (
+                    <span key={`${verseKey}-${lineNumber}-${index}`} className="relative me-[0.05em]">
+                      {endsVerse && verseKey && (
+                        <button
+                          type="button"
+                          onClick={() => toggleAyah(verseKey)}
+                          aria-pressed={state.phase === "selecting" ? !hiddenAyahs.has(verseKey) : !hidden}
+                          aria-label={`الآية ${verseKey}`}
+                          className="z-10 mx-1 inline-grid size-11 place-items-center rounded-full align-middle text-[1rem]"
+                          style={{ fontFamily: "Amiri, serif" }}
+                        >{Number(ayahNumber(verseKey)).toLocaleString("ar-EG")}</button>
+                      )}
+                      {word.char_type_name === "word" && (
+                        <span
+                          data-ayah={verseKey}
+                          data-word-index={wordIndex}
+                          className={`inline-block ${red ? "text-[#B91C1C] dark:text-[#FF8A8A]" : revealed ? "text-[#166534] dark:text-[#86EFAC]" : ""}`}
+                          style={{ opacity: hidden ? 0 : 1, borderBottom: hidden ? "1px solid currentColor" : undefined }}
+                        >{word.code_v2 ?? word.text_uthmani}</span>
+                      )}
+                    </span>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {message && <div role="alert" className="mx-auto mt-5 max-w-xl rounded-xl border border-red-700/30 bg-red-50 px-4 py-3 text-center text-sm font-bold text-red-800 dark:bg-red-950/30 dark:text-red-200">{message}</div>}
+
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-2 border-t border-gold/30 pt-4">
+          {state.phase === "selecting" && <>
+            <button type="button" disabled={!modelReady || !startAyah} onClick={() => void start()} className="min-h-12 rounded-xl bg-primary-900 px-5 text-sm font-bold text-white disabled:opacity-40">
+              ابدأ التسميع
+            </button>
+            {!startAyah && <span className="text-sm text-ink-muted dark:text-ink-night-muted">أخفِ آية واحدة على الأقل</span>}
+            <button type="button" disabled={page <= 1} onClick={() => void loadPage(page - 1)} className="min-h-12 rounded-xl border border-outline px-4 text-sm dark:border-outline-night">السابق</button>
+            <button type="button" disabled={page >= 604} onClick={() => void loadPage(page + 1)} className="min-h-12 rounded-xl border border-outline px-4 text-sm dark:border-outline-night">التالي</button>
+          </>}
+          {state.phase === "listening" && <><span role="status" className="rounded-full bg-emerald-700/10 px-4 py-2 text-sm font-bold text-emerald-800 dark:text-emerald-200">المستمع يعمل</span><button type="button" onClick={stopManual} className="min-h-12 rounded-xl bg-primary-900 px-5 text-sm font-bold text-white">إيقاف</button></>}
+          {state.phase === "stopped" && <button type="button" onClick={() => resetToSelecting()} className="min-h-12 rounded-xl bg-primary-900 px-5 text-sm font-bold text-white">تحديد الآيات من جديد</button>}
+        </div>
+      </section>
+
+      <p className="mt-4 text-center text-xs leading-6 text-ink-muted dark:text-ink-night-muted">الصوت يُعالَج على جهازك ولا يُرفع إلى أي خادم<br />المدقق آلي وقد يخطئ، ولا يغني عن مراجعة شيخ</p>
+      {debug && <aside className="mt-4 rounded-xl border border-outline bg-surface p-3 text-xs dark:border-outline-night dark:bg-surface-night"><div>Hypothesis: {hypothesis || "—"}</div><div>Inference: {inferenceMs} ms</div><div>Backend: {backend}</div><Link className="mt-2 inline-block underline" href="/tasmee3">إغلاق لوحة التصحيح</Link></aside>}
+    </div>
+  );
+}

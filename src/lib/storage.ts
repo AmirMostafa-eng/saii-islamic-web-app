@@ -7,7 +7,7 @@ export type LastRead = {
 };
 
 export type Bookmark = { verseKey: string; page: number; note?: string; createdAt: string };
-export type AppExport = { version: 1; exportedAt: string; lastRead: LastRead | null; bookmarks: Bookmark[]; settings: PrayerSettings; azkarProgress: AzkarProgress };
+export type AppExport = { version: 1; exportedAt: string; lastRead: LastRead | null; bookmarks: Bookmark[]; settings: PrayerSettings; azkarProgress: AzkarProgress; tasmee3LastPage?: number };
 
 export type PrayerLocation = {
   name: string;
@@ -108,6 +108,7 @@ const keys = {
   settings: `sakina:${STORAGE_VERSION}:settings`,
   azkarProgress: `sakina:${STORAGE_VERSION}:azkarProgress`,
   bookmarks: `sakina:${STORAGE_VERSION}:bookmarks`,
+  tasmee3LastPage: `sakina:${STORAGE_VERSION}:tasmee3:lastPage`,
 };
 
 function readJson<T>(key: string): T | null {
@@ -202,8 +203,18 @@ export function saveAzkarProgress(value: AzkarProgress) {
   }
 }
 
+export function getTasmee3LastPage(): number {
+  const value = readJson<number>(keys.tasmee3LastPage);
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 604 ? value : 1;
+}
+
+export function saveTasmee3LastPage(page: number) {
+  if (!Number.isInteger(page) || page < 1 || page > 604) return;
+  writeJson(keys.tasmee3LastPage, page);
+}
+
 export function exportAppData(): AppExport {
-  return { version: 1, exportedAt: new Date().toISOString(), lastRead: getLastRead(), bookmarks: getBookmarks(), settings: getSettings(), azkarProgress: getAzkarProgress() };
+  return { version: 1, exportedAt: new Date().toISOString(), lastRead: getLastRead(), bookmarks: getBookmarks(), settings: getSettings(), azkarProgress: getAzkarProgress(), tasmee3LastPage: getTasmee3LastPage() };
 }
 
 export function importAppData(value: unknown): boolean {
@@ -215,6 +226,7 @@ export function importAppData(value: unknown): boolean {
   writeJson(keys.bookmarks, data.bookmarks.filter((item) => item && typeof item.verseKey === "string" && /^\d{1,3}:\d{1,3}$/.test(item.verseKey) && Number.isInteger(item.page) && item.page >= 1 && item.page <= 604));
   updateSettings(data.settings);
   saveAzkarProgress(data.azkarProgress);
+  if (typeof data.tasmee3LastPage === "number") saveTasmee3LastPage(data.tasmee3LastPage);
   return true;
 }
 
