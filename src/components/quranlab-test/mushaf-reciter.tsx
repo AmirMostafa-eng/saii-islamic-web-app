@@ -341,13 +341,14 @@ export function MushafReciter() {
         if (changed) setRevealedKeys(new Set(revealedRef.current));
       }
 
-      // He went back inside the ayah he is on: put the position back on the word he is
-      // reciting again and carry on from there. Only within this ayah, and at most once
-      // per BACK_LIMIT_MS, so a repeat cannot bounce the page back and forth.
+      // He went back to a word he had already passed: put the position back on it and carry on
+      // from there. That is the same inside the ayah he is on and across an earlier one, which is
+      // where the tracker lands when it re-locks behind him; ignoring that left the page waiting on
+      // a word he had already left and painting nothing again for the rest of the take. At most
+      // once per BACK_LIMIT_MS, so a repeat cannot bounce the page back and forth.
       if (observedAt < dueAt) {
-        const ayahStart = list.findIndex((word) => word.ayah === due.ayah);
         const now = Date.now();
-        if (ayahStart < 0 || observedAt < ayahStart || now - backAtRef.current < BACK_LIMIT_MS) return;
+        if (now - backAtRef.current < BACK_LIMIT_MS) return;
         backAtRef.current = now;
         const before = observedAt > 0 ? list[observedAt - 1] : null;
         log(`back ${observedKey} (was at ${dueKey})`);
