@@ -42,6 +42,9 @@ export function useTilawaEngine({ onSignal, onMistake, onJudge, onProgress, onEv
   const webRef = useRef<WebModule | null>(null);
   const engineRef = useRef<Tilawa | null>(null);
   const sessionRef = useRef<TilawaSession | null>(null);
+  // Set the moment a take stops. The engine keeps decoding the last frames it already captured, and
+  // those events must not be logged or reach the screen once the take is over.
+  const stoppedRef = useRef(true);
   const micRef = useRef<{ stop: () => Promise<unknown> } | null>(null);
   const signalRef = useRef(onSignal);
   const mistakeRef = useRef(onMistake);
@@ -80,6 +83,7 @@ export function useTilawaEngine({ onSignal, onMistake, onJudge, onProgress, onEv
   }, []);
 
   const handle = useCallback((event: EngineEvent) => {
+    if (stoppedRef.current) return;
     if (event.type === "position") {
       const head = event.observed[0];
       eventRef.current?.(
@@ -144,6 +148,7 @@ export function useTilawaEngine({ onSignal, onMistake, onJudge, onProgress, onEv
 
   const start = useCallback(
     (surah: number, fromAyah: number, toAyah: number) => {
+      stoppedRef.current = false;
       const web = webRef.current;
       const prepared = web ? web.prepareMicrophone() : null;
       suspectedRef.current = new Map();
@@ -189,6 +194,7 @@ export function useTilawaEngine({ onSignal, onMistake, onJudge, onProgress, onEv
   );
 
   const stop = useCallback(async () => {
+    stoppedRef.current = true;
     const mic = micRef.current;
     const session = sessionRef.current;
     micRef.current = null;

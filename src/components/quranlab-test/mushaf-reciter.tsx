@@ -272,6 +272,8 @@ export function MushafReciter() {
     `${ref.surah ?? surahNumber}:${ref.ayah}:${ref.word}`;
 
   const settle = useCallback((word: EngineWord) => {
+    // A stopped take paints nothing, whatever path asks: the halt is the last word on this take.
+    if (haltedRef.current) return;
     const key = keyOf(word);
     const locked = lockAtRef.current.get(key);
     if (locked !== undefined) {
@@ -497,6 +499,7 @@ export function MushafReciter() {
 
   const onText = useCallback(
     (text: string) => {
+      if (haltedRef.current) return;
       const list = passageWords(startAyahRef.current, words);
       if (!list.length) return;
       const heard = text.split(/\s+/).map(normalizeArabic).filter(Boolean);
@@ -522,6 +525,7 @@ export function MushafReciter() {
   // Re-arm the tracker at the word he is actually on, keeping the screen where it is.
   useEffect(() => {
     resyncRef.current = () => {
+      if (haltedRef.current) return;
       const list = passageWords(startAyahRef.current, words);
       const due = nextDue(saidRef.current, list);
       if (!due) return;
@@ -596,6 +600,15 @@ export function MushafReciter() {
       // Tap shows the ayah and everything before it; a second tap on a shown ayah hides
       // it and everything after it. The first hidden ayah is where the take starts.
       setRevealedUpto((current) => (ayah <= current ? ayah - 1 : ayah));
+      // Whatever an old take painted belongs to that take: a tap clears it, so hiding an ayah really
+      // hides its words and picking a start point leaves the page showing exactly the ayahs up to the
+      // one he chose, with nothing left over from the take before it.
+      revealedRef.current = new Set();
+      setRevealedKeys(new Set());
+      wrongRef.current = new Set();
+      setWrongKeys(new Set());
+      haltedRef.current = false;
+      setHalted(null);
       setSaid(null);
       saidRef.current = null;
       pendingRef.current = null;
