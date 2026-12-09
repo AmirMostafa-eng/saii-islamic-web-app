@@ -19,25 +19,19 @@ const backgrounds: Background[] = [
 const CARD_WIDTH = 1080;
 const CARD_HEIGHT = 1920;
 const SIDE_PADDING = 96;
-const MAX_WORDS = 38;
-const MAX_TEXT_HEIGHT = CARD_HEIGHT * 0.62;
+const MAX_TEXT_HEIGHT = CARD_HEIGHT * 0.72;
+const MAX_FONT_SIZE = 104;
+const MIN_FONT_SIZE = 26;
+const LINE_HEIGHT = 1.95;
 const TEXT_COLOR = "#FBF6E8";
 
-type Token = { text: string; ellipsis?: boolean };
-
-function buildTokens(words: ShareWord[]): Token[] {
+// Every word of the ayah is drawn and the mushaf's own rosette closes it. A long ayah is never cut:
+// the type shrinks until the whole verse fits the card.
+function buildTokens(words: ShareWord[]): string[] {
   const end = words.find((word) => word.char_type_name === "end");
   const body = end ? words.filter((word) => word !== end) : words;
-  const tokens: Token[] = body.map((word) => ({ text: word.code_v2 || word.text_uthmani }));
-  if (body.length > MAX_WORDS) {
-    // A long ayah keeps its first words, then an ellipsis, then the mushaf's own rosette for that ayah.
-    return [...tokens.slice(0, MAX_WORDS), { text: "…", ellipsis: true }, ...(end ? [{ text: end.code_v2 || end.text_uthmani }] : [])];
-  }
-  return end ? [...tokens, { text: end.code_v2 || end.text_uthmani }] : tokens;
-}
-
-function fontFor(token: Token, size: number, family: string) {
-  return token.ellipsis ? `${size}px Amiri, serif` : `${size}px ${family}, serif`;
+  const glyphs = body.map((word) => word.code_v2 || word.text_uthmani);
+  return end ? [...glyphs, end.code_v2 || end.text_uthmani] : glyphs;
 }
 
 function measure(ctx: CanvasRenderingContext2D, text: string, font: string) {
@@ -45,16 +39,17 @@ function measure(ctx: CanvasRenderingContext2D, text: string, font: string) {
   return ctx.measureText(text).width;
 }
 
-type Line = { tokens: Token[]; widths: number[]; width: number };
+type Line = { tokens: string[]; widths: number[]; width: number };
 
-function layoutLines(ctx: CanvasRenderingContext2D, tokens: Token[], size: number, family: string, maxWidth: number) {
-  const spaceWidth = measure(ctx, " ", `${size}px ${family}, serif`) || size * 0.24;
+function layoutLines(ctx: CanvasRenderingContext2D, tokens: string[], size: number, family: string, maxWidth: number) {
+  const font = `${size}px ${family}, serif`;
+  const spaceWidth = measure(ctx, " ", font) || size * 0.24;
   const lines: Line[] = [];
-  let current: Token[] = [];
+  let current: string[] = [];
   let widths: number[] = [];
   let currentWidth = 0;
   for (const token of tokens) {
-    const width = measure(ctx, token.text, fontFor(token, size, family));
+    const width = measure(ctx, token, font);
     const added = current.length ? spaceWidth + width : width;
     if (current.length && currentWidth + added > maxWidth) {
       lines.push({ tokens: current, widths, width: currentWidth });
@@ -116,7 +111,7 @@ function drawScrim(ctx: CanvasRenderingContext2D, centerY: number, blockHeight: 
 
 async function drawCard(
   canvas: HTMLCanvasElement,
-  options: { tokens: Token[]; family: string; background: Background; footer: string },
+  options: { tokens: string[]; family: string; background: Background; footer: string },
 ) {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("canvas unavailable");
@@ -129,13 +124,16 @@ async function drawCard(
   drawBackground(ctx, image, background.focus);
 
   const maxWidth = CARD_WIDTH - SIDE_PADDING * 2;
-  let size = 104;
+  let size = MAX_FONT_SIZE;
   let layout = layoutLines(ctx, tokens, size, family, maxWidth);
-  while (size > 44 && layout.lines.length * size * 1.95 > MAX_TEXT_HEIGHT) {
-    size -= 4;
+  while (size > MIN_FONT_SIZE && layout.lines.length * size * LINE_HEIGHT > MAX_TEXT_HEIGHT) {
+    size -= 2;
     layout = layoutLines(ctx, tokens, size, family, maxWidth);
   }
-  const lineHeight = size * 1.95;
+  const lineHeight = size * LINE_HEIGHT;
+  // What the card settled on, so the shrink is inspectable in devtools.
+  canvas.dataset.fontSize = String(size);
+  canvas.dataset.lines = String(layout.lines.length);
   const blockHeight = layout.lines.length * lineHeight;
   const blockCenter = CARD_HEIGHT * 0.47;
 
@@ -152,11 +150,11 @@ async function drawCard(
   layout.lines.forEach((line, index) => {
     const baseline = firstBaseline + index * lineHeight;
     let right = (CARD_WIDTH - line.width) / 2 + line.width;
+    ctx.font = `${size}px ${family}, serif`;
     line.tokens.forEach((token, tokenIndex) => {
       const width = line.widths[tokenIndex] ?? 0;
       right -= width;
-      ctx.font = fontFor(token, size, family);
-      ctx.fillText(token.text, right + width / 2, baseline);
+      ctx.fillText(token, right + width / 2, baseline);
       right -= layout.spaceWidth;
     });
   });
@@ -327,13 +325,13 @@ export function ShareAyahSheet({
                 <button
                   key={item.id}
                   type="button"
+                  aria-label={item.label}
                   aria-pressed={active}
                   onClick={() => setBackground(item.id)}
-                  className={`overflow-hidden rounded-xl border-2 text-xs font-semibold ${active ? "border-gold dark:border-primary-300" : "border-transparent"}`}
+                  className={`overflow-hidden rounded-xl border-2 ${active ? "border-gold dark:border-primary-300" : "border-transparent"}`}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={item.src} alt="" aria-hidden="true" className="h-14 w-full object-cover" />
-                  <span className="block py-1.5">{item.label}</span>
+                  <img src={item.src} alt="" aria-hidden="true" className="block h-16 w-full object-cover" />
                 </button>
               );
             })}
