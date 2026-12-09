@@ -40,13 +40,13 @@ type SeerahEntry = {
   };
 };
 
-// النصوص كما وردت في الملفين دون تصرف. مدخل الشمائل المفرد في ملف ابن هشام
-// مستثنى لأن قسم الشمائل المستقل (ابن كثير) هو المعتمد للموضوع نفسه.
+// النصوص كما وردت في الملف دون تصرف. مدخل الشمائل المفرد في ملف ابن هشام مستثنى
+// لأن الشمائل لها صفحتها المستقلة على مذهب ابن كثير.
 const entries = (rawSeerah as unknown as SeerahEntry[])
   .filter((entry) => entry.section !== "شمائله وصفاته")
   .sort((a, b) => a.order - b.order);
 
-const shamail = (rawShamail as unknown as SeerahEntry[]).slice().sort((a, b) => a.order - b.order);
+const shamailCount = (rawShamail as unknown as SeerahEntry[]).length;
 type HadithCitation = {
   book_ar: string;
   author_ar?: string;
@@ -82,7 +82,7 @@ const toArabicDigits = (value: string | number) =>
 type SeerahSection = { name: string; items: SeerahEntry[] };
 
 const sections: SeerahSection[] = [];
-for (const entry of [...entries, ...shamail]) {
+for (const entry of entries) {
   const current = sections[sections.length - 1];
   if (current && current.name === entry.section) {
     current.items.push(entry);
@@ -148,7 +148,6 @@ export function SeerahPage() {
 
   const sourceCitations: HadithCitation[] = [
     ...entries.map((entry) => entry.citation),
-    ...shamail.map((entry) => entry.citation),
     ...(rawSahihayn as unknown as HadithRecord[]).map((record) => record.citation),
   ];
   const sources = sourceCitations.reduce<HadithCitation[]>((list, item) => {
@@ -253,6 +252,25 @@ export function SeerahPage() {
           </section>
         ))}
       </div>
+
+      <section aria-labelledby="seerah-shamail-entry">
+        <h2 id="seerah-shamail-entry" className="sr-only">شمائله وصفاته</h2>
+        <div className="relative border-s-2 border-primary-300/45 ps-4 sm:ps-5">
+          <span aria-hidden="true" className="absolute start-[-7px] top-5 size-3 rounded-full border-2 border-primary-300 bg-surface-canvas dark:bg-surface-night-canvas" />
+          <Link
+            href="/seerah/shamail"
+            className="flex items-start justify-between gap-2 rounded-2xl border border-outline bg-surface p-3.5 shadow-calm transition hover:border-gold dark:border-outline-night dark:bg-surface-night dark:hover:border-[#E8B04A]"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block font-messiri text-[15px] font-bold leading-7 text-primary-900 dark:text-ink-night">شمائله وصفاته</span>
+              <span className="mt-1.5 block text-[10.5px] leading-5 text-ink-muted dark:text-ink-night-muted">
+                {toArabicDigits(shamailCount)} باباً في صفته وخلقه ﷺ · البداية والنهاية لابن كثير
+              </span>
+            </span>
+            <Icon name="chevron" className="mt-1.5 size-3.5 shrink-0 rotate-180 text-ink-muted dark:text-ink-night-muted" />
+          </Link>
+        </div>
+      </section>
 
       <section aria-labelledby="seerah-sources" className="rounded-2xl border border-outline bg-surface p-4 shadow-calm dark:border-outline-night dark:bg-surface-night">
         <h2 id="seerah-sources" className="font-messiri text-[16px] font-bold text-primary-900 dark:text-ink-night">
