@@ -21,7 +21,8 @@ export default async function HadithBookPage({
   const entry = meta?.books.find((item) => item.number === book);
   if (!meta || !entry) notFound();
 
-  const sahihOnly = query.g === "sh";
+  // Sahih and hasan only is the default. ?g=all shows every grade.
+  const sahihOnly = query.g !== "all";
   const rows = hadithInstalled() ? loadBook(collection, book) : null;
   const shown = rows ? (sahihOnly ? rows.filter(isSahihOrHasan) : rows) : [];
   const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
@@ -32,7 +33,7 @@ export default async function HadithBookPage({
   const previous = meta.books[index - 1];
   const next = meta.books[index + 1];
   const here = `/hadith/${collection}/${book}`;
-  const href = (target: number) => `${here}?${sahihOnly ? "g=sh&" : ""}page=${target}`;
+  const href = (target: number) => `${here}?${sahihOnly ? "" : "g=all&"}page=${target}`;
 
   return (
     <AppShell>
@@ -52,7 +53,7 @@ export default async function HadithBookPage({
         </p>
         <div className="mt-3">
           <Link
-            href={sahihOnly ? here : `${here}?g=sh`}
+            href={sahihOnly ? `${here}?g=all` : here}
             className="inline-flex min-h-11 items-center rounded-full border border-outline px-4 text-sm font-semibold text-primary-700 dark:border-outline-night dark:text-primary-300"
           >
             {sahihOnly ? "عرض كل الأحاديث" : "عرض الصحيح والحسن فقط"}

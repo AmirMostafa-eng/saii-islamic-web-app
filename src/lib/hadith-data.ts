@@ -132,8 +132,9 @@ export function search(query: string, options: { collection?: string; sahihOnly?
       matches.push([at, score]);
     });
   }
-  // Counts per collection come before the collection filter so the chips can show them.
+  // Counts per collection come before the collection filter so the chips can show them. They follow the grade filter.
   for (const [at] of matches) {
+    if (options.sahihOnly && index.rows[at][5] !== 1) continue;
     const name = index.collections[index.rows[at][0]];
     perCollection[name] = (perCollection[name] ?? 0) + 1;
   }

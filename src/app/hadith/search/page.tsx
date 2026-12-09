@@ -15,7 +15,8 @@ export default async function HadithSearchPage({
   const params = await searchParams;
   const q = (params.q ?? "").trim().slice(0, 120);
   const collection = params.c && findCollection(params.c) ? params.c : "";
-  const sahihOnly = params.g === "sh";
+  // Sahih and hasan only is the default. ?g=all shows every grade.
+  const sahihOnly = params.g !== "all";
   const installed = hadithInstalled();
   const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
   const result = installed && q ? search(q, { collection: collection || undefined, sahihOnly, page }) : null;
@@ -23,7 +24,7 @@ export default async function HadithSearchPage({
 
   const url = (changes: Record<string, string | null>) => {
     const next = new URLSearchParams();
-    const merged: Record<string, string | null> = { q, c: collection || null, g: sahihOnly ? "sh" : null, ...changes };
+    const merged: Record<string, string | null> = { q, c: collection || null, g: sahihOnly ? null : "all", ...changes };
     for (const [key, value] of Object.entries(merged)) if (value) next.set(key, value);
     return `/hadith/search?${next.toString()}`;
   };
@@ -46,7 +47,7 @@ export default async function HadithSearchPage({
 
       <form action="/hadith/search" method="get" role="search" className="flex items-center gap-2">
         {collection ? <input type="hidden" name="c" value={collection} /> : null}
-        {sahihOnly ? <input type="hidden" name="g" value="sh" /> : null}
+        {sahihOnly ? null : <input type="hidden" name="g" value="all" />}
         <label htmlFor="q" className="sr-only">
           ابحث في كتب الحديث
         </label>
@@ -93,7 +94,7 @@ export default async function HadithSearchPage({
                 ? `${arabicNumber(result.total)} نتيجة لـ «${q}»`
                 : `لا توجد نتائج لـ «${q}»`}
             </p>
-            <Link href={url({ g: sahihOnly ? null : "sh", page: null })} className="min-h-11 py-3 font-semibold text-primary-700 underline dark:text-primary-300">
+            <Link href={url({ g: sahihOnly ? "all" : null, page: null })} className="min-h-11 py-3 font-semibold text-primary-700 underline dark:text-primary-300">
               {sahihOnly ? "عرض كل الدرجات" : "الصحيح والحسن فقط"}
             </Link>
           </div>
