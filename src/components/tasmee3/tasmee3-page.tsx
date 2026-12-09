@@ -43,12 +43,16 @@ export function Tasmee3Page() {
   const [modelReady, setModelReady] = useState(false);
   const [modelProgress, setModelProgress] = useState(0);
   const [modelError, setModelError] = useState("");
+  const [modelAttempt, setModelAttempt] = useState(0);
   const [micError, setMicError] = useState("");
   const [hiddenAyahs, setHiddenAyahs] = useState<Set<string>>(new Set());
   const [state, setState] = useState<Tasmee3State>(() => createTasmee3State());
   const [debug] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("debug") === "1");
   const [hypothesis, setHypothesis] = useState("");
   const [inferenceMs, setInferenceMs] = useState(0);
+  const [selfTestTranscript, setSelfTestTranscript] = useState("");
+  const [selfTestMs, setSelfTestMs] = useState<number | null>(null);
+  const [selfTestStatus, setSelfTestStatus] = useState("");
   const [backend, setBackend] = useState("جارٍ التحقق");
   const workerRef = useRef<Worker | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -115,14 +119,39 @@ export function Tasmee3Page() {
     worker.onmessage = (event: MessageEvent) => {
       const message = event.data;
       if (message.sessionId !== sessionRef.current) return;
-      if (message.type === "progress") setModelProgress(Math.round((message.loaded / message.total) * 100));
+      if (message.type === "progress") {
+        const progress = message.total > 0 ? Math.round((message.loaded / message.total) * 100) : 0;
+        setModelProgress(Math.min(99, progress));
+      }
       if (message.type === "ready") {
         setModelReady(true);
         setModelProgress(100);
         setBackend(`${message.backend} · ${message.dtype}`);
+        setSelfTestStatus("جارٍ اختبار الموديل…");
+        void loadSelfTestAudio().then((audio) => {
+          if (!audio) {
+            setSelfTestStatus("لا يوجد ملف selftest.wav للاختبار.");
+            return;
+          }
+          worker.postMessage({ type: "transcribe", sessionId: sessionRef.current, id: -1, audio, purpose: "selftest" }, [audio.buffer]);
+        }).catch((error: unknown) => {
+          const technicalMessage = error instanceof Error ? error.message : String(error);
+          console.error("Tasmee3 self-test audio failed:", technicalMessage);
+          setSelfTestStatus("تعذر اختبار الموديل.");
+        });
       }
       if (message.type === "load-error") setModelError(message.message);
       if (message.type === "hypothesis") {
+        if (message.purpose === "selftest") {
+          if (message.failed) {
+            setSelfTestStatus("تعذر اختبار الموديل.");
+          } else {
+            setSelfTestTranscript(message.text);
+            setSelfTestMs(message.inferenceMs);
+            setSelfTestStatus("");
+          }
+          return;
+        }
         setHypothesis(message.text);
         setInferenceMs(message.inferenceMs);
         if (!message.failed) {
@@ -130,13 +159,18 @@ export function Tasmee3Page() {
         }
       }
     };
-    worker.postMessage({ type: "load", sessionId: sessionRef.current, model: "tarteel-ai/whisper-base-ar-quran", dtype: "q8", backend: "wasm" });
+    worker.onerror = (event) => {
+      console.error("Tasmee3 worker failed:", event.message);
+      setModelError(event.message || "Tasmee3 worker failed");
+      event.preventDefault();
+    };
+    worker.postMessage({ type: "load", sessionId: sessionRef.current });
     return () => {
       worker.postMessage({ type: "dispose", sessionId: sessionRef.current });
       worker.terminate();
       workerRef.current = null;
     };
-  }, []);
+  }, [modelAttempt]);
 
   const stopCapture = useCallback(() => {
     if (intervalRef.current !== null) window.clearInterval(intervalRef.current);
@@ -256,8 +290,8 @@ export function Tasmee3Page() {
       </header>
 
       <section className="rounded-[1.75rem] border border-gold/30 bg-surface-paper p-3 shadow-sm sm:p-8 dark:bg-surface-night-paper">
-        {!modelReady && <div role="status" className="mb-4 rounded-xl bg-gold/10 px-4 py-3 text-sm">جارٍ تجهيز المستمع… {modelProgress.toLocaleString("ar-EG")}٪</div>}
-        {modelError && <div role="alert" className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-red-700/30 p-3 text-sm"><span>{modelError}</span><button className="min-h-11 rounded-lg px-3 font-bold" onClick={() => window.location.reload()}>إعادة المحاولة</button></div>}
+        {!modelReady && !modelError && <div role="status" className="mb-4 rounded-xl bg-gold/10 px-4 py-3 text-sm">جارٍ تجهيز المستمع… {modelProgress.toLocaleString("ar-EG")}٪</div>}
+        {modelError && <div role="alert" className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-red-700/30 p-3 text-sm"><span>تعذّر تحميل الموديل، تأكد من اتصالك ثم أعد المحاولة</span><button className="min-h-11 rounded-lg px-3 font-bold" onClick={() => { setModelReady(false); setModelProgress(0); setModelError(""); setSelfTestTranscript(""); setSelfTestMs(null); setModelAttempt((attempt) => attempt + 1); }}>إعادة المحاولة</button></div>}
         {micError && <div role="alert" className="mb-4 rounded-xl border border-red-700/30 p-3 text-sm">{micError}</div>}
 
         {(loading || (words.length > 0 && !fontReady)) && <p role="status" className="py-16 text-center text-sm">جارٍ تحميل الصفحة…</p>}
@@ -317,7 +351,27 @@ export function Tasmee3Page() {
       </section>
 
       <p className="mt-4 text-center text-xs leading-6 text-ink-muted dark:text-ink-night-muted">الصوت يُعالَج على جهازك ولا يُرفع إلى أي خادم<br />المدقق آلي وقد يخطئ، ولا يغني عن مراجعة شيخ</p>
-      {debug && <aside className="mt-4 rounded-xl border border-outline bg-surface p-3 text-xs dark:border-outline-night dark:bg-surface-night"><div>Hypothesis: {hypothesis || "—"}</div><div>Inference: {inferenceMs} ms</div><div>Backend: {backend}</div><Link className="mt-2 inline-block underline" href="/tasmee3">إغلاق لوحة التصحيح</Link></aside>}
+      {debug && <aside className="mt-4 rounded-xl border border-outline bg-surface p-3 text-xs dark:border-outline-night dark:bg-surface-night"><div>Hypothesis: {hypothesis || "—"}</div><div>Inference: {inferenceMs} ms</div><div>Self-test: {selfTestStatus || selfTestTranscript || "—"}</div><div>Self-test inference: {selfTestMs === null ? "—" : `${selfTestMs} ms`}</div><div>Backend: {backend}</div>{modelError && <div className="mt-2 text-red-700 dark:text-red-300">Model error: {modelError}</div>}<Link className="mt-2 inline-block underline" href="/tasmee3">إغلاق لوحة التصحيح</Link></aside>}
     </div>
   );
+}
+
+async function loadSelfTestAudio(): Promise<Float32Array | null> {
+  const debug = new URLSearchParams(window.location.search).get("debug") === "1";
+  const response = await fetch(`/api/tasmee3/selftest${debug ? "?debug=1" : ""}`);
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Self-test audio request failed: ${response.status}`);
+  const context = new AudioContext();
+  try {
+    const decoded = await context.decodeAudioData(await response.arrayBuffer());
+    const source = decoded.getChannelData(0);
+    const sampleCount = Math.min(16000 * 8, Math.floor(source.length * 16000 / decoded.sampleRate));
+    const result = new Float32Array(sampleCount);
+    for (let index = 0; index < sampleCount; index += 1) {
+      result[index] = source[Math.floor(index * decoded.sampleRate / 16000)] ?? 0;
+    }
+    return result;
+  } finally {
+    await context.close();
+  }
 }

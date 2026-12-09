@@ -4,12 +4,13 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
-    "build": "next build --webpack",
+    "build": "npm run check:model && next build --webpack",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:takes": "vitest run test/takes"
+    "test:takes": "vitest run test/takes",
+    "check:model": "node scripts/check-model.mjs"
   },
   "dependencies": {
     "@huggingface/transformers": "4.3.2",
