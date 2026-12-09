@@ -181,7 +181,10 @@ export function useTilawaEngine({ onSignal, onMistake, onJudge, onProgress, onEv
             engineRef.current = engine;
             setInfo(`${engine.model.id} · ${engine.model.tier ?? "lite"} · ${engine.model.backend}`);
           }
-          const policy: SessionPolicy = { confirm: { after: "delay", ms: 2500 } };
+          // A word is not held back by a fixed timer: the checker resolves a suspicion as soon as
+          // the next word's evidence arrives, so a word he clearly said appears at once and one he
+          // clearly did not is rejected at once, instead of both waiting the same 2.5 s.
+          const policy: SessionPolicy = { confirm: { after: "next-word" } };
           const session = engine.startMemorization({ surah, fromAyah, toAyah }, policy);
           sessionRef.current = session;
           session.subscribe(handle);

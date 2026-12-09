@@ -176,6 +176,7 @@ export function MushafReciter() {
   const [waiting, setWaiting] = useState(false);
   const [pending, setPending] = useState<EngineWord | null>(null);
   const lastHeardRef = useRef(0);
+  const fitAtRef = useRef(0);
   const pendingRef = useRef<EngineWord | null>(null);
   const passedRef = useRef(false);
   // What the checker has said about each word, and whether it called it wrong.
@@ -290,6 +291,7 @@ export function MushafReciter() {
       lockAtRef.current.delete(key);
     }
     log(`settle ${word.ayah}:${word.word}`);
+    fitAtRef.current = 0;
     blockedRef.current.delete(key);
     rejectedRef.current = null;
     passedRef.current = false;
@@ -375,6 +377,10 @@ export function MushafReciter() {
           setWaiting(true);
           return;
         }
+        // Enough evidence for this word: the span covers it, the tracker is locked and the fit is
+        // close. It is committed here and now rather than at the next word or on a timer; the
+        // fallback below finishes it if the audio stops on this word.
+        if (fit.state === "locked" && fit.per <= FIT_PER_MAX) fitAtRef.current = Date.now();
       }
 
       // Words he said as another place go dark again, as the engine instructs.
@@ -469,10 +475,10 @@ export function MushafReciter() {
         setHeardLines(new Map(heardLinesRef.current));
       }
       if (!error) return;
-      blockedRef.current.add(key);
-      // A suspicion is enough to keep the word dark; only a final verdict takes back
-      // a word the page has already shown.
+      // A suspicion no longer holds the word back: the page paints a word as soon as the fit says
+      // he said it, and a verdict that lands later takes it back. Only a final verdict blocks it.
       if (state === "suspected") return;
+      blockedRef.current.add(key);
       retract(location);
     },
     [retract],
@@ -561,9 +567,21 @@ export function MushafReciter() {
         return;
       }
       if (Date.now() - lastHeardRef.current > 2600) setWaiting(true);
+      // Short fallback: a word whose fit was sufficient still settles when no further audio
+      // arrives, so it never sits dark waiting for a next word that does not come.
+      if (engine === "tilawa" && fitAtRef.current && Date.now() - fitAtRef.current > 700) {
+        fitAtRef.current = 0;
+        const list = passageWords(startAyahRef.current, words);
+        const due = nextDue(saidRef.current, list);
+        if (due) {
+          log(`fast ${due.ayah}:${due.word} (fit settled)`);
+          settle(due);
+          setWaiting(false);
+        }
+      }
     }, 300);
     return () => clearInterval(id);
-  }, [engine, listening, log]);
+  }, [engine, listening, log, settle, words]);
 
 
   // A word he says again leaves no new position behind: the phoneme stream is where the retry
