@@ -33,6 +33,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // a section stays selected on every route under it: /quran, /quran/tajweed,
   // and the surah reader, which lives on /quran with a page query
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
+  // the approved Home design owns the phone chrome on the home route only; every
+  // other route keeps the header and bar it had
+  const isHome = pathname === "/";
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => setSettings(getSettings()));
@@ -89,19 +92,37 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      <header className="sticky top-0 z-20 bg-surface-canvas/90 backdrop-blur dark:bg-surface-night-canvas/90 lg:hidden">
-        <div className="mx-auto flex h-12 max-w-2xl items-center justify-between px-[18px]">
-          <Link href="/" aria-label="سعي، الرئيسية">
-            <Logo className="size-8 shadow-[0_6px_14px_-8px_rgba(11,60,73,0.6)]" />
-          </Link>
-          <div className="flex items-center gap-0.5">
-            <Link href="/settings" aria-label="الإعدادات" className="grid size-9 place-items-center rounded-full text-ink-muted transition hover:bg-surface-paper dark:text-ink-night-muted dark:hover:bg-surface-night-high"><Icon name="settings" className="size-5" /></Link>
-            <ThemeButton theme={theme} toggleTheme={toggleTheme} compact />
+      {isHome ? (
+        <header className="sticky top-0 z-20 bg-surface-canvas/90 backdrop-blur dark:bg-surface-night-canvas/90 lg:hidden">
+          <div className="mx-auto flex h-12 max-w-2xl items-center justify-between px-[18px]">
+            <Link href="/" aria-label="سعي، الرئيسية">
+              <Logo className="size-8 shadow-[0_6px_14px_-8px_rgba(11,60,73,0.6)]" />
+            </Link>
+            <div className="flex items-center gap-0.5">
+              <Link href="/settings" aria-label="الإعدادات" className="grid size-9 place-items-center rounded-full text-ink-muted transition hover:bg-surface-paper dark:text-ink-night-muted dark:hover:bg-surface-night-high"><Icon name="sliders" className="size-5" /></Link>
+              <ThemeButton theme={theme} toggleTheme={toggleTheme} compact small />
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
+      ) : (
+        <header className="sticky top-0 z-20 border-b border-outline bg-surface/95 px-4 py-3 backdrop-blur dark:border-outline-night dark:bg-surface-night/95 lg:hidden">
+          <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between">
+            <div className="min-w-0">
+              <Link href="/" className="flex items-center gap-2.5" aria-label="سعي، الرئيسية">
+                <Logo className="size-10 shrink-0" />
+                <span className="font-brand text-2xl font-bold leading-none text-primary-900 dark:text-primary-300">سعي</span>
+              </Link>
+            </div>
+            <div className="flex items-center gap-1">
+              <Link href="/settings" aria-label="الإعدادات" className="grid size-11 place-items-center rounded-full text-ink-muted hover:bg-surface-canvas dark:text-ink-night-muted dark:hover:bg-surface-night-high"><Icon name="settings" className="size-5" /></Link>
+              <ThemeButton theme={theme} toggleTheme={toggleTheme} compact />
+            </div>
+            <div className="mt-1 w-full text-xs text-ink-muted dark:text-ink-night-muted">{settings.location.name} · <HijriDate inline timezone={settings.location.timezone} /></div>
+          </div>
+        </header>
+      )}
 
-      <div className="pb-28 lg:ms-[17rem] lg:pb-0">
+      <div className={`${isHome ? "pb-28" : "pb-24"} lg:ms-[17rem] lg:pb-0`}>
         <header className="hidden h-[4.5rem] items-center justify-between border-b border-outline bg-surface px-8 dark:border-outline-night dark:bg-surface-night lg:flex">
           <div className="flex items-center gap-2 text-sm text-ink-muted dark:text-ink-night-muted">
             <Icon name="location" className="size-[18px] text-gold" />
@@ -117,17 +138,31 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
 
-      <nav aria-label="التنقل الرئيسي" className="home-nav lg:hidden">
-        {navigation.map((item) => {
-          const active = isActive(item.href);
-          return (
-            <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className="home-nav-item">
-              <span className="home-nav-ind"><Icon name={item.icon} className="size-6" /></span>
-              <span className="whitespace-nowrap">{item.short}</span>
-            </Link>
-          );
-        })}
-      </nav>
+      {isHome ? (
+        <nav aria-label="التنقل الرئيسي" className="home-nav lg:hidden">
+          {navigation.map((item) => {
+            const active = isActive(item.href);
+            return (
+              <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className="home-nav-item">
+                <span className="home-nav-ind"><Icon name={item.icon} className="size-6" /></span>
+                <span className="whitespace-nowrap">{item.short}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      ) : (
+        <nav aria-label="التنقل الرئيسي" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-outline bg-surface/95 px-1 pb-[max(env(safe-area-inset-bottom),0.25rem)] pt-1.5 backdrop-blur dark:border-outline-night dark:bg-surface-night/95 lg:hidden">
+          {navigation.map((item) => {
+            const active = isActive(item.href);
+            return (
+              <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={`flex min-h-[3.5rem] flex-col items-center justify-start gap-1 rounded-xl pt-2 text-center text-[10px] font-semibold ${active ? "text-primary-700 dark:text-primary-300" : "text-ink-muted dark:text-ink-night-muted"}`}>
+                <Icon name={item.icon} className="size-5" />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      )}
     </div>
   );
 }
@@ -143,9 +178,9 @@ function HijriDate({ inline = false, timezone = "Africa/Cairo" }: { inline?: boo
   return <span className={inline ? "text-xs text-ink-muted dark:text-ink-night-muted" : "text-xs text-ink-muted dark:text-ink-night-muted"}>{date}</span>;
 }
 
-function ThemeButton({ theme, toggleTheme, compact = false }: { theme: "light" | "dark"; toggleTheme: () => void; compact?: boolean }) {
+function ThemeButton({ theme, toggleTheme, compact = false, small = false }: { theme: "light" | "dark"; toggleTheme: () => void; compact?: boolean; small?: boolean }) {
   return (
-    <button type="button" onClick={toggleTheme} aria-label={theme === "light" ? "تفعيل الوضع الداكن" : "تفعيل الوضع الفاتح"} className={compact ? "grid size-9 place-items-center rounded-full text-ink-muted hover:bg-surface-canvas dark:text-ink-night-muted dark:hover:bg-surface-night-high" : "flex min-h-11 w-full items-center gap-3 rounded-xl px-4 text-sm text-ink-muted transition hover:bg-surface-canvas dark:text-ink-night-muted dark:hover:bg-surface-night-high"}>
+    <button type="button" onClick={toggleTheme} aria-label={theme === "light" ? "تفعيل الوضع الداكن" : "تفعيل الوضع الفاتح"} className={compact ? `${small ? "size-9" : "size-11"} grid place-items-center rounded-full text-ink-muted hover:bg-surface-canvas dark:text-ink-night-muted dark:hover:bg-surface-night-high` : "flex min-h-11 w-full items-center gap-3 rounded-xl px-4 text-sm text-ink-muted transition hover:bg-surface-canvas dark:text-ink-night-muted dark:hover:bg-surface-night-high"}>
       <Icon name={theme === "light" ? "moon" : "sun"} className="size-5" />
       {!compact && <span>{theme === "light" ? "الوضع الداكن" : "الوضع الفاتح"}</span>}
     </button>

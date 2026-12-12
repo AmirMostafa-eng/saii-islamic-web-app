@@ -195,8 +195,8 @@ export function HomeDashboard() {
   const shortcuts = [
     { href: "/listen", title: "الصوتيات", sub: "الاستماع للقرآن", icon: "play" as const, gold: false },
     { href: `/azkar?period=${azkarPeriod}`, title: `أذكار ${azkarLabel}`, sub: "الورد اليومي", icon: "sparkles" as const, gold: true },
-    { href: "/names", title: "الأسماء الحسنى", sub: "٩٩ اسمًا", icon: "star" as const, gold: true },
-    { href: "/zakat", title: "حساب الزكاة", sub: "المال والنصاب", icon: "sparkles" as const, gold: false },
+    { href: "/names", title: "الأسماء الحسنى", sub: "٩٩ اسمًا", icon: "star8" as const, gold: true },
+    { href: "/zakat", title: "حساب الزكاة", sub: "المال والنصاب", icon: "coins" as const, gold: false },
     { href: "/seerah", title: "السيرة النبوية", sub: "محطات من حياته ﷺ", icon: "book" as const, gold: false },
     { href: "/qibla", title: "القبلة", sub: `${formatBearing(qibla.bearing)}° ${compassLabel(qibla.bearing)}`, icon: "compass" as const, gold: true },
   ];
@@ -341,7 +341,7 @@ export function HomeDashboard() {
               aria-label={lastRead ? "تابع القراءة" : "ابدأ القراءة"}
               className="grid size-6 shrink-0 place-items-center rounded-full bg-primary-900 text-white transition hover:bg-primary-700 dark:bg-primary-300 dark:text-primary-900 lg:size-8"
             >
-              <Icon name="arrow" className="size-3 lg:size-4" />
+              <Icon name="arrowLeft" className="size-3 lg:size-4" />
             </Link>
           </div>
         </section>
@@ -351,7 +351,7 @@ export function HomeDashboard() {
             <Link
               key={item.href}
               href={item.href}
-              className="flex min-h-[51px] flex-row-reverse items-center justify-between gap-1 rounded-[15px] border border-outline bg-surface px-[7px] py-[9px] shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night dark:hover:border-primary-500 lg:min-h-[78px] lg:gap-3 lg:rounded-[18px] lg:px-4 lg:py-4"
+              className="flex min-h-[51px] items-center justify-between gap-1 rounded-[15px] border border-outline bg-surface px-[7px] py-[9px] shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night dark:hover:border-primary-500 lg:min-h-[78px] lg:gap-3 lg:rounded-[18px] lg:px-4 lg:py-4"
             >
               <span
                 className={`grid size-[23px] shrink-0 place-items-center rounded-full lg:size-9 ${
