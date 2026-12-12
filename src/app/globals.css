@@ -116,7 +116,6 @@ a:focus-visible {
    blocks for the desktop layout that keeps the app's sidebar.
    ===================================================================== */
 :root {
-  --home-ground: radial-gradient(120% 70% at 50% 0%, #FBF6E8 0%, #F8F2E2 55%, #F6EFDC 100%);
   --home-hero: #08222A;
   --home-hero-rim: rgba(232, 176, 74, 0.42);
   --home-arch-rim: rgba(232, 176, 74, 0.8);
@@ -132,17 +131,12 @@ a:focus-visible {
 }
 
 html.dark {
-  --home-ground: radial-gradient(120% 70% at 50% 0%, #0C2530 0%, #071A20 55%, #071A20 100%);
   --home-hero: #06171D;
   --home-hero-rim: rgba(232, 176, 74, 0.45);
   --home-arch-rim: rgba(232, 176, 74, 0.72);
   --home-scrim: linear-gradient(180deg, rgba(2, 9, 12, 0.45) 0%, rgba(2, 9, 12, 0.62) 50%, rgba(2, 9, 12, 0.84) 100%);
   --home-rail: #33697A;
   --home-track: #15404D;
-}
-
-.home-ground {
-  background: var(--home-ground);
 }
 
 /* ---- mihrab hero ---- */

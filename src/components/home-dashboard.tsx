@@ -220,7 +220,7 @@ export function HomeDashboard() {
   ];
 
   return (
-    <div className="home-ground -mx-4 -my-6 px-[18px] pb-28 pt-2 sm:-mx-6 lg:mx-0 lg:my-0 lg:px-0 lg:pb-0 lg:pt-0">
+    <div className="-mx-4 -my-6 px-[18px] pb-28 pt-2 sm:-mx-6 lg:mx-0 lg:my-0 lg:px-0 lg:pb-0 lg:pt-0">
       <div className="lg:mx-auto lg:max-w-[1120px]">
       {/* phone: the location pill sits under the header, as in the approved design */}
       <div className="flex justify-center pb-2 lg:hidden">
