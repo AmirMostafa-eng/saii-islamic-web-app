@@ -248,7 +248,7 @@ html.dark {
 .home-nav-item .home-nav-ind {
   display: grid;
   place-items: center;
-  width: 52px;
+  width: 40px;
   height: 30px;
   border-radius: 15px;
 }
