@@ -108,3 +108,160 @@ a:focus-visible {
   from { opacity: 0; transform: rotateY(62deg); }
   to { opacity: 1; transform: rotateY(0deg); }
 }
+
+/* =====================================================================
+   Home — approved light design
+   Sizes follow the approved mockup 1:1 on a phone (the mockup canvas is
+   412dp wide, so 1 mockup px = 1 CSS px here). The lg rules widen the same
+   blocks for the desktop layout that keeps the app's sidebar.
+   ===================================================================== */
+:root {
+  --home-ground: radial-gradient(120% 70% at 50% 0%, #FBF6E8 0%, #F8F2E2 55%, #F6EFDC 100%);
+  --home-hero: #08222A;
+  --home-hero-rim: rgba(232, 176, 74, 0.42);
+  --home-arch-rim: rgba(232, 176, 74, 0.8);
+  --home-scrim: linear-gradient(180deg, rgba(6, 26, 33, 0.4) 0%, rgba(6, 26, 33, 0.58) 50%, rgba(6, 26, 33, 0.8) 100%);
+  --home-rail: #D2C49C;
+  --home-nav: #0B2B34;
+  --home-nav-rim: rgba(232, 176, 74, 0.45);
+  --home-nav-ink: #F6EFDC;
+  --home-nav-idle: rgba(246, 239, 220, 0.66);
+  --home-gold-bar: linear-gradient(90deg, #C98F2E, #E8B04A);
+  --home-teal-bar: linear-gradient(90deg, #1F7488, #3C93A8);
+  --home-track: #EDE6D4;
+}
+
+html.dark {
+  --home-ground: radial-gradient(120% 70% at 50% 0%, #0C2530 0%, #071A20 55%, #071A20 100%);
+  --home-hero: #06171D;
+  --home-hero-rim: rgba(232, 176, 74, 0.45);
+  --home-arch-rim: rgba(232, 176, 74, 0.72);
+  --home-scrim: linear-gradient(180deg, rgba(2, 9, 12, 0.45) 0%, rgba(2, 9, 12, 0.62) 50%, rgba(2, 9, 12, 0.84) 100%);
+  --home-rail: #33697A;
+  --home-track: #15404D;
+}
+
+.home-ground {
+  background: var(--home-ground);
+}
+
+/* ---- mihrab hero ---- */
+.home-hero {
+  position: relative;
+  overflow: hidden;
+  background: var(--home-hero);
+  border: 1px solid var(--home-hero-rim);
+  border-radius: 118px 118px 20px 20px;
+  box-shadow: 0 18px 32px -26px rgba(11, 60, 73, 0.9);
+}
+
+.home-hero-photo,
+.home-hero-scrim,
+.home-hero-arch {
+  position: absolute;
+  pointer-events: none;
+}
+
+.home-hero-photo {
+  inset: 0;
+  background-image: url("/images/ph-mihrab.png");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.home-hero-scrim {
+  inset: 0;
+  background: var(--home-scrim);
+}
+
+.home-hero-arch {
+  inset: 6px;
+  border: 1.2px solid var(--home-arch-rim);
+  border-radius: 112px 112px 15px 15px;
+}
+
+@media (min-width: 1024px) {
+  .home-hero {
+    border-radius: 150px 150px 22px 22px;
+  }
+  .home-hero-arch {
+    inset: 7px;
+    border-radius: 144px 144px 17px 17px;
+  }
+}
+
+/* ---- prayer timeline ---- */
+.home-rail {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+}
+
+.home-rail::before {
+  content: "";
+  position: absolute;
+  top: 25px;
+  right: 5%;
+  left: 5%;
+  height: 1px;
+  background: var(--home-rail);
+}
+
+@media (min-width: 1024px) {
+  .home-rail::before {
+    top: 30px;
+  }
+}
+
+/* ---- floating capsule nav (phone) ---- */
+.home-nav {
+  position: fixed;
+  left: 14px;
+  right: 14px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: center;
+  height: 66px;
+  border-radius: 33px;
+  background: var(--home-nav);
+  border: 1px solid var(--home-nav-rim);
+  box-shadow: 0 14px 28px -18px rgba(11, 43, 52, 0.85), 0 3px 8px -4px rgba(11, 43, 52, 0.22);
+}
+
+.home-nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 65px;
+  font-size: 9.5px;
+  font-weight: 500;
+  line-height: 12px;
+  color: var(--home-nav-idle);
+  text-decoration: none;
+}
+
+.home-nav-item .home-nav-ind {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 30px;
+  border-radius: 15px;
+}
+
+.home-nav-item[aria-current="page"] {
+  color: var(--home-nav-ink);
+  font-weight: 700;
+}
+
+.home-nav-item[aria-current="page"] .home-nav-ind {
+  background: var(--home-nav-ink);
+}
+
+.home-nav-item[aria-current="page"] svg {
+  color: #0B3C49;
+}
