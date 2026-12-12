@@ -189,7 +189,6 @@ export function HomeDashboard() {
   const nextTime = schedule ? splitPeriod(formatPrayerTime(schedule.next.dateTime, settings.location.timezone)) : null;
   const previousTime = progress ? splitPeriod(formatPrayerTime(progress.previous.dateTime, settings.location.timezone)) : null;
   const qibla = localQibla(settings.location);
-  const readPercent = lastRead ? Math.min(100, Math.max(2, Math.round((lastRead.page / 604) * 100))) : 0;
   const methodName = calculationMethodName(settings.calcMethod);
 
   const shortcuts = [
@@ -313,7 +312,12 @@ export function HomeDashboard() {
           })}
         </section>
 
-        <section className="rounded-[22px] border border-outline bg-surface px-3 pb-[9px] pt-[10px] shadow-calm dark:border-outline-night dark:bg-surface-night lg:px-6 lg:py-5">
+        {/* the whole card is the link: no progress bar and no arrow button */}
+        <Link
+          href={lastRead ? `/quran?verse=${encodeURIComponent(lastRead.verseKey)}&page=${lastRead.page}` : "/quran?surah=1"}
+          aria-label={lastRead ? `تابع القراءة من ${prayerTitle(lastRead)}` : "ابدأ القراءة من سورة الفاتحة"}
+          className="block rounded-[22px] border border-outline bg-surface px-3 pb-[9px] pt-[10px] shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night dark:hover:border-primary-500 lg:px-6 lg:py-5"
+        >
           <div className="flex items-center justify-between gap-2">
             <span className="rounded-full border border-[#EFE0BE] bg-gold-light px-2 py-0.5 text-[9px] font-bold tracking-[0.1px] text-gold dark:border-outline-night dark:bg-surface-night-high dark:text-primary-300 lg:px-3 lg:py-1 lg:text-[11px]">
               {lastRead ? "آخر قراءة" : "ابدأ التلاوة"}
@@ -331,20 +335,10 @@ export function HomeDashboard() {
               {lastRead ? "افتح المصحف لتكمل من حيث توقفت." : "ابدأ تلاوتك من أول المصحف، واحفظ موضعك لتعود إليه."}
             </p>
           )}
-          <div className="mt-1 flex items-center gap-2 lg:mt-3 lg:gap-3">
-            <div className="h-[3.5px] flex-1 overflow-hidden rounded-full" style={{ background: "var(--home-track)" }}>
-              <div className="h-full rounded-full" style={{ width: `${readPercent}%`, background: "var(--home-teal-bar)" }} />
-            </div>
-            <span className="text-[9px] text-ink-muted dark:text-ink-night-muted lg:text-[12px]">{lastRead ? `صفحة ${lastRead.page}` : ""}</span>
-            <Link
-              href={lastRead ? `/quran?verse=${encodeURIComponent(lastRead.verseKey)}&page=${lastRead.page}` : "/quran?surah=1"}
-              aria-label={lastRead ? "تابع القراءة" : "ابدأ القراءة"}
-              className="grid size-6 shrink-0 place-items-center rounded-full bg-primary-900 text-white transition hover:bg-primary-700 dark:bg-primary-300 dark:text-primary-900 lg:size-8"
-            >
-              <Icon name="arrowLeft" className="size-3 lg:size-4" />
-            </Link>
-          </div>
-        </section>
+          {lastRead ? (
+            <span className="mt-1 block text-[9px] text-ink-muted dark:text-ink-night-muted lg:mt-3 lg:text-[12px]">صفحة {lastRead.page}</span>
+          ) : null}
+        </Link>
 
         <section className="grid auto-rows-fr grid-cols-3 gap-[7px] lg:gap-4" aria-label="اختصاراتك اليومية">
           {shortcuts.map((item) => (
