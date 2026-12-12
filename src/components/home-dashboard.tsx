@@ -56,12 +56,14 @@ export function HomeDashboard() {
     if (now === null || !todayDate) return null;
     const day = apiDay?.date === todayDate ? apiDay : localPrayerDay(settings.location, settings, todayDate);
     const next = day.entries.find((entry) => entry.isPrayer && entry.dateTime.getTime() > now);
-    if (next) return { rows: day.entries, next, source: day.source };
+    if (next) return { rows: day.entries, next, nextDate: todayDate, source: day.source };
     const [year, month, date] = todayDate.split("-").map(Number);
     const tomorrow = new Date(Date.UTC(year, month - 1, date + 1));
     const tomorrowDate = `${tomorrow.getUTCFullYear()}-${String(tomorrow.getUTCMonth() + 1).padStart(2, "0")}-${String(tomorrow.getUTCDate()).padStart(2, "0")}`;
     const tomorrowSchedule = localPrayerDay(settings.location, settings, tomorrowDate);
-    return { rows: day.entries, next: tomorrowSchedule.entries[0], source: day.source };
+    // after Isha the next prayer is tomorrow's Fajr: the countdown still runs to it, but
+    // no row of today's day is marked as the next one until the clock passes midnight
+    return { rows: day.entries, next: tomorrowSchedule.entries[0], nextDate: tomorrowDate, source: day.source };
   }, [apiDay, now, settings, todayDate]);
 
   const progress = useMemo(() => {
@@ -69,17 +71,19 @@ export function HomeDashboard() {
     const day = apiDay?.date === todayDate ? apiDay : localPrayerDay(settings.location, settings, todayDate);
     const prayers = day.entries.filter((entry) => entry.isPrayer && entry.dateTime.getTime() <= now);
     let previous = prayers[prayers.length - 1];
+    let previousDate = todayDate;
     if (!previous) {
       const [year, month, date] = todayDate.split("-").map(Number);
       const y = new Date(Date.UTC(year, month - 1, date - 1));
       const yesterdayDate = `${y.getUTCFullYear()}-${String(y.getUTCMonth() + 1).padStart(2, "0")}-${String(y.getUTCDate()).padStart(2, "0")}`;
       const yesterday = localPrayerDay(settings.location, settings, yesterdayDate).entries.filter((entry) => entry.isPrayer);
       previous = yesterday[yesterday.length - 1];
+      previousDate = yesterdayDate;
     }
     const start = previous.dateTime.getTime();
     const end = schedule.next.dateTime.getTime();
     const percent = Math.min(100, Math.max(0, Math.round(((now - start) / (end - start)) * 100)));
-    return { previous, percent };
+    return { previous, previousDate, percent };
   }, [apiDay, now, schedule, settings, todayDate]);
 
   useEffect(() => {
@@ -174,18 +178,33 @@ export function HomeDashboard() {
         year: "numeric",
         timeZone: settings.location.timezone,
       }).format(now);
-  const heroDate = now === null
+  // the date under the next prayer is that prayer's own day, so a Fajr that belongs to
+  // tomorrow is never shown under today's date
+  const heroMoment = schedule ? schedule.next.dateTime.getTime() : now;
+  const heroDate = heroMoment === null
     ? ""
     : new Intl.DateTimeFormat("ar-EG", {
         weekday: "long",
         day: "numeric",
         month: "long",
         timeZone: settings.location.timezone,
-      }).format(now);
+      }).format(heroMoment);
+  const heroHijriDate = heroMoment === null
+    ? ""
+    : new Intl.DateTimeFormat("ar-EG-u-ca-islamic-umalqura", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: settings.location.timezone,
+      }).format(heroMoment);
   const hour = now === null ? 12 : Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hour12: false, timeZone: settings.location.timezone }).format(now)) % 24;
   const azkarPeriod = hour < 12 ? "morning" : "evening";
   const azkarLabel = hour < 12 ? "الصباح" : "المساء";
   const currentKey = progress?.previous.key;
+  // a prayer is only marked inside the day it belongs to: after Isha nothing of today is
+  // "next", and past midnight yesterday's Isha is no longer "current"
+  const currentIsToday = progress?.previousDate === todayDate;
+  const nextIsToday = schedule?.nextDate === todayDate;
   const nextTime = schedule ? splitPeriod(formatPrayerTime(schedule.next.dateTime, settings.location.timezone)) : null;
   const previousTime = progress ? splitPeriod(formatPrayerTime(progress.previous.dateTime, settings.location.timezone)) : null;
   const qibla = localQibla(settings.location);
@@ -252,7 +271,7 @@ export function HomeDashboard() {
               </p>
               <p className="mt-[3px] text-[9.5px] tracking-[0.1px] text-[#BCD3D8] lg:text-[11px]">
                 {heroDate}
-                {hijriDate ? ` · ${hijriDate}` : ""}
+                {heroHijriDate ? ` · ${heroHijriDate}` : ""}
               </p>
             </div>
             <div className="mt-auto px-1.5">
@@ -273,8 +292,8 @@ export function HomeDashboard() {
 
         <section className="home-rail" aria-label="مواقيت اليوم">
           {(schedule?.rows ?? prayerDefinitions.map((row) => ({ ...row, dateTime: new Date(), isPrayer: row.key !== "sunrise" }))).map((row) => {
-            const isNext = row.key === schedule?.next.key;
-            const isCurrent = !isNext && row.key === currentKey;
+            const isNext = nextIsToday && row.key === schedule?.next.key;
+            const isCurrent = !isNext && currentIsToday && row.key === currentKey;
             const isSunrise = row.key === "sunrise";
             const time = schedule ? formatPrayerTime(row.dateTime, settings.location.timezone) : "--:--";
             return (
