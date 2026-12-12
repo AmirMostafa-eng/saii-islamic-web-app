@@ -248,13 +248,13 @@ export function HomeDashboard() {
           <div className="home-hero-photo" aria-hidden="true" />
           <div className="home-hero-scrim" aria-hidden="true" />
           <div className="home-hero-arch" aria-hidden="true" />
-          <div className="relative flex h-[196px] flex-col px-[26px] pb-3 pt-[34px] lg:h-[248px] lg:px-14 lg:pb-6 lg:pt-14">
+          <div className="relative flex h-[196px] flex-col px-[26px] pb-3 pt-[34px] lg:h-auto lg:min-h-[248px] lg:px-14 lg:pb-6 lg:pt-14">
             <div className="flex items-center justify-between px-4 lg:px-2">
-              <span className="flex items-center gap-1.5 text-[10px] font-medium text-[#F3EBD6]">
+              <span className="flex items-center gap-1.5 text-[10px] font-medium text-[#F3EBD6] lg:text-[clamp(11px,1.05vw,15px)]">
                 <span className="size-1.5 rounded-full bg-white shadow-[0_0_0_3px_rgba(255,255,255,0.18)]" />
                 الصلاة القادمة
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full border border-white/30 bg-white/10 px-2 py-[3px] text-[9.5px] font-medium text-white">
+              <span className="inline-flex items-center gap-1 rounded-full border border-white/30 bg-white/10 px-2 py-[3px] text-[9.5px] font-medium text-white lg:text-[clamp(11px,1.05vw,15px)]">
                 <Icon name="clock" className="size-[11px]" />
                 متبقي
                 <b className="font-bold tracking-[0.4px]" dir="ltr" aria-live="off">
@@ -263,19 +263,19 @@ export function HomeDashboard() {
               </span>
             </div>
             <div className="mt-1 text-center">
-              <h2 id="hero-prayer-title" className="text-[29px] font-bold leading-[1.2] tracking-[-0.4px] text-white lg:text-[38px]">
+              <h2 id="hero-prayer-title" className="text-[29px] font-bold leading-[1.2] tracking-[-0.4px] text-white lg:text-[clamp(38px,3.7vw,52px)]">
                 {schedule?.next.label ?? "مواقيت اليوم"}
               </h2>
-              <p className="text-[19px] font-bold leading-tight text-[#F8DE9A] lg:text-[24px]">
-                <span dir="ltr">{nextTime?.time ?? "--:--"}</span> <span className="text-[12px] lg:text-[14px]">{nextTime?.period}</span>
+              <p className="text-[19px] font-bold leading-tight text-[#F8DE9A] lg:text-[clamp(24px,2.35vw,33px)]">
+                <span dir="ltr">{nextTime?.time ?? "--:--"}</span> <span className="text-[12px] lg:text-[clamp(14px,1.4vw,19px)]">{nextTime?.period}</span>
               </p>
-              <p className="mt-[3px] text-[9.5px] tracking-[0.1px] text-[#BCD3D8] lg:text-[11px]">
+              <p className="mt-[3px] text-[9.5px] tracking-[0.1px] text-[#BCD3D8] lg:text-[clamp(11px,1.05vw,15px)]">
                 {heroDate}
                 {heroHijriDate ? ` · ${heroHijriDate}` : ""}
               </p>
             </div>
             <div className="mt-auto px-1.5">
-              <div className="flex items-center justify-between text-[9px] text-[#C9DDE1] lg:text-[11px]">
+              <div className="flex items-center justify-between text-[9px] text-[#C9DDE1] lg:text-[clamp(11px,1.05vw,15px)]">
                 <span>
                   {progress?.previous.label} <b className="font-medium" dir="ltr">{previousTime?.time}</b>
                 </span>
