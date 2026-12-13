@@ -248,13 +248,13 @@ export function HomeDashboard() {
           <div className="home-hero-photo" aria-hidden="true" />
           <div className="home-hero-scrim" aria-hidden="true" />
           <div className="home-hero-arch" aria-hidden="true" />
-          <div className="relative flex h-[196px] flex-col px-[26px] pb-3 pt-[34px] lg:h-auto lg:min-h-[248px] lg:px-14 lg:pb-6 lg:pt-14">
+          <div className="relative flex h-[196px] flex-col px-[26px] pb-3 pt-[34px] lg:h-auto lg:min-h-[248px] lg:px-14 lg:pb-3 lg:pt-14">
             <div className="flex items-center justify-between px-4 lg:px-2">
-              <span className="flex items-center gap-1.5 text-[10px] font-medium text-[#F3EBD6] lg:text-[clamp(13px,1.5vw,22px)]">
+              <span className="flex items-center gap-1.5 text-[10px] font-medium text-[#F3EBD6] lg:text-[clamp(13.5px,1.3vw,16px)]">
                 <span className="size-1.5 rounded-full bg-white shadow-[0_0_0_3px_rgba(255,255,255,0.18)] lg:size-2" />
                 الصلاة القادمة
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full border border-white/30 bg-white/10 px-2 py-[3px] text-[9.5px] font-medium text-white lg:gap-1.5 lg:px-3 lg:py-1 lg:text-[clamp(13px,1.45vw,21px)]">
+              <span className="inline-flex items-center gap-1 rounded-full border border-white/30 bg-white/10 px-2 py-[3px] text-[9.5px] font-medium text-white lg:gap-1.5 lg:px-3 lg:py-0.5 lg:text-[clamp(13px,1.25vw,15.5px)]">
                 <Icon name="clock" className="size-[11px]" />
                 متبقي
                 <b className="font-bold tracking-[0.4px]" dir="ltr" aria-live="off">
@@ -263,19 +263,19 @@ export function HomeDashboard() {
               </span>
             </div>
             <div className="mt-1 text-center">
-              <h2 id="hero-prayer-title" className="text-[29px] font-bold leading-[1.2] tracking-[-0.4px] text-white lg:text-[clamp(42px,4.1vw,60px)]">
+              <h2 id="hero-prayer-title" className="text-[29px] font-bold leading-[1.2] tracking-[-0.4px] text-white lg:text-[clamp(40px,3.55vw,44px)]">
                 {schedule?.next.label ?? "مواقيت اليوم"}
               </h2>
-              <p className="text-[19px] font-bold leading-tight text-[#F8DE9A] lg:text-[clamp(28px,2.6vw,39px)]">
-                <span dir="ltr">{nextTime?.time ?? "--:--"}</span> <span className="text-[12px] lg:text-[clamp(16px,1.6vw,23px)]">{nextTime?.period}</span>
+              <p className="text-[19px] font-bold leading-tight text-[#F8DE9A] lg:text-[clamp(26px,2.25vw,28px)]">
+                <span dir="ltr">{nextTime?.time ?? "--:--"}</span> <span className="text-[12px] lg:text-[clamp(15px,1.3vw,16px)]">{nextTime?.period}</span>
               </p>
-              <p className="mt-[3px] text-[9.5px] tracking-[0.1px] text-[#BCD3D8] lg:mt-1 lg:text-[clamp(13px,1.45vw,21px)]">
+              <p className="mt-[3px] text-[9.5px] tracking-[0.1px] text-[#BCD3D8] lg:mt-1 lg:text-[clamp(13.5px,1.2vw,15px)]">
                 {heroDate}
                 {heroHijriDate ? ` · ${heroHijriDate}` : ""}
               </p>
             </div>
             <div className="mt-auto px-1.5">
-              <div className="flex items-center justify-between text-[9px] text-[#C9DDE1] lg:text-[clamp(13px,1.45vw,21px)]">
+              <div className="flex items-center justify-between text-[9px] text-[#C9DDE1] lg:text-[clamp(13px,1.25vw,15px)]">
                 <span>
                   {progress?.previous.label} <b className="font-medium" dir="ltr">{previousTime?.time}</b>
                 </span>
@@ -283,7 +283,7 @@ export function HomeDashboard() {
                   {schedule?.next.label} <b className="font-medium" dir="ltr">{nextTime?.time}</b>
                 </span>
               </div>
-              <div className="mt-[5px] h-1 overflow-hidden rounded-full bg-black/30 lg:mt-2 lg:h-1.5" role="progressbar" aria-valuenow={progress?.percent ?? 0} aria-valuemin={0} aria-valuemax={100}>
+              <div className="mt-[5px] h-1 overflow-hidden rounded-full bg-black/30 lg:mt-[5px] lg:h-[5px]" role="progressbar" aria-valuenow={progress?.percent ?? 0} aria-valuemin={0} aria-valuemax={100}>
                 <div className="h-full rounded-full transition-all duration-700" style={{ width: `${progress?.percent ?? 0}%`, background: "var(--home-gold-bar)" }} />
               </div>
             </div>
