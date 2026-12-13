@@ -45,7 +45,10 @@ export function Tasmee3Page() {
   const [modelError, setModelError] = useState("");
   const [modelAttempt, setModelAttempt] = useState(0);
   const [micError, setMicError] = useState("");
-  const [hiddenAyahs, setHiddenAyahs] = useState<Set<string>>(new Set());
+  const [selectedStartAyah, setSelectedStartAyah] = useState("");
+  const [previewStartAyah, setPreviewStartAyah] = useState(false);
+  const [sessionStartAyah, setSessionStartAyah] = useState("");
+  const [collectedErrors, setCollectedErrors] = useState<Array<{ verseKey: string; ayah: number; word: string; count: number }>>([]);
   const [state, setState] = useState<Tasmee3State>(() => createTasmee3State());
   const [debug] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("debug") === "1");
   const [hypothesis, setHypothesis] = useState("");
@@ -64,7 +67,20 @@ export function Tasmee3Page() {
 
   const words = useMemo(() => flatten(payload), [payload]);
   const ayahs = useMemo(() => [...new Set(words.map((word) => word.verse_key).filter((key): key is string => Boolean(key)))], [words]);
-  const startAyah = useMemo(() => ayahs.find((ayah) => hiddenAyahs.has(ayah)) ?? "", [ayahs, hiddenAyahs]);
+  const startAyah = selectedStartAyah;
+  // Map each rendered word to its index in the expected-words list the engine
+  // uses; rendered words include verse-end markers, expected words do not.
+  const expectedIndexByWord = useMemo(() => {
+    const map = new Map<number, number>();
+    let expectedIndex = 0;
+    words.forEach((word, index) => {
+      if (word.char_type_name === "word" && word.verse_key) {
+        map.set(index, expectedIndex);
+        expectedIndex += 1;
+      }
+    });
+    return map;
+  }, [words]);
   const expected = useMemo(() => buildExpectedWords(payload ? payload as unknown as Parameters<typeof buildExpectedWords>[0] : {}), [payload]);
   useEffect(() => { expectedRef.current = expected; }, [expected]);
 
@@ -76,6 +92,13 @@ export function Tasmee3Page() {
     const safe = Math.max(1, Math.min(604, target));
     setPage(safe);
     saveTasmee3LastPage(safe);
+    setSelectedStartAyah("");
+    setPreviewStartAyah(false);
+    setSessionStartAyah("");
+    try {
+      const saved = window.localStorage.getItem(`sakina:v1:tasmee3:errors:${safe}`);
+      setCollectedErrors(saved ? JSON.parse(saved) as Array<{ verseKey: string; ayah: number; word: string; count: number }> : []);
+    } catch { setCollectedErrors([]); }
     setLoading(true);
     setFontReady(false);
     setPayload(null);
@@ -101,13 +124,6 @@ export function Tasmee3Page() {
     return () => cancelAnimationFrame(frame);
   }, [loadPage]);
 
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      const all = flatten(payload).map((word) => word.verse_key).filter((key): key is string => Boolean(key));
-      setHiddenAyahs(new Set([...new Set(all)]));
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [payload]);
 
   useEffect(() => {
     if (typeof window === "undefined" || typeof Worker === "undefined") {
@@ -196,33 +212,42 @@ export function Tasmee3Page() {
     };
   }, [stopCapture]);
 
-  const resetToSelecting = useCallback((toggledAyah?: string) => {
+  const recordedErrorRef = useRef("");
+  useEffect(() => {
+    if (state.phase !== "stopped") return;
+    stopCapture();
+    if (state.stopReason !== "mistake" || state.redWord === null) return;
+    const word = expected[state.redWord];
+    if (!word) return;
+    const recordKey = `${sessionRef.current}:${state.redWord}`;
+    if (recordedErrorRef.current === recordKey) return;
+    recordedErrorRef.current = recordKey;
+    setCollectedErrors((current) => {
+      const existing = current.find((error) => error.verseKey === word.verseKey && error.word === word.text);
+      const next = existing
+        ? current.map((error) => error === existing ? { ...error, count: error.count + 1 } : error)
+        : [...current, { verseKey: word.verseKey, ayah: word.ayah, word: word.text, count: 1 }];
+      try { window.localStorage.setItem(`sakina:v1:tasmee3:errors:${page}`, JSON.stringify(next)); } catch { /* storage unavailable */ }
+      return next;
+    });
+  }, [state.phase, state.stopReason, state.redWord, expected, page, stopCapture]);
+
+  const resetToSelecting = useCallback(() => {
     stopCapture();
     sessionRef.current += 1;
     setState((current) => tasmee3Reducer(current, { type: "RESET", sessionId: sessionRef.current }, []));
     setMicError("");
     setHypothesis("");
-    if (toggledAyah) setHiddenAyahs((current) => {
-      const next = new Set(current);
-      if (next.has(toggledAyah)) next.delete(toggledAyah);
-      else next.add(toggledAyah);
-      return next;
-    });
+    setSelectedStartAyah("");
+    setPreviewStartAyah(false);
+    setSessionStartAyah("");
   }, [stopCapture]);
 
   const ayahNumber = (verseKey: string) => verseKey ? verseKey.split(":")[1] : "";
 
   const start = async () => {
     if (!modelReady || !startAyah) return;
-    const visibleAfterStart = ayahs.filter((ayah) => !hiddenAyahs.has(ayah));
-    const startIndex = ayahs.indexOf(startAyah);
-    setHiddenAyahs((current) => {
-      const next = new Set(current);
-      visibleAfterStart.forEach((ayah) => {
-        if (ayahs.indexOf(ayah) >= startIndex) next.add(ayah);
-      });
-      return next;
-    });
+    setSessionStartAyah(startAyah);
     setMicError("");
     try {
       const stream = await navigator.mediaDevices?.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
@@ -250,7 +275,7 @@ export function Tasmee3Page() {
         const shifted = audio.slice(Math.floor(1600));
         workerRef.current?.postMessage({ type: "transcribe", sessionId: sessionRef.current, id: ++inferenceId, audio, shifted }, [audio.buffer, shifted.buffer]);
       }, 400);
-      dispatch({ type: "START", sessionId: sessionRef.current, pointer: words.findIndex((word) => word.verse_key === startAyah && word.char_type_name === "word") });
+      dispatch({ type: "START", sessionId: sessionRef.current, pointer: Math.max(0, expected.findIndex((word) => word.verseKey === startAyah)) });
     } catch (error) {
       const name = error instanceof DOMException ? error.name : "";
       setMicError(name === "NotAllowedError" ? "لم يُسمح للوصول إلى الميكروفون. فعّل الإذن ثم أعد المحاولة." : "لا يتوفر ميكروفون أو تعذر تشغيله.");
@@ -259,7 +284,13 @@ export function Tasmee3Page() {
 
   const toggleAyah = (verseKey: string) => {
     if (state.phase === "listening") return;
-    resetToSelecting(verseKey);
+    if (state.phase === "stopped") resetToSelecting();
+    if (verseKey === selectedStartAyah) {
+      setPreviewStartAyah((current) => !current);
+    } else {
+      setSelectedStartAyah(verseKey);
+      setPreviewStartAyah(true);
+    }
   };
 
   const stopManual = () => {
@@ -268,8 +299,9 @@ export function Tasmee3Page() {
     setState((current) => tasmee3Reducer(current, { type: "STOP", reason: "manual" }, []));
   };
 
-  const message = state.stopReason === "mistake" && state.redWord !== null
-    ? `وقع خطأ في الآية ${expected ? 1 : 1} عند الكلمة «${words[state.redWord]?.text_uthmani ?? ""}»`
+  const mistakeWord = state.stopReason === "mistake" && state.redWord !== null ? expected[state.redWord] : undefined;
+  const message = mistakeWord
+    ? `غلطت في كلمة «${mistakeWord.text}» في الآية رقم ${mistakeWord.ayah.toLocaleString("ar-EG")}. اختر الآية التي ستبدأ منها ثم اضغط «ابدأ التسميع» من جديد`
     : state.stopReason === "finished" ? "أتممتَ التسميع" : "";
 
   return (
@@ -303,16 +335,20 @@ export function Tasmee3Page() {
                   const verseKey = word.verse_key ?? "";
                   const wordIndex = words.indexOf(word);
                   const endsVerse = wordIndex === words.length - 1 || words[wordIndex + 1]?.verse_key !== verseKey;
-                  const revealed = state.revealed.includes(wordIndex);
-                  const red = state.redWord === wordIndex;
-                  const hidden = state.phase === "listening" || state.phase === "stopped" ? !revealed && !red : hiddenAyahs.has(verseKey);
+                  const expectedIndex = expectedIndexByWord.get(wordIndex);
+                  const revealed = expectedIndex !== undefined && state.revealed.includes(expectedIndex);
+                  const red = expectedIndex !== undefined && state.redWord === expectedIndex;
+                  const ayahIndex = ayahs.indexOf(verseKey);
+                  const hidden = state.phase === "selecting"
+                    ? !selectedStartAyah || ayahIndex > ayahs.indexOf(selectedStartAyah) || (verseKey === selectedStartAyah && !previewStartAyah)
+                    : ayahIndex >= ayahs.indexOf(sessionStartAyah) && !revealed;
                   return (
                     <span key={`${verseKey}-${lineNumber}-${index}`} className="relative me-[0.05em]">
                       {endsVerse && verseKey && (
                         <button
                           type="button"
                           onClick={() => toggleAyah(verseKey)}
-                          aria-pressed={state.phase === "selecting" ? !hiddenAyahs.has(verseKey) : !hidden}
+                          aria-pressed={verseKey === selectedStartAyah && previewStartAyah}
                           aria-label={`الآية ${verseKey}`}
                           className="z-10 mx-1 inline-grid size-11 place-items-center rounded-full align-middle text-[1rem]"
                           style={{ fontFamily: "Amiri, serif" }}
@@ -323,7 +359,7 @@ export function Tasmee3Page() {
                           data-ayah={verseKey}
                           data-word-index={wordIndex}
                           className={`inline-block ${red ? "text-[#B91C1C] dark:text-[#FF8A8A]" : revealed ? "text-[#166534] dark:text-[#86EFAC]" : ""}`}
-                          style={{ opacity: hidden ? 0 : 1, borderBottom: hidden ? "1px solid currentColor" : undefined }}
+                          style={{ opacity: hidden ? 0 : 1, borderBottom: hidden ? `2px solid ${red ? "#B91C1C" : "currentColor"}` : undefined }}
                         >{word.code_v2 ?? word.text_uthmani}</span>
                       )}
                     </span>
@@ -336,12 +372,29 @@ export function Tasmee3Page() {
 
         {message && <div role="alert" className="mx-auto mt-5 max-w-xl rounded-xl border border-red-700/30 bg-red-50 px-4 py-3 text-center text-sm font-bold text-red-800 dark:bg-red-950/30 dark:text-red-200">{message}</div>}
 
+        {collectedErrors.length > 0 && (
+          <div className="mx-auto mt-5 max-w-xl rounded-xl border border-gold/30 px-4 py-3">
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <h2 className="text-sm font-bold">أخطاء هذه الصفحة ({collectedErrors.reduce((sum, error) => sum + error.count, 0).toLocaleString("ar-EG")})</h2>
+              <button type="button" className="min-h-11 rounded-lg px-3 text-sm font-bold" onClick={() => { setCollectedErrors([]); try { window.localStorage.removeItem(`sakina:v1:tasmee3:errors:${page}`); } catch { /* storage unavailable */ } }}>مسح الأخطاء</button>
+            </div>
+            <ul className="space-y-1 text-sm">
+              {collectedErrors.map((error) => (
+                <li key={`${error.verseKey}-${error.word}`} className="flex items-center justify-between gap-3">
+                  <span>كلمة «{error.word}» في الآية رقم {error.ayah.toLocaleString("ar-EG")}</span>
+                  {error.count > 1 && <span className="font-bold text-red-700 dark:text-red-300">×{error.count.toLocaleString("ar-EG")}</span>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         <div className="mt-6 flex flex-wrap items-center justify-center gap-2 border-t border-gold/30 pt-4">
           {state.phase === "selecting" && <>
             <button type="button" disabled={!modelReady || !startAyah} onClick={() => void start()} className="min-h-12 rounded-xl bg-primary-900 px-5 text-sm font-bold text-white disabled:opacity-40">
               ابدأ التسميع
             </button>
-            {!startAyah && <span className="text-sm text-ink-muted dark:text-ink-night-muted">أخفِ آية واحدة على الأقل</span>}
+            {!startAyah && <span className="text-sm text-ink-muted dark:text-ink-night-muted">اضغط رقم الآية التي ستبدأ منها</span>}
             <button type="button" disabled={page <= 1} onClick={() => void loadPage(page - 1)} className="min-h-12 rounded-xl border border-outline px-4 text-sm dark:border-outline-night">السابق</button>
             <button type="button" disabled={page >= 604} onClick={() => void loadPage(page + 1)} className="min-h-12 rounded-xl border border-outline px-4 text-sm dark:border-outline-night">التالي</button>
           </>}
