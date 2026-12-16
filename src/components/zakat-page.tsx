@@ -67,9 +67,9 @@ export function ZakatPage() {
       </header>
 
       <div className="space-y-3.5">
-        <section className="rounded-[18px] border border-outline bg-surface p-4 shadow-calm dark:border-outline-night dark:bg-surface-night">
+        <section className="rounded-[22px] border border-outline bg-surface p-5 shadow-calm dark:border-outline-night dark:bg-surface-night sm:p-6">
           <div className="mb-1 flex items-center justify-between">
-            <h2 className="font-messiri text-[15px] font-bold text-ink dark:text-ink-night">أموال الزكاة</h2>
+            <h2 className="font-messiri text-[17px] font-semibold text-primary-900 dark:text-ink-night">أموال الزكاة</h2>
             <span className="rounded-full bg-primary-100 px-2.5 py-0.5 text-[10px] font-bold text-primary-900 dark:bg-surface-night-high dark:text-primary-300">ج.م</span>
           </div>
 
@@ -130,9 +130,9 @@ export function ZakatPage() {
           </div>
         </section>
 
-        <section className="rounded-[18px] border border-outline bg-surface p-4 shadow-calm dark:border-outline-night dark:bg-surface-night">
+        <section className="rounded-[22px] border border-outline bg-surface p-5 shadow-calm dark:border-outline-night dark:bg-surface-night sm:p-6">
           <div className="mb-1 flex items-center justify-between">
-            <h2 className="font-messiri text-[15px] font-bold text-ink dark:text-ink-night">النصاب</h2>
+            <h2 className="font-messiri text-[17px] font-semibold text-primary-900 dark:text-ink-night">النصاب</h2>
             <span className="rounded-full border border-outline px-2.5 py-0.5 text-[10px] font-semibold text-ink-muted dark:border-outline-night dark:text-ink-night-muted">اليوم</span>
           </div>
 
@@ -215,9 +215,9 @@ export function ZakatPage() {
           </p>
         </section>
 
-        <section className="rounded-[18px] border border-outline bg-surface p-4 shadow-calm dark:border-outline-night dark:bg-surface-night">
+        <section className="rounded-[22px] border border-outline bg-surface p-5 shadow-calm dark:border-outline-night dark:bg-surface-night sm:p-6">
           <div className="mb-1 flex items-center justify-between">
-            <h2 className="font-messiri text-[15px] font-bold text-ink dark:text-ink-night">التفصيل</h2>
+            <h2 className="font-messiri text-[17px] font-semibold text-primary-900 dark:text-ink-night">التفصيل</h2>
             <span className="rounded-full border border-outline px-2.5 py-0.5 text-[10px] font-semibold text-ink-muted dark:border-outline-night dark:text-ink-night-muted">ج.م</span>
           </div>
           <div>
@@ -228,8 +228,8 @@ export function ZakatPage() {
           </div>
         </section>
 
-        <section className="rounded-[18px] border border-outline bg-surface p-4 shadow-calm dark:border-outline-night dark:bg-surface-night">
-          <h2 className="font-messiri text-[15px] font-bold text-ink dark:text-ink-night">كيف تُحسب</h2>
+        <section className="rounded-[22px] border border-outline bg-surface p-5 shadow-calm dark:border-outline-night dark:bg-surface-night sm:p-6">
+          <h2 className="font-messiri text-[17px] font-semibold text-primary-900 dark:text-ink-night">كيف تُحسب</h2>
           <div>
             <StepRow number="١" text={`النصاب: ${formatNumber(GOLD_NISAB_GRAMS)} جرامًا من الذهب أو ${formatNumber(SILVER_NISAB_GRAMS)} جرامًا من الفضة.`} />
             <StepRow number="٢" text="الحول: سنة قمرية كاملة على المال وهو بالغ النصاب." />
@@ -263,7 +263,7 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
 
 function NumberBox({ children }: { children: React.ReactNode }) {
   return (
-    <span className="flex min-w-[150px] items-center justify-center gap-1 rounded-[10px] border border-outline bg-surface-canvas px-2 py-1 dark:border-outline-night dark:bg-surface-night-high">
+    <span className="flex min-w-[150px] items-center justify-center gap-1 rounded-[14px] border border-outline bg-surface-canvas px-2 py-1 transition hover:border-gold/60 dark:border-outline-night dark:bg-surface-night-high dark:hover:border-gold/50">
       {children}
     </span>
   );
@@ -276,7 +276,7 @@ function BasisButton({ active, onClick, label }: { active: boolean; onClick: () 
       onClick={onClick}
       aria-pressed={active}
       className={`rounded-[8px] px-2 py-1 text-[10px] font-semibold transition-colors ${
-        active ? "bg-primary-900 text-white dark:bg-primary-300 dark:text-primary-900" : "text-ink-muted dark:text-ink-night-muted"
+        active ? "bg-gold-light text-gold dark:bg-surface-night-high dark:text-[#E8B04A]" : "text-ink-muted dark:text-ink-night-muted"
       }`}
     >
       {label}
