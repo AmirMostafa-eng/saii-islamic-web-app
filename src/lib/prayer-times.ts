@@ -18,7 +18,7 @@ export const prayerDefinitions = [
 
 export type PrayerKey = (typeof prayerDefinitions)[number]["key"];
 export type PrayerEntry = { key: PrayerKey; label: string; dateTime: Date; isPrayer: boolean };
-export type PrayerDay = { date: string; timezone: string; entries: PrayerEntry[]; source: "ummahapi" | "local" };
+export type PrayerDay = { date: string; timezone: string; entries: PrayerEntry[]; source: "local" };
 
 const methodFactory = {
   Egyptian: CalculationMethod.Egyptian,
@@ -49,37 +49,15 @@ export function localPrayerDay(
   return { date, timezone: location.timezone, entries, source: "local" };
 }
 
+// Prayer times are computed on the device with adhan: the app must give them with no
+// network, and a calculation that never leaves the phone cannot fail. Kept async so
+// call sites do not change.
 export async function fetchPrayerDay(
   location: PrayerLocation,
   settings: PrayerSettings,
   date: string,
 ): Promise<PrayerDay> {
-  const query = new URLSearchParams({
-    lat: String(location.latitude),
-    lng: String(location.longitude),
-    date,
-    method: settings.calcMethod,
-    madhab: settings.asrSchool,
-    highLatitudeRule: settings.highLatitudeRule,
-    timezone: location.timezone,
-  });
-  try {
-    const response = await fetch(`/api/prayer-times?${query.toString()}`, { signal: AbortSignal.timeout(8_000) });
-    if (!response.ok) throw new Error("Prayer API response failed");
-    const payload = (await response.json()) as PrayerApiPayload;
-    if (!payload.success || !payload.data?.prayer_datetimes) throw new Error("Prayer data is missing");
-    const prayerDatetimes = payload.data.prayer_datetimes;
-    const entries = prayerDefinitions.map((prayer) => {
-      const raw = prayerDatetimes[prayer.key];
-      if (!raw) throw new Error("Prayer time is missing");
-      const value = new Date(raw);
-      if (Number.isNaN(value.getTime())) throw new Error("Invalid prayer time");
-      return { ...prayer, dateTime: value };
-    });
-    return { date, timezone: payload.data?.timezone || location.timezone, entries, source: "ummahapi" };
-  } catch {
-    return localPrayerDay(location, settings, date);
-  }
+  return localPrayerDay(location, settings, date);
 }
 
 export function localMonth(location: PrayerLocation, settings: PrayerSettings, year: number, month: number) {
@@ -91,34 +69,7 @@ export function localMonth(location: PrayerLocation, settings: PrayerSettings, y
 }
 
 export async function fetchPrayerMonth(location: PrayerLocation, settings: PrayerSettings, year: number, month: number) {
-  const query = new URLSearchParams({
-    lat: String(location.latitude),
-    lng: String(location.longitude),
-    year: String(year),
-    month: String(month),
-    method: settings.calcMethod,
-    madhab: settings.asrSchool,
-    highLatitudeRule: settings.highLatitudeRule,
-    timezone: location.timezone,
-  });
-  try {
-    const response = await fetch(`/api/prayer-times?${query.toString()}`, { signal: AbortSignal.timeout(8_000) });
-    if (!response.ok) throw new Error("Monthly prayer API response failed");
-    const payload = (await response.json()) as PrayerMonthApiPayload;
-    if (!payload.success || !Array.isArray(payload.data?.days)) throw new Error("Monthly prayer data is missing");
-    return payload.data.days.map((day) => {
-      const entries = prayerDefinitions.map((prayer) => {
-        const raw = day.prayer_datetimes[prayer.key];
-        if (!raw) throw new Error("Monthly prayer time is missing");
-        const time = new Date(raw);
-        if (Number.isNaN(time.getTime())) throw new Error("Invalid monthly prayer time");
-        return { ...prayer, dateTime: time };
-      });
-      return { date: day.date, timezone: location.timezone, entries, source: "ummahapi" as const };
-    });
-  } catch {
-    return localMonth(location, settings, year, month);
-  }
+  return localMonth(location, settings, year, month);
 }
 
 export function dateInTimeZone(timestamp: number, timezone: string) {
@@ -143,15 +94,3 @@ export function formatArabicDate(date: string, timezone: string, options: Intl.D
   const value = new Date(`${date}T12:00:00Z`);
   return new Intl.DateTimeFormat("ar-EG", { timeZone: timezone, ...options }).format(value);
 }
-
-type PrayerApiPayload = {
-  success: boolean;
-  data?: {
-    timezone?: string;
-    prayer_datetimes?: Partial<Record<PrayerKey, string>>;
-  };
-};
-type PrayerMonthApiPayload = {
-  success: boolean;
-  data?: { days?: Array<{ date: string; prayer_datetimes: Partial<Record<PrayerKey, string>> }> };
-};

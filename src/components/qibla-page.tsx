@@ -163,7 +163,7 @@ export function QiblaPage() {
           <div className="rounded-2xl bg-primary-100 p-4 dark:bg-surface-night-high">
             <p className="text-xs font-semibold text-primary-700 dark:text-primary-300">الاتجاه الحقيقي من الشمال</p>
             <p className="mt-1 text-3xl font-bold text-primary-900 dark:text-primary-300">{formatBearing(qibla.bearing)}°</p>
-            <p className="mt-1 text-xs text-ink-muted dark:text-ink-night-muted">{qibla.source === "ummahapi" ? "النتيجة من UmmahAPI" : "حُسبت محلياً بواسطة adhan-js"}</p>
+            <p className="mt-1 text-xs text-ink-muted dark:text-ink-night-muted">حُسبت محلياً بواسطة adhan-js</p>
           </div>
           <div className="rounded-2xl border border-outline p-4 dark:border-outline-night">
             <p className="text-sm font-bold text-primary-900 dark:text-ink-night">دقة البوصلة</p>

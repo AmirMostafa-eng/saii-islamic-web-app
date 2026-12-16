@@ -6,7 +6,7 @@ const kaaba = { latitude: 21.4225241, longitude: 39.8261818 };
 export type QiblaResult = {
   bearing: number;
   distanceKm: number;
-  source: "ummahapi" | "local";
+  source: "local";
 };
 
 export function localQibla(location: PrayerLocation): QiblaResult {
@@ -15,22 +15,11 @@ export function localQibla(location: PrayerLocation): QiblaResult {
   return { bearing, distanceKm, source: "local" };
 }
 
+// Qibla is a bearing from the coordinates to the Kaaba: no server is needed for it,
+// and the app has to answer it with no network, so the local calculation is the only
+// path. Kept as an async function so call sites do not change.
 export async function fetchQibla(location: PrayerLocation): Promise<QiblaResult> {
-  const query = new URLSearchParams({ lat: String(location.latitude), lng: String(location.longitude) });
-  try {
-    const response = await fetch(`/api/qibla?${query.toString()}`, { signal: AbortSignal.timeout(8_000) });
-    if (!response.ok) throw new Error("Qibla API response failed");
-    const payload = (await response.json()) as {
-      success: boolean;
-      data?: { qibla_direction?: number; distance_km?: number };
-    };
-    const bearing = payload.data?.qibla_direction;
-    const distanceKm = payload.data?.distance_km;
-    if (!payload.success || !Number.isFinite(bearing) || !Number.isFinite(distanceKm)) throw new Error("Qibla values are missing");
-    return { bearing: bearing as number, distanceKm: distanceKm as number, source: "ummahapi" };
-  } catch {
-    return localQibla(location);
-  }
+  return localQibla(location);
 }
 
 function greatCircleDistance(lat1: number, lon1: number, lat2: number, lon2: number) {

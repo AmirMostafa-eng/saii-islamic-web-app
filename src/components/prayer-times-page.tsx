@@ -336,7 +336,7 @@ export function PrayerTimesPage() {
             <h2 id="daily-prayers-title" className="font-messiri text-[17px] font-semibold text-primary-900 dark:text-ink-night">{shownDate ? formatArabicDate(shownDate, settings.location.timezone, { weekday: "long", day: "numeric", month: "long" }) : "مواقيت اليوم"}</h2>
           </div>
           <div>
-            <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">المصدر: {shownDay?.source === "ummahapi" ? "UmmahAPI" : shownDay ? "الحساب المحلي على الجهاز" : "جارٍ تحميل المواقيت"} · {methods.find((item) => item.value === settings.calcMethod)?.label}</p>
+            <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">المصدر: {shownDay ? "الحساب المحلي على الجهاز" : "جارٍ تحميل المواقيت"} · {methods.find((item) => item.value === settings.calcMethod)?.label}</p>
           </div>
           {isFriday && <p className="rounded-full bg-gold-light px-3 py-1 text-xs font-semibold text-gold dark:bg-surface-night-high dark:text-[#E8B04A]">اليوم الجمعة · صلاة الجمعة عند وقت الظهر</p>}
         </div>
@@ -444,7 +444,7 @@ export function PrayerTimesPage() {
               </tbody>
             </table>
           </div>
-          <p className="mt-3 text-xs text-ink-muted dark:text-ink-night-muted">المصدر: {monthDays[0]?.source === "ummahapi" ? "UmmahAPI" : monthDays.length ? "الحساب المحلي" : "جارٍ تحميل الجدول"}.</p>
+          <p className="mt-3 text-xs text-ink-muted dark:text-ink-night-muted">المصدر: {monthDays.length ? "الحساب المحلي على الجهاز" : "جارٍ تحميل الجدول"}.</p>
         </section>
       )}
 

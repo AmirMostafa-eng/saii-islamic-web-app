@@ -312,6 +312,8 @@ export function HomeDashboard() {
           })}
         </section>
 
+        <p className="px-1 text-[10px] font-medium text-ink-muted dark:text-ink-night-muted lg:text-[12px]">حساب محلي · {settings.location.name}</p>
+
         {/* the whole card is the link: no progress bar and no arrow button */}
         <Link
           href={lastRead ? `/quran?verse=${encodeURIComponent(lastRead.verseKey)}&page=${lastRead.page}` : "/quran?surah=1"}
