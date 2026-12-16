@@ -224,8 +224,8 @@ export function PrayerTimesPage() {
     <div className="space-y-6 lg:space-y-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="mb-1 text-sm font-semibold text-gold">عبادتك على وقتها</p>
-          <h1 className="text-2xl font-bold text-primary-900 dark:text-ink-night sm:text-3xl">مواقيت الصلاة</h1>
+          <p className="mb-1 text-sm font-medium text-gold">عبادتك على وقتها</p>
+          <h1 className="font-messiri text-[26px] font-semibold leading-[1.34] text-primary-900 dark:text-ink-night">مواقيت الصلاة</h1>
           <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">مواقيت اليوم بالتوقيت المحلي لموقعك.</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -239,27 +239,32 @@ export function PrayerTimesPage() {
       </div>
 
       <section className="grid gap-5 xl:grid-cols-[1fr_20rem]">
-        <article className="overflow-hidden rounded-[24px] bg-primary-900 p-6 text-white shadow-calm sm:p-8">
+        <article className="home-hero text-white">
+          <div className="home-hero-photo" aria-hidden="true" />
+          <div className="home-hero-scrim" aria-hidden="true" />
+          <div className="home-hero-arch" aria-hidden="true" />
+          <div className="relative flex flex-col px-[26px] pb-5 pt-[34px] sm:px-10 sm:pb-6 sm:pt-12 lg:px-14 lg:pb-7 lg:pt-14">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="rounded-full border border-[#E8B04A]/60 bg-[#E8B04A]/10 px-3 py-1 text-xs font-semibold text-[#E8B04A]">{settings.location.name}</span>
+            <span className="rounded-full border border-[#E8B04A]/60 bg-[#E8B04A]/10 px-3 py-1 text-xs font-semibold text-[#F0C877]">{settings.location.name}</span>
             <span className="text-xs text-primary-100">طريقة الحساب: {methods.find((item) => item.value === settings.calcMethod)?.label}</span>
           </div>
-          <div className="mt-7 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+          <div className="mt-6 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between lg:mt-8">
             <div>
-              <p className="text-sm text-primary-100">الصلاة القادمة</p>
-              <h2 className="mt-1 text-3xl font-bold sm:text-4xl">{next?.label ?? "جارٍ حساب المواقيت"}</h2>
-              <p className="mt-3 text-lg font-semibold">{next ? formatPrayerTime(next.dateTime, settings.location.timezone) : "--:--"}</p>
+              <p className="text-sm text-[#BCD3D8]">الصلاة القادمة</p>
+              <h2 className="mt-1 font-messiri text-[29px] font-semibold leading-[1.25] sm:text-[40px]">{next?.label ?? "جارٍ حساب المواقيت"}</h2>
+              <p className="mt-2 text-[19px] font-semibold text-[#F8DE9A]">{next ? formatPrayerTime(next.dateTime, settings.location.timezone) : "--:--"}</p>
             </div>
             <div>
-              <p className="text-sm text-primary-100">الوقت المتبقي</p>
-              <p className="mt-1 font-mono text-3xl font-semibold tracking-wider text-[#E8B04A]" dir="rtl">{next && now !== null ? countdown(next.dateTime.getTime() - now) : "--:--:--"}</p>
+              <p className="text-sm text-[#BCD3D8]">الوقت المتبقي</p>
+              <p className="mt-1 font-mono text-3xl font-semibold tracking-wider text-[#F8DE9A]" dir="rtl">{next && now !== null ? countdown(next.dateTime.getTime() - now) : "--:--:--"}</p>
             </div>
           </div>
-          <p className="mt-6 text-sm leading-7 text-primary-100">أوقات الصلاة تقديرية وقد تختلف بضع دقائق بحسب التقويم المحلي. راجع إمام مسجدك عند الحاجة.</p>
+          <p className="mt-5 text-[12.5px] leading-7 text-[#BCD3D8] lg:text-sm">أوقات الصلاة تقديرية وقد تختلف بضع دقائق بحسب التقويم المحلي. راجع إمام مسجدك عند الحاجة.</p>
+          </div>
         </article>
 
-        <section className="rounded-[24px] border border-outline bg-surface p-5 shadow-calm dark:border-outline-night dark:bg-surface-night" aria-labelledby="location-settings-title">
-          <h2 id="location-settings-title" className="font-bold text-primary-900 dark:text-ink-night">الموقع</h2>
+        <section className="rounded-[22px] border border-outline bg-surface p-5 shadow-calm dark:border-outline-night dark:bg-surface-night" aria-labelledby="location-settings-title">
+          <h2 id="location-settings-title" className="font-messiri text-[15px] font-semibold text-primary-900 dark:text-ink-night">الموقع</h2>
           <label htmlFor="city-search" className="mt-4 block text-sm font-semibold">ابحث عن مدينة</label>
           <div className="relative mt-2">
             <input id="city-search" type="search" value={cityQuery} onChange={(event) => setCityQuery(event.target.value)} placeholder="مثال: الإسكندرية، مصر" className={inputClass()} autoComplete="off" aria-describedby="city-search-help city-search-status" />
@@ -283,15 +288,15 @@ export function PrayerTimesPage() {
         </section>
       </section>
 
-      <section className="rounded-[24px] border border-outline bg-surface p-5 shadow-calm dark:border-outline-night dark:bg-surface-night sm:p-6" aria-labelledby="daily-prayers-title">
+      <section className="rounded-[22px] border border-outline bg-surface p-5 shadow-calm dark:border-outline-night dark:bg-surface-night sm:p-6" aria-labelledby="daily-prayers-title">
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 id="daily-prayers-title" className="text-lg font-bold text-primary-900 dark:text-ink-night">{todayDate ? formatArabicDate(todayDate, settings.location.timezone, { weekday: "long", day: "numeric", month: "long" }) : "مواقيت اليوم"}</h2>
+            <h2 id="daily-prayers-title" className="font-messiri text-[17px] font-semibold text-primary-900 dark:text-ink-night">{todayDate ? formatArabicDate(todayDate, settings.location.timezone, { weekday: "long", day: "numeric", month: "long" }) : "مواقيت اليوم"}</h2>
             <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">المصدر: {today?.source === "ummahapi" ? "UmmahAPI" : today ? "الحساب المحلي عند تعذّر الاتصال" : "جارٍ تحميل المواقيت"} · {methods.find((item) => item.value === settings.calcMethod)?.label}</p>
           </div>
           {isFriday && <p className="rounded-full bg-gold-light px-3 py-1 text-xs font-semibold text-gold dark:bg-surface-night-high dark:text-[#E8B04A]">اليوم الجمعة · صلاة الجمعة عند وقت الظهر</p>}
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-3 lg:gap-4 xl:grid-cols-3">
           {prayerDefinitions.map((prayer) => {
             const entry = today?.entries.find((item) => item.key === prayer.key);
             const isNext = next?.key === prayer.key;
@@ -308,9 +313,9 @@ export function PrayerTimesPage() {
                   : "border border-outline bg-surface dark:border-outline-night dark:bg-surface-night";
             const status = isNext ? "القادمة" : isCurrent ? "الحالية" : isSunrise ? "" : isPassed ? "انقضت" : "";
             return (
-              <div key={prayer.key} className={`rounded-xl p-3 text-center ${tile} ${isPassed ? "opacity-60" : ""}`}>
-                <span className={`block text-xs ${isNext || isCurrent ? "font-bold text-primary-900 dark:text-primary-300" : "text-ink-muted dark:text-ink-night-muted"}`}>{shownLabel}</span>
-                <span className={`block text-sm font-bold tabular-nums ${isSunrise ? "text-ink-muted dark:text-ink-night-muted" : "text-ink dark:text-ink-night"}`} dir="ltr">{entry ? formatPrayerTime(entry.dateTime, settings.location.timezone) : "--:--"}</span>
+              <div key={prayer.key} className={`rounded-[16px] px-2.5 py-3 text-center ${tile} ${isPassed ? "opacity-60" : ""}`}>
+                <span className={`block text-[11.5px] tracking-[0.1px] ${isNext || isCurrent ? "font-semibold text-primary-900 dark:text-primary-300" : "font-medium text-ink-muted dark:text-ink-night-muted"}`}>{shownLabel}</span>
+                <span className={`mt-0.5 block font-messiri text-[17px] font-semibold tabular-nums leading-tight ${isSunrise ? "text-ink-muted dark:text-ink-night-muted" : "text-ink dark:text-ink-night"}`} dir="ltr">{entry ? formatPrayerTime(entry.dateTime, settings.location.timezone) : "--:--"}</span>
                 <span className="mt-0.5 block text-[10px] text-ink-muted dark:text-ink-night-muted">{fardByPrayer[prayer.key] ?? ""}</span>
                 <span className={`mt-0.5 block min-h-[0.9rem] text-[10px] ${isNext ? "font-bold text-gold dark:text-[#E8B04A]" : isCurrent ? "font-bold text-primary-700 dark:text-primary-300" : "text-ink-muted dark:text-ink-night-muted"}`}>{status}</span>
                 <span className="mt-1 block min-h-[1rem] text-[11px] leading-snug text-primary-700 dark:text-primary-300">{sunnahByPrayer[prayer.key] ?? ""}</span>
@@ -320,13 +325,13 @@ export function PrayerTimesPage() {
         </div>
       </section>
 
-      <section className="rounded-[24px] border border-outline bg-surface p-5 shadow-calm dark:border-outline-night dark:bg-surface-night sm:p-6" aria-labelledby="sunnah-title">
-        <h2 id="sunnah-title" className="text-lg font-bold text-primary-900 dark:text-ink-night">السنن المصاحبة للصلوات</h2>
+      <section className="rounded-[22px] border border-outline bg-surface p-5 shadow-calm dark:border-outline-night dark:bg-surface-night sm:p-6" aria-labelledby="sunnah-title">
+        <h2 id="sunnah-title" className="font-messiri text-[17px] font-semibold text-primary-900 dark:text-ink-night">السنن المصاحبة للصلوات</h2>
         <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">من الصحيحين: البخاري ومسلم</p>
         <div className="mt-4 lg:columns-2 lg:gap-6">
           {sunnahHadiths.map((item) => (
             <article key={item.id} className="mb-3 break-inside-avoid rounded-xl border border-outline bg-surface-canvas p-4 dark:border-outline-night dark:bg-surface-night-canvas">
-              <h3 className="font-bold text-primary-900 dark:text-ink-night">{item.title}</h3>
+              <h3 className="font-messiri text-[15px] font-semibold text-primary-900 dark:text-ink-night">{item.title}</h3>
               <p lang="ar" className="mt-2 font-quran text-lg leading-[2.1] text-primary-900 dark:text-ink-night">{item.text}</p>
               <p className="mt-2 text-xs leading-6 text-ink-muted dark:text-ink-night-muted">
                 عن {item.narrator} رضي الله عنه · {item.source} · حديث {Number(item.number).toLocaleString("ar-EG", { useGrouping: false })} ·{" "}
@@ -337,11 +342,11 @@ export function PrayerTimesPage() {
         </div>
       </section>
 
-      <section className="rounded-[24px] border border-outline bg-surface p-5 shadow-calm dark:border-outline-night dark:bg-surface-night sm:p-6" aria-labelledby="calc-settings-title">
+      <section className="rounded-[22px] border border-outline bg-surface p-5 shadow-calm dark:border-outline-night dark:bg-surface-night sm:p-6" aria-labelledby="calc-settings-title">
         <div className="mb-5 flex items-start gap-3">
           <span className="grid size-10 place-items-center rounded-xl bg-primary-100 text-primary-700 dark:bg-surface-night-high dark:text-primary-300"><Icon name="clock" className="size-5" /></span>
           <div>
-            <h2 id="calc-settings-title" className="font-bold text-primary-900 dark:text-ink-night">إعدادات الحساب</h2>
+            <h2 id="calc-settings-title" className="font-messiri text-[15px] font-semibold text-primary-900 dark:text-ink-night">إعدادات الحساب</h2>
             <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">تظهر طريقة الحساب المختارة بجوار المواقيت.</p>
           </div>
         </div>
@@ -368,10 +373,10 @@ export function PrayerTimesPage() {
       </section>
 
       {showMonth && (
-        <section className="rounded-[24px] border border-outline bg-surface p-5 shadow-calm dark:border-outline-night dark:bg-surface-night sm:p-6" aria-labelledby="monthly-table-title">
+        <section className="rounded-[22px] border border-outline bg-surface p-5 shadow-calm dark:border-outline-night dark:bg-surface-night sm:p-6" aria-labelledby="monthly-table-title">
           <div className="mb-4 flex items-center justify-between gap-3">
             <button type="button" onClick={() => changeMonth(-1)} aria-label="الشهر السابق" className="grid size-11 place-items-center rounded-full border border-outline text-primary-700 hover:bg-surface-canvas dark:border-outline-night dark:text-primary-300 dark:hover:bg-surface-night-high"><Icon name="chevron" className="size-5 rotate-180" /></button>
-            <h2 id="monthly-table-title" className="font-bold text-primary-900 dark:text-ink-night">{monthCursor ? `${monthNames[monthCursor.month - 1]} ${monthCursor.year.toLocaleString("ar-EG")}` : "الجدول الشهري"}</h2>
+            <h2 id="monthly-table-title" className="font-messiri text-[15px] font-semibold text-primary-900 dark:text-ink-night">{monthCursor ? `${monthNames[monthCursor.month - 1]} ${monthCursor.year.toLocaleString("ar-EG")}` : "الجدول الشهري"}</h2>
             <button type="button" onClick={() => changeMonth(1)} aria-label="الشهر التالي" className="grid size-11 place-items-center rounded-full border border-outline text-primary-700 hover:bg-surface-canvas dark:border-outline-night dark:text-primary-300 dark:hover:bg-surface-night-high"><Icon name="chevron" className="size-5" /></button>
           </div>
           <div className="overflow-x-auto rounded-2xl border border-outline dark:border-outline-night">
