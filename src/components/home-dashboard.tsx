@@ -316,7 +316,7 @@ export function HomeDashboard() {
         <Link
           href={lastRead ? `/quran?verse=${encodeURIComponent(lastRead.verseKey)}&page=${lastRead.page}` : "/quran?surah=1"}
           aria-label={lastRead ? `تابع القراءة من ${prayerTitle(lastRead)}` : "ابدأ القراءة من سورة الفاتحة"}
-          className="block rounded-[22px] border border-outline bg-surface px-3 pb-[9px] pt-[10px] shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night dark:hover:border-primary-500 lg:px-6 lg:py-5"
+          className="block rounded-[22px] border border-outline bg-surface px-3 py-3 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night dark:hover:border-primary-500 lg:px-6 lg:py-4"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="rounded-full border border-[#EFE0BE] bg-gold-light px-2 py-0.5 text-[9px] font-bold tracking-[0.1px] text-gold dark:border-outline-night dark:bg-surface-night-high dark:text-primary-300 lg:px-3 lg:py-1 lg:text-[11px]">
@@ -327,7 +327,7 @@ export function HomeDashboard() {
             </span>
           </div>
           {ayahText ? (
-            <p lang="ar" className="font-quran my-[7px] text-[14px] leading-[1.8] text-primary-900 dark:text-ink-night lg:my-4 lg:text-[20px] lg:leading-[1.9]">
+            <p lang="ar" className="font-quran my-[6px] text-[14px] leading-[1.8] text-primary-900 dark:text-ink-night lg:my-2.5 lg:text-[20px] lg:leading-[1.9]">
               {ayahText}
             </p>
           ) : (
