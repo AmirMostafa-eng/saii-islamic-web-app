@@ -127,11 +127,11 @@ export function ShamailPage() {
             <span className="grid size-7 shrink-0 place-items-center rounded-full border border-primary-300 bg-primary-100 font-amiri text-[13px] font-bold text-primary-900 dark:bg-surface-night-high dark:text-primary-300">
               {toArabicDigits(1)}
             </span>
-            <h2 id="shamail-section" className="font-messiri text-[16px] font-bold leading-6 text-primary-900 dark:text-ink-night sm:text-[17px]">
+            <h2 id="shamail-section" className="font-messiri text-[17px] font-semibold leading-6 text-primary-900 dark:text-ink-night">
               الشمائل
             </h2>
           </div>
-          <span className="shrink-0 rounded-full border border-outline px-2 py-0.5 text-[10px] font-semibold text-ink-muted dark:border-outline-night dark:text-ink-night-muted">
+          <span className="shrink-0 rounded-full border border-gold/30 bg-gold-light px-2.5 py-0.5 text-[10px] font-semibold text-gold dark:border-[#E8B04A]/30 dark:bg-surface-night-high dark:text-[#E8B04A]">
             {toArabicDigits(entries.length)} باباً
           </span>
         </div>
@@ -143,7 +143,7 @@ export function ShamailPage() {
             return (
               <li key={entry.id} className="relative border-s-2 border-primary-300/45 pb-3 ps-4 last:pb-0 sm:ps-5">
                 <span aria-hidden="true" className="absolute start-[-7px] top-5 size-3 rounded-full border-2 border-primary-300 bg-surface-canvas dark:bg-surface-night-canvas" />
-                <article className="rounded-2xl border border-outline bg-surface p-3.5 shadow-calm dark:border-outline-night dark:bg-surface-night">
+                <article className="rounded-[22px] border border-outline bg-surface p-4 shadow-calm dark:border-outline-night dark:bg-surface-night">
                   <button
                     type="button"
                     onClick={() => toggleCard(entry.id)}
@@ -152,7 +152,7 @@ export function ShamailPage() {
                     className="flex w-full items-start justify-between gap-2 text-start"
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="block font-messiri text-[15px] font-bold leading-7 text-primary-900 dark:text-ink-night">{entry.title}</span>
+                      <span className="block font-messiri text-[15px] font-semibold leading-7 text-primary-900 dark:text-ink-night">{entry.title}</span>
                     </span>
                     <Icon
                       name="chevron"
@@ -165,7 +165,7 @@ export function ShamailPage() {
                       {citationLine(entry)}
                     </p>
                     {hadith ? (
-                      <div className="mt-3 rounded-xl border border-gold/35 bg-gold-light/50 p-2.5 dark:border-[#E8B04A]/30 dark:bg-surface-night-high">
+                      <div className="mt-3 rounded-[16px] border border-gold/35 bg-gold-light/50 p-3 dark:border-[#E8B04A]/30 dark:bg-surface-night-high">
                         <p className="text-[10.5px] font-bold leading-5 text-primary-900 dark:text-ink-night">
                           {hadith.collection} · حديث {hadith.number}
                         </p>
@@ -190,8 +190,8 @@ export function ShamailPage() {
         </ol>
       </section>
 
-      <section aria-labelledby="shamail-sources" className="rounded-2xl border border-outline bg-surface p-4 shadow-calm dark:border-outline-night dark:bg-surface-night">
-        <h2 id="shamail-sources" className="font-messiri text-[16px] font-bold text-primary-900 dark:text-ink-night">
+      <section aria-labelledby="shamail-sources" className="rounded-[22px] border border-outline bg-surface p-5 shadow-calm dark:border-outline-night dark:bg-surface-night sm:p-6">
+        <h2 id="shamail-sources" className="font-messiri text-[17px] font-semibold text-primary-900 dark:text-ink-night">
           المصادر
         </h2>
         {sources.map((source) => (
