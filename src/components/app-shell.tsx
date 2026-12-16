@@ -22,6 +22,7 @@ const sidebarNavigation = [
   navigation[1],
   navigation[2],
   navigation[3],
+  { href: "/tasmee3", label: "التسميع", icon: "sparkles" as const },
   { href: "/listen", label: "الصوتيات", icon: "play" as const },
   navigation[4],
 ];
