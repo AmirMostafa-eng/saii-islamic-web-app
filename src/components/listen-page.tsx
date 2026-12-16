@@ -4,9 +4,10 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, ty
 import { Icon } from "@/components/icons";
 import { SurahBanner, ensurePageFont, qcfFamily } from "@/components/quran-experience";
 import { defaultSettings, getSettings, updateSettings } from "@/lib/storage";
+import { audioUrlFor } from "@/lib/reciters";
 
 type Surah = { number: number; name_arabic: string; name_english: string; verses_count: number; revelation_place: string; pages: [number, number] };
-type Reciter = { id: number; name: string; name_arabic: string; style: string };
+type Reciter = { id: number; name: string; name_arabic: string; style: string; source?: "ummahapi" | "everyayah"; dir?: string };
 type Radio = { id: number; name: string; url: string };
 type Word = { verse_key?: string; line_number?: number; code_v2?: string; text_uthmani?: string; char_type_name?: string };
 
@@ -59,6 +60,7 @@ export function ListenPage() {
   const urlCache = useRef(new Map<string, string>());
   const token = useRef(0);
   const reciterRef = useRef(reciterId);
+  const recitersRef = useRef<Reciter[]>([]);
   const warmRef = useRef(new Map<string, HTMLAudioElement>());
   const wantedRef = useRef(new Set<string>());
   const pageRef = useRef(1);
@@ -76,7 +78,7 @@ export function ListenPage() {
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => setReciterId(getSettings().reciterId));
     fetch("/data/surahs.json").then((r) => r.json()).then(setSurahs).catch(() => setError("تعذر تحميل قائمة السور."));
-    fetch("/data/reciters.json").then((r) => r.json()).then(setReciters).catch(() => undefined);
+    fetch("/data/reciters.json").then((r) => r.json()).then((list: Reciter[]) => { recitersRef.current = list; setReciters(list); }).catch(() => undefined);
     return () => window.cancelAnimationFrame(frame);
   }, []);
 
@@ -96,13 +98,10 @@ export function ListenPage() {
     const key = `${reciterRef.current}:${s}:${a}`;
     const cached = urlCache.current.get(key);
     if (cached) return cached;
-    const response = await fetch(`/api/quran/audio/${s}/${a}`);
-    const data = await response.json();
-    const list = data.data?.reciters ?? data.reciters ?? [];
-    const chosen = list.find((item: { id: number }) => String(item.id) === String(reciterRef.current)) ?? list[0];
-    if (!chosen?.audio_url) throw new Error("no audio");
-    urlCache.current.set(key, chosen.audio_url);
-    return chosen.audio_url as string;
+    const reciter = recitersRef.current.find((item) => String(item.id) === String(reciterRef.current));
+    const url = await audioUrlFor(reciter, s, a);
+    urlCache.current.set(key, url);
+    return url;
   }, []);
 
   const clearWarm = useCallback(() => {

@@ -11,9 +11,10 @@ import { RubStar } from "@/components/rub-star";
 import { defaultSettings, getBookmarks, getLastRead, getSettings, removeBookmark, saveBookmark, saveLastRead, updateSettings, type Bookmark, type PrayerSettings } from "@/lib/storage";
 import { getLocalVerse, normalizeArabic, preloadQuranSearch, searchLocalQuran, type QuranVerse } from "@/lib/arabic-search";
 import { readCachedPage, storeCachedPage } from "@/lib/quran-page-cache";
+import { audioUrlFor } from "@/lib/reciters";
 
 type Surah = { number: number; name_arabic: string; name_english: string; verses_count: number; revelation_place: string; pages: [number, number] };
-type Reciter = { id: number; name: string; name_arabic: string; style: string };
+type Reciter = { id: number; name: string; name_arabic: string; style: string; source?: "ummahapi" | "everyayah"; dir?: string };
 type Word = { code_v2?: string; text_uthmani: string; line_number: number; verse_key?: string; surah_number?: number; ayah_number?: number; char_type_name: string; juz_number?: number | null; hizb_number?: number | null; sajdah_number?: number | null };
 type PagePayload = { source?: string; verses?: Array<{ verse_key?: string; verse_number: number; page_number: number; juz_number?: number; hizb_number?: number; sajdah_number?: number | null; words?: Word[] }>; data?: { words?: Word[] } };
 type Tafsir = { text?: string; tafsir?: string; author_name?: string; name?: string; error?: string };
@@ -498,13 +499,10 @@ export function QuranExperience() {
   async function playVerse(verseKey: string) {
     const [surah, ayah] = verseKey.split(":"); setActiveVerse(verseKey); setPlaying(true); setSelected("");
     try {
-      const response = await fetch(`/api/quran/audio/${surah}/${ayah}`);
-      const data = await response.json();
-      const audioList = data.data?.reciters ?? data.reciters ?? [];
-      const chosen = audioList.find((item: { id: number }) => String(item.id) === String(settings.reciterId)) ?? audioList[0];
-      if (!chosen?.audio_url) throw new Error("لا يتوفر ملف صوتي لهذه الآية");
+      const chosen = reciters.find((item) => String(item.id) === String(settings.reciterId));
+      const url = await audioUrlFor(chosen, Number(surah), Number(ayah));
       const audio = audioRef.current;
-      if (audio) { audio.src = chosen.audio_url; await audio.play(); }
+      if (audio) { audio.src = url; await audio.play(); }
     } catch { setPlaying(false); setPageError("تعذر تشغيل هذه الآية. تحقق من الاتصال وحاول مرة أخرى."); }
   }
 

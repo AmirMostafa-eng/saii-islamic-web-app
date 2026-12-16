@@ -3,78 +3,195 @@
     "id": 1,
     "name": "Mishary Rashid Alafasy",
     "name_arabic": "مشاري راشد العفاسي",
-    "style": "Murattal"
+    "style": "Murattal",
+    "source": "ummahapi"
   },
   {
     "id": 2,
     "name": "Abdul Rahman Al-Sudais",
     "name_arabic": "عبدالرحمن السديس",
-    "style": "Murattal"
+    "style": "Murattal",
+    "source": "ummahapi"
   },
   {
     "id": 3,
     "name": "Abdul Basit Abdul Samad",
     "name_arabic": "عبدالباسط عبدالصمد",
-    "style": "Murattal"
+    "style": "Murattal",
+    "source": "ummahapi"
   },
   {
     "id": 4,
     "name": "Abdul Basit Abdul Samad (Mujawwad)",
     "name_arabic": "عبدالباسط عبدالصمد - مجود",
-    "style": "Mujawwad"
+    "style": "Mujawwad",
+    "source": "ummahapi"
   },
   {
     "id": 5,
     "name": "Maher Al Muaiqly",
     "name_arabic": "ماهر المعيقلي",
-    "style": "Murattal"
+    "style": "Murattal",
+    "source": "ummahapi"
   },
   {
     "id": 6,
     "name": "Saad Al-Ghamdi",
     "name_arabic": "سعد الغامدي",
-    "style": "Murattal"
+    "style": "Murattal",
+    "source": "ummahapi"
   },
   {
     "id": 7,
     "name": "Hani Ar-Rifai",
     "name_arabic": "هاني الرفاعي",
-    "style": "Murattal"
+    "style": "Murattal",
+    "source": "ummahapi"
   },
   {
     "id": 8,
     "name": "Abu Bakr Al Shatri",
     "name_arabic": "أبوبكر الشاطري",
-    "style": "Murattal"
+    "style": "Murattal",
+    "source": "ummahapi"
   },
   {
     "id": 9,
     "name": "Yasser Al-Dosari",
     "name_arabic": "ياسر الدوسري",
-    "style": "Murattal"
+    "style": "Murattal",
+    "source": "ummahapi"
   },
   {
     "id": 10,
     "name": "Saud Al-Shuraim",
     "name_arabic": "سعود الشريم",
-    "style": "Murattal"
+    "style": "Murattal",
+    "source": "ummahapi"
   },
   {
     "id": 11,
     "name": "Abdullah Al-Juhany",
     "name_arabic": "عبدالله الجهني",
-    "style": "Murattal"
+    "style": "Murattal",
+    "source": "ummahapi"
   },
   {
     "id": 12,
     "name": "Bandar Baleela",
     "name_arabic": "بندر بليلة",
-    "style": "Murattal"
+    "style": "Murattal",
+    "source": "ummahapi"
   },
   {
     "id": 13,
     "name": "Abdullah Al-Buajan",
     "name_arabic": "عبدالله البعيجان",
-    "style": "Murattal"
+    "style": "Murattal",
+    "source": "ummahapi"
+  },
+  {
+    "id": 101,
+    "name": "Mahmoud Khalil Al-Husary",
+    "name_arabic": "محمود خليل الحصري",
+    "style": "Murattal",
+    "source": "everyayah",
+    "dir": "Husary_128kbps"
+  },
+  {
+    "id": 102,
+    "name": "Mahmoud Khalil Al-Husary (Muallim)",
+    "name_arabic": "محمود خليل الحصري (المعلم)",
+    "style": "Muallim",
+    "source": "everyayah",
+    "dir": "Husary_Muallim_128kbps"
+  },
+  {
+    "id": 103,
+    "name": "Mohamed Siddiq Al-Minshawi",
+    "name_arabic": "محمد صديق المنشاوي",
+    "style": "Murattal",
+    "source": "everyayah",
+    "dir": "Minshawy_Murattal_128kbps"
+  },
+  {
+    "id": 104,
+    "name": "Mohamed Siddiq Al-Minshawi (Mujawwad)",
+    "name_arabic": "محمد صديق المنشاوي (مجود)",
+    "style": "Mujawwad",
+    "source": "everyayah",
+    "dir": "Minshawy_Mujawwad_192kbps"
+  },
+  {
+    "id": 105,
+    "name": "Ali Al-Hudhaify",
+    "name_arabic": "علي الحذيفي",
+    "style": "Murattal",
+    "source": "everyayah",
+    "dir": "Hudhaify_128kbps"
+  },
+  {
+    "id": 106,
+    "name": "Muhammad Ayyoub",
+    "name_arabic": "محمد أيوب",
+    "style": "Murattal",
+    "source": "everyayah",
+    "dir": "Muhammad_Ayyoub_128kbps"
+  },
+  {
+    "id": 107,
+    "name": "Abdullah Basfar",
+    "name_arabic": "عبدالله بصفر",
+    "style": "Murattal",
+    "source": "everyayah",
+    "dir": "Abdullah_Basfar_192kbps"
+  },
+  {
+    "id": 108,
+    "name": "Ali Hajjaj Al-Suesy",
+    "name_arabic": "علي حجاج السويسي",
+    "style": "Murattal",
+    "source": "everyayah",
+    "dir": "Ali_Hajjaj_AlSuesy_128kbps"
+  },
+  {
+    "id": 109,
+    "name": "Nasser Al-Qatami",
+    "name_arabic": "ناصر القطامي",
+    "style": "Murattal",
+    "source": "everyayah",
+    "dir": "Nasser_Alqatami_128kbps"
+  },
+  {
+    "id": 110,
+    "name": "Muhammad Jibreel",
+    "name_arabic": "محمد جبريل",
+    "style": "Murattal",
+    "source": "everyayah",
+    "dir": "Muhammad_Jibreel_128kbps"
+  },
+  {
+    "id": 111,
+    "name": "Muhsin Al-Qasim",
+    "name_arabic": "محسن القاسم",
+    "style": "Murattal",
+    "source": "everyayah",
+    "dir": "Muhsin_Al_Qasim_192kbps"
+  },
+  {
+    "id": 112,
+    "name": "Khalid Al-Qahtani",
+    "name_arabic": "خالد القحطاني",
+    "style": "Murattal",
+    "source": "everyayah",
+    "dir": "Khaalid_Abdullaah_al-Qahtaanee_192kbps"
+  },
+  {
+    "id": 113,
+    "name": "Ali Jaber",
+    "name_arabic": "علي جابر",
+    "style": "Murattal",
+    "source": "everyayah",
+    "dir": "Ali_Jaber_64kbps"
   }
 ]
