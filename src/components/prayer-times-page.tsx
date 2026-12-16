@@ -259,9 +259,7 @@ export function PrayerTimesPage() {
 
   return (
     <div className="space-y-6 lg:space-y-8">
-      <div>
-        <h1 className="font-messiri text-[26px] font-semibold leading-[1.34] text-primary-900 dark:text-ink-night">مواقيت الصلاة</h1>
-      </div>
+      <h1 className="font-messiri text-[26px] font-semibold leading-[1.34] text-primary-900 dark:text-ink-night">مواقيت الصلاة</h1>
 
       <section className="grid gap-5 xl:grid-cols-[1fr_20rem]">
         <article className="home-hero text-white">
@@ -425,9 +423,9 @@ export function PrayerTimesPage() {
       {showMonth && (
         <section className="rounded-[22px] border border-outline bg-surface p-5 shadow-calm dark:border-outline-night dark:bg-surface-night sm:p-6" aria-labelledby="monthly-table-title">
           <div className="mb-4 flex items-center justify-between gap-3">
-            <button type="button" onClick={() => changeMonth(-1)} aria-label="الشهر السابق" className="grid size-11 place-items-center rounded-full border border-outline text-primary-700 hover:bg-surface-canvas dark:border-outline-night dark:text-primary-300 dark:hover:bg-surface-night-high"><Icon name="chevron" className="size-5 rotate-180" /></button>
+            <button type="button" onClick={() => changeMonth(-1)} aria-label="الشهر السابق" className="grid size-11 place-items-center rounded-full border border-outline text-primary-700 hover:bg-surface-canvas dark:border-outline-night dark:text-primary-300 dark:hover:bg-surface-night-high"><Icon name="chevron" className="size-4 rotate-180" /></button>
             <h2 id="monthly-table-title" className="font-messiri text-[15px] font-semibold text-primary-900 dark:text-ink-night">{monthCursor ? `${monthNames[monthCursor.month - 1]} ${monthCursor.year.toLocaleString("ar-EG")}` : "الجدول الشهري"}</h2>
-            <button type="button" onClick={() => changeMonth(1)} aria-label="الشهر التالي" className="grid size-11 place-items-center rounded-full border border-outline text-primary-700 hover:bg-surface-canvas dark:border-outline-night dark:text-primary-300 dark:hover:bg-surface-night-high"><Icon name="chevron" className="size-5" /></button>
+            <button type="button" onClick={() => changeMonth(1)} aria-label="الشهر التالي" className="grid size-11 place-items-center rounded-full border border-outline text-primary-700 hover:bg-surface-canvas dark:border-outline-night dark:text-primary-300 dark:hover:bg-surface-night-high"><Icon name="chevron" className="size-4" /></button>
           </div>
           <div className="overflow-x-auto rounded-[16px] border border-outline dark:border-outline-night">
             <table className="min-w-[720px] w-full text-sm">
