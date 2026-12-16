@@ -123,31 +123,31 @@ export function QiblaPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 lg:space-y-8">
-      <div className="text-center sm:text-right">
-        <p className="mb-1 text-sm font-semibold text-gold">إلى بيت الله الحرام</p>
-        <h1 className="text-2xl font-bold text-primary-900 dark:text-ink-night sm:text-3xl">اتجاه القبلة</h1>
+      <div className="pb-5">
+        <p className="mb-1 text-[11px] font-semibold text-gold dark:text-[#E8B04A]">إلى بيت الله الحرام</p>
+        <h1 className="font-messiri text-[26px] font-semibold leading-[1.34] text-primary-900 dark:text-ink-night">اتجاه القبلة</h1>
         <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">اتبع الاتجاه نحو مكة المكرمة من موقعك.</p>
       </div>
 
-      <section className="grid items-center gap-6 rounded-[28px] border border-outline bg-surface p-5 shadow-calm dark:border-outline-night dark:bg-surface-night sm:p-8 lg:grid-cols-[1fr_20rem]" aria-labelledby="qibla-direction-title">
+      <section className="grid items-center gap-6 rounded-[22px] border border-outline bg-surface p-5 shadow-calm dark:border-outline-night dark:bg-surface-night sm:p-6 lg:grid-cols-[1fr_20rem]" aria-labelledby="qibla-direction-title">
         <div className="flex flex-col items-center text-center">
           <p className="text-xs font-semibold text-ink-muted dark:text-ink-night-muted">{settings.location.name}</p>
-          <h2 id="qibla-direction-title" className="mt-2 text-xl font-bold text-primary-900 dark:text-ink-night">{direction} · {formatBearing(qibla.bearing)}°</h2>
+          <h2 id="qibla-direction-title" className="mt-2 font-messiri text-[20px] font-semibold text-primary-900 dark:text-ink-night">{direction} · <span className="tabular-nums">{formatBearing(qibla.bearing)}°</span></h2>
           <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">المسافة إلى الكعبة {formatDistance(qibla.distanceKm)} كم</p>
 
           <CompassDial bearing={qibla.bearing} heading={dialHeading} badge={compassBadge} />
 
           <div className="flex flex-wrap justify-center gap-3">
-            <button type="button" onClick={activateCompass} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary-700 px-5 text-sm font-bold text-white transition hover:bg-primary-900">
+            <button type="button" onClick={activateCompass} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-primary-700 px-5 text-sm font-bold text-white transition hover:bg-primary-900">
               <Icon name="compass" className="size-4" />{compassButtonLabel}
             </button>
-            <button type="button" onClick={useCurrentLocation} disabled={nowLoading} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-outline px-5 text-sm font-semibold text-primary-900 transition hover:border-primary-300 disabled:opacity-60 dark:border-outline-night dark:text-primary-300">
+            <button type="button" onClick={useCurrentLocation} disabled={nowLoading} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-outline bg-surface px-5 text-sm font-semibold text-primary-900 transition hover:border-primary-300 disabled:opacity-60 dark:border-outline-night dark:bg-surface-night dark:text-primary-300">
               <Icon name="location" className="size-4" />{nowLoading ? "جارٍ تحديد الموقع" : "استخدم موقعي الحالي"}
             </button>
           </div>
 
           {compass.status !== "active" && (
-            <div className="mt-5 w-full max-w-sm rounded-2xl bg-surface-canvas p-4 text-right dark:bg-surface-night-canvas">
+            <div className="mt-5 w-full max-w-sm rounded-[16px] border border-outline bg-surface-canvas p-4 text-right dark:border-outline-night dark:bg-surface-night-canvas">
               <div className="flex items-center justify-between gap-3">
                 <label htmlFor="manual-heading" className="text-xs font-semibold text-ink-muted dark:text-ink-night-muted">المحاذاة اليدوية للبوصلة</label>
                 <span className="text-xs tabular-nums text-ink-muted dark:text-ink-night-muted" dir="ltr">{formatBearing(manualHeading)}°</span>
@@ -160,16 +160,16 @@ export function QiblaPage() {
         </div>
 
         <aside className="space-y-4 border-t border-outline pt-5 text-right dark:border-outline-night lg:border-r lg:border-t-0 lg:pe-7 lg:pt-0" aria-label="معلومات اتجاه القبلة">
-          <div className="rounded-2xl bg-primary-100 p-4 dark:bg-surface-night-high">
-            <p className="text-xs font-semibold text-primary-700 dark:text-primary-300">الاتجاه الحقيقي من الشمال</p>
+          <div className="rounded-[16px] bg-primary-100 p-4 dark:bg-surface-night-high">
+            <p className="text-[11px] font-semibold text-primary-700 dark:text-primary-300">الاتجاه الحقيقي من الشمال</p>
             <p className="mt-1 text-3xl font-bold text-primary-900 dark:text-primary-300">{formatBearing(qibla.bearing)}°</p>
             <p className="mt-1 text-xs text-ink-muted dark:text-ink-night-muted">حُسبت محلياً بواسطة adhan-js</p>
           </div>
-          <div className="rounded-2xl border border-outline p-4 dark:border-outline-night">
+          <div className="rounded-[16px] border border-outline p-4 dark:border-outline-night">
             <p className="text-sm font-bold text-primary-900 dark:text-ink-night">دقة البوصلة</p>
             <p className="mt-2 text-xs leading-6 text-ink-muted dark:text-ink-night-muted">قد تختلف قراءة الهاتف بضع درجات بسبب الشمال المغناطيسي والمعادن القريبة. أبعِد الهاتف عن الأغطية المغناطيسية وحرّكه على شكل رقم ٨.</p>
           </div>
-          <p className="hidden rounded-2xl border border-outline px-4 py-3 text-xs leading-6 text-ink-muted dark:border-outline-night dark:text-ink-night-muted lg:block">تظهر هنا بوصلة ثابتة لأن الحاسوب لا يوفّر مستشعر اتجاه. افتح سعي على هاتفك لاستخدام البوصلة الحية.</p>
+          <p className="hidden rounded-[16px] border border-outline px-4 py-3 text-xs leading-6 text-ink-muted dark:border-outline-night dark:text-ink-night-muted lg:block">تظهر هنا بوصلة ثابتة لأن الحاسوب لا يوفّر مستشعر اتجاه. افتح سعي على هاتفك لاستخدام البوصلة الحية.</p>
         </aside>
       </section>
       <p className="text-center text-xs text-ink-muted dark:text-ink-night-muted">اتجاه القبلة محسوب من إحداثيات موقعك إلى الكعبة المشرفة في مكة المكرمة.</p>
