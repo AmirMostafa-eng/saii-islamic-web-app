@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@/components/icons";
+import { ensurePageFont, qcfFamily } from "@/components/quran-experience";
 import { divineNames, namesWithoutMeaning } from "@/data/divine-names";
 
 function normalizeArabic(value: string) {
@@ -21,9 +22,44 @@ function fieldClass() {
 
 const numbered = divineNames.map((entry, index) => ({ ...entry, index }));
 
+// The hero ayah is drawn the way the Quran reader draws ayah text: with the per-page QCF font and that
+// page's own glyph codes, not Unicode text. Page 174 of the QCF v2 edition carries 7:180, and the codes and
+// the font have to come from the same page, so both are fixed together here. Amiri, the plain text below,
+// is what shows until the glyphs and the face are ready, and what stays if the fetch fails.
+const AYAH_PAGE = 174;
+const AYAH_VERSE = "7:180";
+const AYAH_WORDS = 5;
+const AYAH_TEXT = "وَلِلَّهِ الْأَسْمَاءُ الْحُسْنَىٰ فَادْعُوهُ بِهَا ۖ";
+
+type AyahPayload = {
+  verses?: { verse_key?: string; words?: { char_type_name?: string; code_v2?: string }[] }[];
+};
+
 export function DivineNamesPage() {
   const [query, setQuery] = useState("");
   const [openNames, setOpenNames] = useState<Set<number>>(() => new Set());
+  const [ayahGlyphs, setAyahGlyphs] = useState<string[] | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/quran/page/${AYAH_PAGE}`)
+      .then((response) => (response.ok ? (response.json() as Promise<AyahPayload>) : null))
+      .then(async (payload) => {
+        const verse = payload?.verses?.find((item) => item.verse_key === AYAH_VERSE);
+        const codes = (verse?.words ?? [])
+          .filter((word) => word.char_type_name !== "end")
+          .slice(0, AYAH_WORDS)
+          .map((word) => word.code_v2)
+          .filter((code): code is string => Boolean(code));
+        if (codes.length !== AYAH_WORDS) return;
+        await ensurePageFont(AYAH_PAGE);
+        if (!cancelled) setAyahGlyphs(codes);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const results = useMemo(() => {
     const search = normalizeArabic(query.trim());
@@ -54,11 +90,27 @@ export function DivineNamesPage() {
       </div>
 
       <section aria-label="آية الدعاء بالأسماء الحسنى" className="home-hero text-white">
-        <div className="home-hero-photo" aria-hidden="true" />
+        {/* The same arch frame as the home hero, but with the names page's own photo: the Alhambra stucco arabesque. */}
+        <div className="home-hero-photo" aria-hidden="true" style={{ backgroundImage: 'url("/images/names-hero-arabesque.webp")' }} />
         <div className="home-hero-scrim" aria-hidden="true" />
         <div className="home-hero-arch" aria-hidden="true" />
         <div className="relative flex flex-col items-center px-[26px] pb-6 pt-[34px] text-center sm:px-10 sm:pb-8 sm:pt-12 lg:px-14 lg:pb-9 lg:pt-14">
-          <p lang="ar" className="font-quran text-[23px] leading-[2.1] sm:text-[40px] sm:leading-[1.9]">وَلِلَّهِ الْأَسْمَاءُ الْحُسْنَىٰ فَادْعُوهُ بِهَا</p>
+          <p lang="ar" className="font-quran text-[23px] leading-[2.1] sm:text-[40px] sm:leading-[1.9]">
+            {ayahGlyphs ? (
+              <>
+                <span className="sr-only">{AYAH_TEXT}</span>
+                <span aria-hidden="true">
+                  {ayahGlyphs.map((code, index) => (
+                    <span key={index} style={{ fontFamily: qcfFamily(AYAH_PAGE) }} className={index === ayahGlyphs.length - 1 ? undefined : "me-[0.06em]"}>
+                      {code}
+                    </span>
+                  ))}
+                </span>
+              </>
+            ) : (
+              AYAH_TEXT
+            )}
+          </p>
           <p className="mt-4 text-xs font-semibold text-[#BCD3D8]">سورة الأعراف، الآية ١٨٠</p>
         </div>
       </section>
