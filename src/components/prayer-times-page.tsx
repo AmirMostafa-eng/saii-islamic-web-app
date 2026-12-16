@@ -329,9 +329,9 @@ export function PrayerTimesPage() {
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <div dir="ltr" className="flex items-center gap-2">
-              <button type="button" onClick={() => stepDay(-1)} aria-label="اليوم السابق" className="grid size-10 place-items-center rounded-full border border-outline text-primary-700 transition hover:border-gold hover:bg-gold-light/50 dark:border-outline-night dark:text-primary-300 dark:hover:bg-surface-night-high"><Icon name="chevron" className="size-4 rotate-180" /></button>
+              <button type="button" onClick={() => stepDay(1)} aria-label="اليوم السابق" className="grid size-10 place-items-center rounded-full border border-outline text-primary-700 transition hover:border-gold hover:bg-gold-light/50 dark:border-outline-night dark:text-primary-300 dark:hover:bg-surface-night-high"><Icon name="chevron" className="size-4 rotate-180" /></button>
               <button type="button" onClick={() => setViewedDate(todayDate)} className="rounded-full border border-gold/60 bg-gold-light px-2.5 py-1 text-[11px] font-semibold text-gold transition hover:bg-gold-light dark:border-outline-night dark:bg-surface-night-high dark:text-[#E8B04A]">اليوم</button>
-              <button type="button" onClick={() => stepDay(1)} aria-label="اليوم التالي" className="grid size-10 place-items-center rounded-full border border-outline text-primary-700 transition hover:border-gold hover:bg-gold-light/50 dark:border-outline-night dark:text-primary-300 dark:hover:bg-surface-night-high"><Icon name="chevron" className="size-4" /></button>
+              <button type="button" onClick={() => stepDay(-1)} aria-label="اليوم التالي" className="grid size-10 place-items-center rounded-full border border-outline text-primary-700 transition hover:border-gold hover:bg-gold-light/50 dark:border-outline-night dark:text-primary-300 dark:hover:bg-surface-night-high"><Icon name="chevron" className="size-4" /></button>
             </div>
             <h2 id="daily-prayers-title" className="font-messiri text-[17px] font-semibold text-primary-900 dark:text-ink-night">{shownDate ? formatArabicDate(shownDate, settings.location.timezone, { weekday: "long", day: "numeric", month: "long" }) : "مواقيت اليوم"}</h2>
           </div>
