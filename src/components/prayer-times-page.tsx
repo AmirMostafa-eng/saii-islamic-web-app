@@ -258,7 +258,7 @@ export function PrayerTimesPage() {
   }
 
   return (
-    <div className="space-y-6 lg:space-y-8">
+    <div className="space-y-6 lg:space-y-8 -mt-2 lg:-mt-4">
       <h1 className="font-messiri text-[26px] font-semibold leading-[1.34] text-primary-900 dark:text-ink-night">مواقيت الصلاة</h1>
 
       <section className="grid gap-5 xl:grid-cols-[1fr_20rem]">
