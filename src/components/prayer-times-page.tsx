@@ -259,20 +259,8 @@ export function PrayerTimesPage() {
 
   return (
     <div className="space-y-6 lg:space-y-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="mb-1 text-sm font-medium text-gold">عبادتك على وقتها</p>
-          <h1 className="font-messiri text-[26px] font-semibold leading-[1.34] text-primary-900 dark:text-ink-night">مواقيت الصلاة</h1>
-          <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">مواقيت اليوم بالتوقيت المحلي لموقعك.</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={useCurrentLocation} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-outline bg-surface px-4 text-sm font-semibold text-primary-900 transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night dark:text-primary-300">
-            <Icon name="location" className="size-4" /> استخدم موقعي
-          </button>
-          <button type="button" onClick={() => setShowMonth((value) => !value)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-primary-700 px-4 text-sm font-bold text-white transition hover:bg-primary-900">
-            <Icon name="calendar" className="size-4" /> {showMonth ? "إخفاء الجدول الشهري" : "الجدول الشهري"}
-          </button>
-        </div>
+      <div>
+        <h1 className="font-messiri text-[26px] font-semibold leading-[1.34] text-primary-900 dark:text-ink-night">مواقيت الصلاة</h1>
       </div>
 
       <section className="grid gap-5 xl:grid-cols-[1fr_20rem]">
@@ -322,6 +310,9 @@ export function PrayerTimesPage() {
           </div>
           <p role="status" className="mt-3 min-h-5 text-xs text-primary-700 dark:text-primary-300">{locationStatus}</p>
           <p className="mt-1 break-all text-[11px] tabular-nums text-ink-muted dark:text-ink-night-muted" dir="ltr">{settings.location.latitude.toFixed(4)}, {settings.location.longitude.toFixed(4)} · {settings.location.timezone}</p>
+          <button type="button" onClick={useCurrentLocation} className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-outline bg-surface px-4 text-sm font-semibold text-primary-900 transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night dark:text-primary-300">
+            <Icon name="location" className="size-4" /> استخدم موقعي
+          </button>
         </section>
       </section>
 
@@ -413,6 +404,21 @@ export function PrayerTimesPage() {
               <option value="TwilightAngle">زاوية الشفق</option>
             </select>
           </label>
+        </div>
+      </section>
+
+      <section className="rounded-[22px] border border-outline bg-surface p-5 shadow-calm dark:border-outline-night dark:bg-surface-night sm:p-6" aria-labelledby="month-toggle-title">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <span className="grid size-10 place-items-center rounded-[14px] bg-gold-light text-gold dark:bg-surface-night-high dark:text-primary-300"><Icon name="calendar" className="size-5" /></span>
+            <div>
+              <h2 id="month-toggle-title" className="font-messiri text-[15px] font-semibold text-primary-900 dark:text-ink-night">الجدول الشهري</h2>
+              <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">اعرض مواقيت الشهر كاملاً في جدول.</p>
+            </div>
+          </div>
+          <button type="button" role="switch" aria-checked={showMonth} aria-labelledby="month-toggle-title" onClick={() => setShowMonth((value) => !value)} className={`relative h-7 w-12 shrink-0 rounded-full border transition ${showMonth ? "border-gold bg-gold" : "border-outline bg-surface-canvas dark:border-outline-night dark:bg-surface-night-canvas"}`}>
+            <span aria-hidden="true" className={`absolute top-1/2 size-5 -translate-y-1/2 rounded-full bg-white shadow transition-all ${showMonth ? "right-[26px]" : "right-0.5"}`} />
+          </button>
         </div>
       </section>
 
