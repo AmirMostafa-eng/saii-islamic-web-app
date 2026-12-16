@@ -20,7 +20,7 @@ function formatCountdown(milliseconds: number) {
 function prayerTitle(lastRead: LastRead | null) {
   if (!lastRead) return "ابدأ من سورة الفاتحة";
   const [surah, ayah] = lastRead.verseKey.split(":").map(Number);
-  return `سورة ${surahNames[surah] ?? `رقم ${surah}`} · الآية ${ayah}`;
+  return `سورة ${surahNames[surah] ?? `رقم ${surah}`} · صفحة ${lastRead.page} · الآية ${ayah}`;
 }
 
 function calculationMethodName(method: PrayerSettings["calcMethod"]) {
@@ -161,23 +161,6 @@ export function HomeDashboard() {
   }, [apiDay, now, settings, todayDate]);
   const adviceNumber = (value: string) => Number(value).toLocaleString("ar-EG", { useGrouping: false });
 
-  const hijriDate = now === null
-    ? ""
-    : new Intl.DateTimeFormat("ar-EG-u-ca-islamic-umalqura", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-        timeZone: settings.location.timezone,
-      }).format(now);
-  const todayLabel = now === null
-    ? ""
-    : new Intl.DateTimeFormat("ar-EG", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-        timeZone: settings.location.timezone,
-      }).format(now);
   // the date under the next prayer is that prayer's own day, so a Fajr that belongs to
   // tomorrow is never shown under today's date
   const heroMoment = schedule ? schedule.next.dateTime.getTime() : now;
@@ -233,9 +216,7 @@ export function HomeDashboard() {
       {/* laptop keeps the app's own page heading */}
       <div className="hidden items-end justify-between gap-6 pb-5 lg:flex">
         <div>
-          <p className="mb-1 text-sm font-medium text-gold">{todayLabel || settings.location.name}</p>
           <h1 className="font-messiri text-[26px] font-semibold leading-[1.34] text-primary-900 dark:text-ink-night">يومك أقرب إلى السكينة</h1>
-          <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">{hijriDate || "نسأل الله أن يتقبل طاعتكم"}</p>
         </div>
         <span className="inline-flex items-center gap-2 rounded-full border border-outline bg-surface-paper px-4 py-2 text-sm font-medium text-ink-muted dark:border-outline-night dark:bg-surface-night-paper dark:text-ink-night-muted">
           <Icon name="location" className="size-4 text-gold" />
@@ -354,9 +335,6 @@ export function HomeDashboard() {
               {lastRead ? "افتح المصحف لتكمل من حيث توقفت." : "ابدأ تلاوتك من أول المصحف، واحفظ موضعك لتعود إليه."}
             </p>
           )}
-          {lastRead ? (
-            <span className="mt-1 block text-[9px] text-ink-muted dark:text-ink-night-muted lg:mt-3 lg:text-[12px]">صفحة {lastRead.page}</span>
-          ) : null}
         </Link>
 
         <section className="grid auto-rows-fr grid-cols-3 gap-[7px] lg:gap-4" aria-label="اختصاراتك اليومية">
