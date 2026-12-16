@@ -185,8 +185,12 @@ export function PrayerTimesPage() {
   const isViewingToday = !viewedDate || viewedDate === todayDate;
   const shownDay = isViewingToday ? today : viewedDay;
   // The next prayer can belong to tomorrow, after Isha starts. It is marked only on the
-  // grid of the day it belongs to, so two days are never shown as one.
-  const nextIsToday = Boolean(next && today && today.entries.some((entry) => entry.key === next.key && entry.dateTime.getTime() === next.dateTime.getTime()));
+  // grid of the day it belongs to, so two days are never shown as one: after Isha today's
+  // grid marks Isha as الحالية and nothing as القادمة, and tomorrow's grid (reached with the
+  // arrow) marks Fajr as القادمة with no الحالية on it.
+  const nextOnShownDay = Boolean(next && shownDay && shownDay.entries.some((entry) => entry.key === next.key && entry.dateTime.getTime() === next.dateTime.getTime()));
+  // الحالية is the prayer that has begun, and only today has one.
+  const currentOnShownDay = isViewingToday ? currentKey : null;
   const isFriday = todayDate
     ? new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: settings.location.timezone }).format(new Date(`${todayDate}T12:00:00Z`)) === "Friday"
     : false;
@@ -339,8 +343,8 @@ export function PrayerTimesPage() {
         <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-3 lg:gap-4 xl:grid-cols-3">
           {prayerDefinitions.map((prayer) => {
             const entry = shownDay?.entries.find((item) => item.key === prayer.key);
-            const isNext = isViewingToday && nextIsToday && next?.key === prayer.key;
-            const isCurrent = isViewingToday && !isNext && prayer.key === currentKey;
+            const isNext = nextOnShownDay && next?.key === prayer.key;
+            const isCurrent = !isNext && prayer.key === currentOnShownDay;
             const isSunrise = prayer.key === "sunrise";
             const isPassed = isViewingToday && prayer.isPrayer && now !== null && entry !== undefined && entry.dateTime.getTime() < now && !isNext && !isCurrent;
             const shownLabel = prayer.key === "dhuhr" && isFriday ? "الجمعة / الظهر" : prayer.label;
