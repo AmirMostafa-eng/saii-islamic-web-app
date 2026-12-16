@@ -31,8 +31,8 @@ export default async function HadithSearchPage({
   const chip = (active: boolean) =>
     `inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm font-semibold ${
       active
-        ? "border-primary-900 bg-primary-900 text-white dark:border-primary-300 dark:bg-primary-700"
-        : "border-outline text-primary-700 dark:border-outline-night dark:text-primary-300"
+        ? "border-gold bg-gold-light text-gold dark:border-[#E8B04A]/60 dark:bg-surface-night-high dark:text-[#E8B04A]"
+        : "border-outline bg-surface text-primary-700 dark:border-outline-night dark:bg-surface-night dark:text-primary-300"
     }`;
 
   return (
@@ -40,7 +40,7 @@ export default async function HadithSearchPage({
     <div className="mx-auto max-w-4xl space-y-5">
       <Link
         href="/hadith"
-        className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-ink-muted hover:bg-surface dark:text-ink-night-muted dark:hover:bg-surface-night-high"
+        className="inline-flex min-h-11 items-center gap-2 rounded-full border border-outline bg-surface px-4 text-sm font-semibold text-ink-muted transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night dark:text-ink-night-muted"
       >
         <Icon name="chevron" className="size-4" /> الحديث النبوي
       </Link>
@@ -58,9 +58,9 @@ export default async function HadithSearchPage({
           type="search"
           enterKeyHint="search"
           placeholder="ابحث في كتب الحديث"
-          className="min-h-12 min-w-0 flex-1 rounded-xl border border-outline bg-surface px-4 text-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/30 dark:border-outline-night dark:bg-surface-night"
+          className="min-h-12 min-w-0 flex-1 rounded-[14px] border border-outline bg-surface-canvas px-4 text-sm text-ink outline-none transition hover:border-gold/60 focus:border-gold focus:ring-2 focus:ring-gold/25 dark:border-outline-night dark:bg-surface-night-canvas dark:text-ink-night dark:hover:border-gold/50"
         />
-        <button type="submit" className="min-h-12 shrink-0 rounded-xl bg-gold px-5 text-sm font-bold text-white hover:brightness-110">
+        <button type="submit" className="min-h-12 shrink-0 rounded-full bg-primary-700 px-5 text-sm font-bold text-white transition hover:bg-primary-900">
           بحث
         </button>
       </form>

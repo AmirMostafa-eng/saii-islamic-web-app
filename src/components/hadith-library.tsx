@@ -69,78 +69,68 @@ export function HadithLibrary() {
   const visible = collections;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <section className="relative overflow-hidden rounded-3xl bg-primary-900 px-6 py-9 text-primary-100 sm:px-10 sm:py-12 dark:bg-surface-night-high">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.22]"
-          style={{
-            backgroundImage: "radial-gradient(circle at 1px 1px, currentColor 1.4px, transparent 0)",
-            backgroundSize: "20px 20px",
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -left-16 -top-20 size-64 rounded-full bg-primary-500/30 blur-3xl"
-        />
-        <div className="relative">
-          <p className="text-xs font-semibold tracking-[0.2em] text-primary-300">المكتبة</p>
-          <h1 className="mt-3 font-brand text-4xl leading-tight text-white sm:text-5xl">الحديث النبوي</h1>
-          <p className="mt-4 max-w-xl text-sm leading-8 text-primary-100/85 sm:text-[15px]">
+    <div className="mx-auto max-w-5xl space-y-6 lg:space-y-8">
+      <div className="flex flex-col items-start gap-3 pb-5 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
+        <div>
+          <p className="mb-1 text-[11px] font-semibold text-gold dark:text-[#E8B04A]">المكتبة</p>
+          <h1 className="font-messiri text-[26px] font-semibold leading-[1.34] text-primary-900 dark:text-ink-night">الحديث النبوي</h1>
+          <p className="mt-1 max-w-xl text-sm leading-7 text-ink-muted dark:text-ink-night-muted">
             خمسة عشر كتاباً من كتب الحديث والسنن والمسانيد والأذكار، كل كتاب مرتّب على أبوابه. اختر كتاباً لعرض أبوابه وعدد أحاديث كل باب.
           </p>
-          {collections.length ? (
-            <div className="mt-5 flex flex-wrap items-center gap-2 text-xs font-semibold text-primary-100">
-              <span className="rounded-full bg-white/10 px-3 py-1.5">
-                {collections.length.toLocaleString("ar-EG")} كتاباً
-              </span>
-              <span className="rounded-full bg-white/10 px-3 py-1.5">
-                {count(collections.reduce((total, collection) => total + collection.hadithCount, 0))} حديث
-              </span>
-            </div>
-          ) : null}
-          <form
-            role="search"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const term = query.trim();
-              if (term) router.push(`/hadith/search?q=${encodeURIComponent(term)}`);
-            }}
-            className="mt-5 max-w-xl"
-          >
-            <div className="flex items-center gap-2">
-              <span className="relative block min-w-0 flex-1">
-                <label htmlFor="hadith-search" className="sr-only">
-                  ابحث في كتب الحديث
-                </label>
-                <Icon
-                  name="search"
-                  className="pointer-events-none absolute start-3.5 top-1/2 size-5 -translate-y-1/2 text-primary-100/60"
-                />
-                <input
-                  id="hadith-search"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  type="search"
-                  enterKeyHint="search"
-                  placeholder="ابحث في كتب الحديث"
-                  className="min-h-12 w-full rounded-xl border border-white/20 bg-white/10 ps-11 pe-4 text-sm text-white outline-none placeholder:text-primary-100/60 focus:border-primary-300 focus:ring-2 focus:ring-primary-300/30"
-                />
-              </span>
-              <button
-                type="submit"
-                className="min-h-12 shrink-0 rounded-xl bg-gold px-5 text-sm font-bold text-white transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
-              >
-                بحث
-              </button>
-            </div>
-            <p className="mt-2 text-[11px] leading-5 text-primary-100/60">يبحث في نص الأحاديث وعناوين الأبواب، والنتائج تظهر بعد الضغط على بحث</p>
-          </form>
         </div>
+        {collections.length ? (
+          <div className="flex shrink-0 flex-wrap items-center gap-2 text-[11px] font-semibold">
+            <span className="rounded-full border border-gold/30 bg-gold-light px-2.5 py-1 text-gold dark:border-[#E8B04A]/30 dark:bg-surface-night-high dark:text-[#E8B04A]">
+              {collections.length.toLocaleString("ar-EG")} كتاباً
+            </span>
+            <span className="rounded-full border border-gold/30 bg-gold-light px-2.5 py-1 text-gold dark:border-[#E8B04A]/30 dark:bg-surface-night-high dark:text-[#E8B04A]">
+              {count(collections.reduce((total, collection) => total + collection.hadithCount, 0))} حديث
+            </span>
+          </div>
+        ) : null}
+      </div>
+
+      <section className="rounded-[22px] border border-outline bg-surface p-5 shadow-calm dark:border-outline-night dark:bg-surface-night sm:p-6">
+        <form
+          role="search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const term = query.trim();
+            if (term) router.push(`/hadith/search?q=${encodeURIComponent(term)}`);
+          }}
+        >
+          <div className="flex items-center gap-2">
+            <span className="relative block min-w-0 flex-1">
+              <label htmlFor="hadith-search" className="sr-only">
+                ابحث في كتب الحديث
+              </label>
+              <Icon
+                name="search"
+                className="pointer-events-none absolute start-3.5 top-1/2 size-5 -translate-y-1/2 text-ink-muted dark:text-ink-night-muted"
+              />
+              <input
+                id="hadith-search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                type="search"
+                enterKeyHint="search"
+                placeholder="ابحث في كتب الحديث"
+                className="min-h-12 w-full rounded-[14px] border border-outline bg-surface-canvas ps-11 pe-4 text-sm text-ink outline-none transition placeholder:text-ink-muted/70 hover:border-gold/60 focus:border-gold focus:ring-2 focus:ring-gold/25 dark:border-outline-night dark:bg-surface-night-canvas dark:text-ink-night dark:hover:border-gold/50"
+              />
+            </span>
+            <button
+              type="submit"
+              className="min-h-12 shrink-0 rounded-full bg-primary-700 px-5 text-sm font-bold text-white transition hover:bg-primary-900"
+            >
+              بحث
+            </button>
+          </div>
+          <p className="mt-2 text-[11px] leading-5 text-ink-muted dark:text-ink-night-muted">يبحث في نص الأحاديث وعناوين الأبواب، والنتائج تظهر بعد الضغط على بحث</p>
+        </form>
       </section>
 
       {error ? (
-        <div className="rounded-2xl border border-outline bg-surface p-6 text-center dark:border-outline-night dark:bg-surface-night">
+        <div className="rounded-[22px] border border-outline bg-surface p-6 text-center shadow-calm dark:border-outline-night dark:bg-surface-night">
           <p className="font-semibold">{error}</p>
         </div>
       ) : null}
@@ -155,9 +145,9 @@ export function HadithLibrary() {
             <Link
               key={collection.name}
               href={`/hadith/${collection.name}`}
-              className="group block rounded-[22px] border border-outline p-[3px] transition duration-200 hover:-translate-y-0.5 hover:border-outline-strong dark:border-outline-night dark:hover:border-outline-night-strong"
+              className="group block rounded-[22px] border border-outline p-[3px] transition duration-200 hover:-translate-y-0.5 hover:border-gold/60 dark:border-outline-night dark:hover:border-gold/50"
             >
-              <div className="flex min-h-[8.5rem] items-stretch gap-3 rounded-[18px] border border-outline bg-surface p-3 dark:border-outline-night dark:bg-surface-night">
+              <div className="flex min-h-[8.5rem] items-stretch gap-3 rounded-[16px] border border-outline bg-surface p-3 dark:border-outline-night dark:bg-surface-night">
                 <div className="relative w-[84px] shrink-0 overflow-hidden rounded-xl bg-surface-high dark:bg-surface-night-high">
                   {collection.cover ? (
                     <Image

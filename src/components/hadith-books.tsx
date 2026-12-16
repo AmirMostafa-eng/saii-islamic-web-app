@@ -41,18 +41,18 @@ export function HadithBooks({ collection }: { collection: string }) {
   const current = data?.collections.find((entry) => entry.name === collection) ?? null;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6 lg:space-y-8">
       <div>
         <Link
           href="/hadith"
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-ink-muted hover:bg-surface dark:text-ink-night-muted dark:hover:bg-surface-night-high"
+          className="inline-flex min-h-11 items-center gap-2 rounded-full border border-outline bg-surface px-4 text-sm font-semibold text-ink-muted transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night dark:text-ink-night-muted"
         >
           <Icon name="chevron" className="size-4" /> الحديث النبوي
         </Link>
       </div>
 
       {error ? (
-        <div className="rounded-2xl border border-outline bg-surface p-6 text-center dark:border-outline-night dark:bg-surface-night">
+        <div className="rounded-[22px] border border-outline bg-surface p-6 text-center shadow-calm dark:border-outline-night dark:bg-surface-night">
           <p className="font-semibold">{error}</p>
         </div>
       ) : null}
@@ -60,7 +60,7 @@ export function HadithBooks({ collection }: { collection: string }) {
       {!data && !error ? <div className="py-16 text-center text-sm text-ink-muted dark:text-ink-night-muted">جارٍ تحميل الأبواب…</div> : null}
 
       {data && !current ? (
-        <div className="rounded-2xl border border-outline bg-surface p-6 text-center dark:border-outline-night dark:bg-surface-night">
+        <div className="rounded-[22px] border border-outline bg-surface p-6 text-center shadow-calm dark:border-outline-night dark:bg-surface-night">
           <p className="font-semibold">هذا الكتاب غير متاح.</p>
           <Link href="/hadith" className="mt-3 inline-flex min-h-11 items-center font-bold text-primary-700 dark:text-primary-300">
             العودة إلى المكتبة
@@ -70,14 +70,14 @@ export function HadithBooks({ collection }: { collection: string }) {
 
       {current ? (
         <>
-          <header>
-            <h1 className="text-2xl font-bold text-primary-900 dark:text-ink-night lg:text-3xl">{current.titleAr}</h1>
+          <header className="pb-5">
+            <h1 className="font-messiri text-[26px] font-semibold leading-[1.34] text-primary-900 dark:text-ink-night">{current.titleAr}</h1>
             <p className="mt-1 text-sm leading-7 text-ink-muted dark:text-ink-night-muted">
               {current.books.length.toLocaleString("ar-EG")} كتاباً · {current.hadithCount.toLocaleString("ar-EG")} حديث
             </p>
           </header>
 
-          <ol className="divide-y divide-outline overflow-hidden rounded-2xl border border-outline bg-surface dark:divide-outline-night dark:border-outline-night dark:bg-surface-night">
+          <ol className="divide-y divide-outline overflow-hidden rounded-[22px] border border-outline bg-surface shadow-calm dark:divide-outline-night dark:border-outline-night dark:bg-surface-night">
             {current.books.map((book) => (
               <li key={book.number}>
                 <Link

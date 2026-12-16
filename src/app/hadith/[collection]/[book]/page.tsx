@@ -40,13 +40,13 @@ export default async function HadithBookPage({
     <div className="mx-auto max-w-4xl space-y-5">
       <Link
         href={`/hadith/${collection}`}
-        className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-ink-muted hover:bg-surface dark:text-ink-night-muted dark:hover:bg-surface-night-high"
+        className="inline-flex min-h-11 items-center gap-2 rounded-full border border-outline bg-surface px-4 text-sm font-semibold text-ink-muted transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night dark:text-ink-night-muted"
       >
         <Icon name="chevron" className="size-4" /> {meta.titleAr}
       </Link>
 
-      <header>
-        <h1 className="text-2xl font-bold text-primary-900 dark:text-ink-night lg:text-3xl">{entry.nameAr}</h1>
+      <header className="pb-5">
+        <h1 className="font-messiri text-[26px] font-semibold leading-[1.34] text-primary-900 dark:text-ink-night">{entry.nameAr}</h1>
         <p className="mt-1 text-sm leading-7 text-ink-muted dark:text-ink-night-muted">
           {meta.titleAr} · {arabicNumber(entry.hadithCount)} حديث
           {sahihOnly && rows ? ` · المعروض ${arabicNumber(shown.length)} صحيح وحسن` : ""}
@@ -54,7 +54,7 @@ export default async function HadithBookPage({
         <div className="mt-3">
           <Link
             href={sahihOnly ? `${here}?g=all` : here}
-            className="inline-flex min-h-11 items-center rounded-full border border-outline px-4 text-sm font-semibold text-primary-700 dark:border-outline-night dark:text-primary-300"
+            className="inline-flex min-h-11 items-center rounded-full border border-outline bg-surface px-4 text-sm font-semibold text-primary-700 transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night dark:text-primary-300"
           >
             {sahihOnly ? "عرض كل الأحاديث" : "عرض الصحيح والحسن فقط"}
           </Link>
@@ -69,7 +69,7 @@ export default async function HadithBookPage({
         return (
           <div key={`${hadith.u}-${hadith.n}`} className="space-y-3">
             {newChapter && hadith.cn ? (
-              <h2 className="px-1 pt-2 font-amiri text-[18px] leading-8 text-primary-700 dark:text-primary-300">{hadith.cn}</h2>
+              <h2 className="px-1 pt-2 font-messiri text-[17px] font-semibold leading-8 text-primary-700 dark:text-primary-300">{hadith.cn}</h2>
             ) : null}
             <HadithCard hadith={hadith} collection={collection} collectionTitle={meta.titleAr} />
           </div>
