@@ -147,7 +147,7 @@ export function QiblaPage() {
               <Icon name="compass" className="size-4" />{compassButtonLabel}
             </button>
             <button type="button" onClick={useCurrentLocation} disabled={nowLoading} className="inline-flex min-h-[52px] flex-1 items-center justify-center gap-1.5 rounded-full border border-outline bg-surface px-3 text-sm font-bold text-primary-900 transition hover:border-primary-300 disabled:opacity-60 dark:border-outline-night dark:bg-surface-night dark:text-primary-300">
-              <Icon name="location" className="size-4" />{nowLoading ? "جارٍ تحديد الموقع" : "استخدم موقعي الحالي"}
+              <Icon name="location" className="size-4" />{nowLoading ? "جارٍ تحديد الموقع" : "موقعي الحالي"}
             </button>
           </div>
 
