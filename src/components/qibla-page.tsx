@@ -160,14 +160,14 @@ export function QiblaPage() {
             <p className="mt-1 text-3xl font-bold text-primary-900 dark:text-primary-300">{formatBearing(qibla.bearing)}°</p>
             <p className="mt-1 text-xs text-ink-muted dark:text-ink-night-muted">حُسبت محلياً بواسطة adhan-js</p>
           </div>
-          <div className="rounded-[16px] border border-outline p-4 dark:border-outline-night">
+          <div className="rounded-[16px] border border-outline bg-surface p-4 dark:border-outline-night dark:bg-surface-night">
             <p className="text-sm font-bold text-primary-900 dark:text-ink-night">دقة البوصلة</p>
             <p className="mt-2 text-xs leading-6 text-ink-muted dark:text-ink-night-muted">قد تختلف قراءة الهاتف بضع درجات بسبب الشمال المغناطيسي والمعادن القريبة. أبعِد الهاتف عن الأغطية المغناطيسية وحرّكه على شكل رقم ٨.</p>
           </div>
-          <p className="hidden rounded-[16px] border border-outline px-4 py-3 text-xs leading-6 text-ink-muted dark:border-outline-night dark:text-ink-night-muted lg:block">تظهر هنا بوصلة ثابتة لأن الحاسوب لا يوفّر مستشعر اتجاه. افتح سعي على هاتفك لاستخدام البوصلة الحية.</p>
+          <p className="hidden rounded-[16px] border border-outline bg-surface px-4 py-3 text-xs leading-6 text-ink-muted dark:border-outline-night dark:bg-surface-night dark:text-ink-night-muted lg:block">تظهر هنا بوصلة ثابتة لأن الحاسوب لا يوفّر مستشعر اتجاه. افتح سعي على هاتفك لاستخدام البوصلة الحية.</p>
         </aside>
       </section>
-      <p className="text-center text-xs text-ink-muted dark:text-ink-night-muted">اتجاه القبلة محسوب من إحداثيات موقعك إلى الكعبة المشرفة في مكة المكرمة.</p>
+      <p className="mx-auto w-fit rounded-full bg-surface-canvas px-4 py-2 text-center text-xs text-ink-muted dark:bg-surface-night-canvas dark:text-ink-night-muted">اتجاه القبلة محسوب من إحداثيات موقعك إلى الكعبة المشرفة في مكة المكرمة.</p>
     </div>
   );
 }
