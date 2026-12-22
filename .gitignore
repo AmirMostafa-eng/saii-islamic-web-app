@@ -157,3 +157,6 @@ vite.config.ts.timestamp-*
 .nx/migrate-runs
 
 tsconfig.tsbuildinfo
+# static app build
+out/
+.api-parked/

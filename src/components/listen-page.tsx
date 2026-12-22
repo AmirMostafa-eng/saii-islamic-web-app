@@ -4,6 +4,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, ty
 import { Icon } from "@/components/icons";
 import { SurahBanner, ensurePageFont, qcfFamily } from "@/components/quran-experience";
 import { defaultSettings, getSettings, updateSettings } from "@/lib/storage";
+import { loadPage, locateVerse } from "@/lib/offline/content";
 
 type Surah = { number: number; name_arabic: string; name_english: string; verses_count: number; revelation_place: string; pages: [number, number] };
 type Reciter = { id: number; name: string; name_arabic: string; style: string };
@@ -16,9 +17,7 @@ const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayout
 async function fetchPage(number: number) {
   const cached = pageCache.get(number);
   if (cached) return cached;
-  const response = await fetch(`/api/quran/page/${number}`, { signal: AbortSignal.timeout(12000) });
-  if (!response.ok) throw new Error("page");
-  const payload = (await response.json()) as { verses?: { words?: Word[] }[]; data?: { words?: Word[] } };
+  const payload = (await loadPage(number)) as { verses?: { words?: Word[] }[]; data?: { words?: Word[] } };
   const words = payload.verses ? payload.verses.flatMap((item) => item.words ?? []) : payload.data?.words ?? [];
   if (!Array.isArray(words) || words.length === 0) throw new Error("page");
   pageCache.set(number, words);
@@ -193,10 +192,8 @@ export function ListenPage() {
       if (!cancelled && next?.some((word) => word.verse_key === key)) { void openPage(page + 1); return; }
       const previousPage = page > 1 ? await fetchPage(page - 1).catch(() => null) : null;
       if (!cancelled && previousPage?.some((word) => word.verse_key === key)) { void openPage(page - 1); return; }
-      const response = await fetch(`/api/quran/locate/${key}`).catch(() => null);
-      if (!response?.ok) return;
-      const data = await response.json().catch(() => null);
-      const located = Number(data?.verse?.page_number ?? data?.data?.page_number ?? data?.page_number);
+      const data = await locateVerse(key).catch(() => null);
+      const located = Number(data?.verse?.page_number ?? data?.verses?.[0]?.page_number);
       if (!cancelled && Number.isFinite(located) && located > 0) void openPage(located);
     })();
     return () => { cancelled = true; };

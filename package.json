@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build:app": "node scripts/build-app.mjs"
   },
   "dependencies": {
     "@fontsource/amiri": "^5.2.6",

@@ -11,6 +11,7 @@ import { RubStar } from "@/components/rub-star";
 import { defaultSettings, getBookmarks, getLastRead, getSettings, removeBookmark, saveBookmark, saveLastRead, updateSettings, type Bookmark, type PrayerSettings } from "@/lib/storage";
 import { getLocalVerse, normalizeArabic, preloadQuranSearch, searchLocalQuran, type QuranVerse } from "@/lib/arabic-search";
 import { readCachedPage, storeCachedPage } from "@/lib/quran-page-cache";
+import { loadPage, loadTafsir, locateVerse, qcfFontUrl } from "@/lib/offline/content";
 
 type Surah = { number: number; name_arabic: string; name_english: string; verses_count: number; revelation_place: string; pages: [number, number] };
 type Reciter = { id: number; name: string; name_arabic: string; style: string };
@@ -100,7 +101,7 @@ export function ensurePageFont(page: number) {
   if (!document.getElementById(id)) {
     const style = document.createElement("style");
     style.id = id;
-    style.textContent = `@font-face{font-family:${qcfFamily(page)};src:url('/api/fonts/qcf-v2/${page}') format('woff2');font-display:block}`;
+    style.textContent = `@font-face{font-family:${qcfFamily(page)};src:url('${qcfFontUrl(page)}') format('woff2');font-display:block}`;
     document.head.appendChild(style);
   }
   const preloadId = `sakina-qcf-preload-${page}`;
@@ -111,7 +112,7 @@ export function ensurePageFont(page: number) {
     preload.as = "font";
     preload.type = "font/woff2";
     preload.crossOrigin = "anonymous";
-    preload.href = `/api/fonts/qcf-v2/${page}`;
+    preload.href = qcfFontUrl(page);
     document.head.appendChild(preload);
   }
   return document.fonts.load(`1em ${qcfFamily(page)}`).then(() => undefined).catch(() => undefined);
@@ -221,9 +222,7 @@ export function QuranExperience() {
     appNavigation.current = `${safePage}|${verseKey}`;
     router.replace(`/quran?page=${safePage}${verseKey ? `&verse=${encodeURIComponent(verseKey)}` : ""}`, { scroll: false });
     try {
-      const response = await fetch(`/api/quran/page/${safePage}`, { signal: AbortSignal.timeout(12000) });
-      if (!response.ok) throw new Error("network");
-      const data = await response.json() as PagePayload;
+      const data = await loadPage(safePage) as PagePayload;
       setPayload(data);
       // The page is on screen now. Caching is best effort: a storage quota problem must never become a page error.
       storeCachedPage(window.localStorage, safePage, data);
@@ -247,7 +246,7 @@ export function QuranExperience() {
       }
     } finally { setPageLoading(false); }
     if (safePage < 604) void ensurePageFont(safePage + 1);
-    if (safePage < 604) fetch(`/api/quran/page/${safePage + 1}`).then((r) => r.ok ? r.json() : null).then((data) => { if (data) storeCachedPage(window.localStorage, safePage + 1, data); }).catch(() => undefined);
+    if (safePage < 604) loadPage(safePage + 1).then((data) => { if (data) storeCachedPage(window.localStorage, safePage + 1, data); }).catch(() => undefined);
   }, [router, surahs]);
 
   useEffect(() => {
@@ -282,8 +281,8 @@ export function QuranExperience() {
 
   useEffect(() => {
     if (!requestedVerse || !surahs.length || requestedPage) return;
-    fetch(`/api/quran/locate/${encodeURIComponent(requestedVerse)}`).then((r) => r.json()).then((data) => {
-      const foundPage = data.verses?.[0]?.page_number ?? data.verse?.page_number;
+    locateVerse(requestedVerse).then((data) => {
+      const foundPage = data?.verses?.[0]?.page_number ?? data?.verse?.page_number;
       if (foundPage) void openPage(Number(foundPage), requestedVerse);
     }).catch(() => undefined);
   }, [requestedVerse, requestedPage, surahs.length, openPage]);
@@ -429,9 +428,8 @@ export function QuranExperience() {
 
   async function goToVerse(verseKey: string) {
     try {
-      const response = await fetch(`/api/quran/locate/${encodeURIComponent(verseKey)}`);
-      const data = await response.json();
-      const verse = data.verses?.[0] ?? data.verse;
+      const data = await locateVerse(verseKey);
+      const verse = data?.verses?.[0] ?? data?.verse;
       if (verse?.page_number) { setResults([]); setResultsFor(""); setSearch(""); await openPage(Number(verse.page_number), verseKey); return; }
     } catch { /* fall back to the surah's first page */ }
     const surah = Number(verseKey.split(":")[0]);
@@ -490,7 +488,7 @@ export function QuranExperience() {
   async function openTafsir(verseKey: string) {
     setTafsirVerse(verseKey); setTafsir(null); setModal("tafsir"); setTafsirLoading(true);
     const [surah, ayah] = verseKey.split(":");
-    try { const response = await fetch(`/api/tafsir/${tafsirId}/${surah}/${ayah}`); const data = await response.json(); if (!response.ok) throw new Error(data.error); setTafsir(data); }
+    try { const data = await loadTafsir(tafsirId, Number(surah), Number(ayah)); setTafsir(data); }
     catch { setTafsir({ error: "تعذر تحميل التفسير. يمكنك المحاولة مرة أخرى عند عودة الاتصال." }); }
     finally { setTafsirLoading(false); }
   }
@@ -516,7 +514,7 @@ export function QuranExperience() {
     else if (ayah > current.verses_count && surah < 114) { surah++; ayah = 1; }
     const verseKey = `${surah}:${ayah}`;
     await playVerse(verseKey);
-    const lookup = await fetch(`/api/quran/locate/${verseKey}`).then((r) => r.json()).catch(() => null);
+    const lookup = await locateVerse(verseKey).catch(() => null);
     const foundPage = lookup?.verses?.[0]?.page_number ?? lookup?.verse?.page_number;
     if (foundPage && Number(foundPage) !== page) await openPage(Number(foundPage), verseKey);
   }

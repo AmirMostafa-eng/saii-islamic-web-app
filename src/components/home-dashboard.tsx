@@ -8,6 +8,7 @@ import { dateInTimeZone, fetchPrayerDay, formatPrayerTime, localPrayerDay, praye
 import { adviceForNow } from "@/lib/sunnah-advice";
 import { defaultSettings, getLastRead, getSettings, type LastRead, type PrayerSettings } from "@/lib/storage";
 import { surahNames } from "@/lib/surah-names";
+import { loadPage } from "@/lib/offline/content";
 
 function formatCountdown(milliseconds: number) {
   const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
@@ -121,8 +122,8 @@ export function HomeDashboard() {
     if (!lastRead) return;
     let active = true;
     const verseKey = lastRead.verseKey;
-    fetch(`/api/quran/page/${lastRead.page}`)
-      .then((response) => (response.ok ? response.json() : null))
+    loadPage(lastRead.page)
+      .catch(() => null)
       .then((payload) => {
         if (!active || !payload) return;
         const verses: Array<{ verse_key?: string; words?: Array<{ verse_key?: string; text_uthmani?: string; char_type_name?: string }> }> = payload.verses ?? [];

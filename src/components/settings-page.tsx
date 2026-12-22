@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { OfflineSyncCard } from "@/components/offline-sync-card";
 import { defaultSettings, exportAppData, getSettings, importAppData, resetAppData, updateSettings, type PrayerSettings } from "@/lib/storage";
 
 export function SettingsPage() {
@@ -27,6 +28,7 @@ export function SettingsPage() {
 
   return <div className="mx-auto max-w-3xl"><header className="mb-7"><p className="mb-2 text-xs font-bold text-gold">تخصيص سعي</p><h1 className="text-3xl font-bold text-primary-900 dark:text-primary-200">الإعدادات</h1><p className="mt-2 text-sm text-ink-muted dark:text-ink-night-muted">تُحفظ تفضيلاتك على هذا الجهاز فقط.</p></header>
     <div className="space-y-4">
+      <OfflineSyncCard />
       <section className="rounded-2xl border border-outline bg-surface p-5 dark:border-outline-night dark:bg-surface-night"><h2 className="text-lg font-bold">المظهر</h2><div className="mt-4 flex flex-wrap gap-2"><button onClick={() => update({ theme: "light" })} aria-pressed={settings.theme === "light"} className={`min-h-11 rounded-xl px-4 text-sm font-semibold ${settings.theme === "light" ? "bg-primary-900 text-white" : "bg-surface-canvas dark:bg-surface-night-high"}`}>فاتح</button><button onClick={() => update({ theme: "dark" })} aria-pressed={settings.theme === "dark"} className={`min-h-11 rounded-xl px-4 text-sm font-semibold ${settings.theme === "dark" ? "bg-primary-900 text-white" : "bg-surface-canvas dark:bg-surface-night-high"}`}>داكن</button></div></section>
       <section className="rounded-2xl border border-outline bg-surface p-5 dark:border-outline-night dark:bg-surface-night"><h2 className="text-lg font-bold">حجم خط القرآن</h2><div className="mt-4 flex items-center gap-4"><input aria-label="حجم خط القرآن" type="range" min="80" max="150" step="5" value={settings.fontSize} onChange={(event) => update({ fontSize: Number(event.target.value) })} className="flex-1 accent-primary-800"/><span className="w-14 text-center text-sm">{settings.fontSize}%</span></div></section>
       <section className="rounded-2xl border border-outline bg-surface p-5 dark:border-outline-night dark:bg-surface-night"><h2 className="text-lg font-bold">بياناتك</h2><p className="mt-2 text-sm leading-7 text-ink-muted dark:text-ink-night-muted">موضع القراءة، الآيات المحفوظة، إعدادات الصلاة وتقدم الأذكار موجودة في هذا المتصفح. قد تفقدها عند حذف بيانات المتصفح أو تبديل الهاتف. نزّل نسخة احتياطية لنقلها يدوياً.</p><div className="mt-4 flex flex-wrap gap-2"><button onClick={exportData} className="min-h-11 rounded-xl bg-primary-900 px-4 text-sm font-bold text-white">تصدير نسخة JSON</button><button onClick={() => fileInput.current?.click()} className="min-h-11 rounded-xl border border-outline px-4 text-sm font-semibold dark:border-outline-night">استيراد نسخة</button><input ref={fileInput} type="file" accept="application/json,.json" className="sr-only" aria-label="اختيار ملف نسخة احتياطية" onChange={(event) => void importData(event.target.files?.[0])}/></div></section>
