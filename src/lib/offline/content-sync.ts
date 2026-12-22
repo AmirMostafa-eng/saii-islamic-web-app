@@ -19,9 +19,12 @@ import { QURAN_FIRST_PAGE, QURAN_LAST_PAGE, type PagePayload } from "../quran-pa
 
 export const CONTENT_SYNC_BASE = process.env.NEXT_PUBLIC_SAII_SYNC_BASE ?? "https://apis.quran.foundation/content/api/v4";
 export const CONTENT_SYNC_TOKEN_URL = process.env.NEXT_PUBLIC_SAII_SYNC_TOKEN_URL ?? "/api/content-sync/token";
-// Mushaf 1 is the Madinah Mushaf the QCF page fonts are cut for; quran_core:1 is
-// the canonical text the terms describe.
-export const CONTENT_SYNC_RESOURCES = process.env.NEXT_PUBLIC_SAII_SYNC_RESOURCES ?? "mushafs:1;quran_core:1";
+// Mushaf 1 is the Madinah Mushaf the QCF page fonts are cut for: 604 pages, 15
+// lines a page, Hafs.
+// Only the Mushaf: its snapshot is what the reader draws. The canonical text
+// (quran_core) is not used by the app, and a first sync on a phone should not
+// download what it ignores.
+export const CONTENT_SYNC_RESOURCES = process.env.NEXT_PUBLIC_SAII_SYNC_RESOURCES ?? "mushafs:1";
 
 // The Mushaf snapshot numbers its words by verse_id, the verse's position in the
 // whole Quran, and the reader needs a surah:ayah key. These are the verse counts

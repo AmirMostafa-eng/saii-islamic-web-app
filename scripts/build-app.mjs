@@ -44,7 +44,7 @@ try {
       NEXT_PUBLIC_SAII_SYNC_TOKEN_URL:
         process.env.SAII_SYNC_TOKEN_URL ?? "https://saii-islamic-web-app.vercel.app/api/content-sync/token",
       NEXT_PUBLIC_SAII_SYNC_BASE: process.env.SAII_SYNC_BASE ?? "https://apis.quran.foundation/content/api/v4",
-      NEXT_PUBLIC_SAII_SYNC_RESOURCES: process.env.SAII_SYNC_RESOURCES ?? "mushafs:1;quran_core:1",
+      NEXT_PUBLIC_SAII_SYNC_RESOURCES: process.env.SAII_SYNC_RESOURCES ?? "mushafs:1",
     },
   });
 } finally {

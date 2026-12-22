@@ -18,7 +18,7 @@ const clientSecret = process.env.QF_CLIENT_SECRET;
 const tokenUrl = process.env.QF_TOKEN_URL;
 const apiBase = process.env.QF_API_BASE;
 const scope = process.env.QF_SCOPE ?? "content.sync.read";
-const resources = process.env.QF_RESOURCES ?? "mushafs:1;quran_core:1";
+const resources = process.env.QF_RESOURCES ?? "mushafs:1";
 
 for (const [name, value] of Object.entries({ QF_CLIENT_ID: clientId, QF_CLIENT_SECRET: clientSecret, QF_TOKEN_URL: tokenUrl, QF_API_BASE: apiBase })) {
   if (!value) {
