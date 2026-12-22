@@ -23,6 +23,22 @@ export const CONTENT_SYNC_TOKEN_URL = process.env.NEXT_PUBLIC_SAII_SYNC_TOKEN_UR
 // the canonical text the terms describe.
 export const CONTENT_SYNC_RESOURCES = process.env.NEXT_PUBLIC_SAII_SYNC_RESOURCES ?? "mushafs:1;quran_core:1";
 
+// The Mushaf snapshot numbers its words by verse_id, the verse's position in the
+// whole Quran, and the reader needs a surah:ayah key. These are the verse counts
+// of the 114 surahs (6236 in total), the same table public/data/surahs.json carries,
+// kept here so the sync needs no extra request.
+export const SURAH_VERSE_COUNTS = [7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
+
+export function verseKeyFromId(verseId: number): string | null {
+  if (!Number.isInteger(verseId) || verseId < 1) return null;
+  let remaining = verseId;
+  for (let index = 0; index < SURAH_VERSE_COUNTS.length; index += 1) {
+    if (remaining <= SURAH_VERSE_COUNTS[index]) return `${index + 1}:${remaining}`;
+    remaining -= SURAH_VERSE_COUNTS[index];
+  }
+  return null;
+}
+
 export type SyncMutation = {
   type: string;
   resource_group?: string;
@@ -84,12 +100,14 @@ export async function syncPages(
   while (nextUrl) {
     const response: Response = await fetch(nextUrl, { headers: headers(session), signal: options.signal ?? AbortSignal.timeout(30_000) });
     if (!response.ok) throw new Error(`content sync failed (${response.status})`);
-    const payload = (await response.json()) as SyncPage;
-    if (Array.isArray(payload.mutations)) mutations.push(...payload.mutations);
-    nextSyncToken = payload.next_sync_token ?? nextSyncToken;
+    const payload = (await response.json()) as SyncPage & { sync?: SyncPage };
+    // The API nests the page under "sync".
+    const page = payload.sync ?? payload;
+    if (Array.isArray(page.mutations)) mutations.push(...page.mutations);
+    nextSyncToken = page.next_sync_token ?? nextSyncToken;
     pages += 1;
     options.onPage?.(pages);
-    nextUrl = payload.has_more && payload.next_page_url ? absolute(payload.next_page_url) : null;
+    nextUrl = page.has_more && page.next_page_url ? absolute(page.next_page_url) : null;
   }
   return { mutations, nextSyncToken, pages };
 }
@@ -121,7 +139,9 @@ export function pagesFromSnapshot(records: Record<string, unknown>[]): Map<numbe
   for (const record of records) {
     const page = Number(field(record, ["page_number", "page", "mushaf_page"]) ?? NaN);
     const code = field(record, ["code_v2", "text_qpc_hafs", "text"]);
-    const verseKey = field(record, ["verse_key", "verseKey"]) as string | undefined;
+    const verseId = Number(field(record, ["verse_id", "verseId"]) ?? NaN);
+    const explicitKey = field(record, ["verse_key", "verseKey"]) as string | undefined;
+    const verseKey = explicitKey ?? (Number.isFinite(verseId) ? verseKeyFromId(verseId) : null);
     if (!Number.isInteger(page) || page < QURAN_FIRST_PAGE || page > QURAN_LAST_PAGE) continue;
     if (!verseKey || typeof code !== "string" || !code) continue;
 

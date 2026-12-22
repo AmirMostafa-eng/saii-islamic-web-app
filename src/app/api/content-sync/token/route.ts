@@ -43,17 +43,19 @@ export async function POST() {
     return NextResponse.json({ access_token: cached.token, client_id: clientId, expires_in: Math.round((cached.expiresAt - now) / 1000) }, { headers: cors });
   }
 
+  // The Quran Foundation client is registered for client_secret_basic: the
+  // credentials go in the Authorization header, not in the form body (a body
+  // request comes back invalid_client / client_secret_post).
+  const basic = Buffer.from(clientId + ":" + clientSecret).toString("base64");
   const body = new URLSearchParams({
     grant_type: "client_credentials",
-    client_id: clientId,
-    client_secret: clientSecret,
     scope: "content.sync.read",
   });
 
   try {
     const response = await fetch(tokenUrl, {
       method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+      headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json", Authorization: "Basic " + basic },
       body,
       signal: AbortSignal.timeout(10_000),
       cache: "no-store",
