@@ -35,7 +35,17 @@ renameSync(apiDir, parked);
 try {
   execFileSync(process.execPath, [path.join(root, "node_modules", "next", "dist", "bin", "next"), "build"], {
     stdio: "inherit",
-    env: { ...process.env, SAII_STATIC_EXPORT: "1", NEXT_PUBLIC_SAII_OFFLINE: "1" },
+    env: {
+      ...process.env,
+      SAII_STATIC_EXPORT: "1",
+      NEXT_PUBLIC_SAII_OFFLINE: "1",
+      // Content Sync needs an access token, and the client secret cannot live in
+      // the app. The deployment holds the secret; the app asks it for a token.
+      NEXT_PUBLIC_SAII_SYNC_TOKEN_URL:
+        process.env.SAII_SYNC_TOKEN_URL ?? "https://saii-islamic-web-app.vercel.app/api/content-sync/token",
+      NEXT_PUBLIC_SAII_SYNC_BASE: process.env.SAII_SYNC_BASE ?? "https://apis.quran.foundation/content/api/v4",
+      NEXT_PUBLIC_SAII_SYNC_RESOURCES: process.env.SAII_SYNC_RESOURCES ?? "mushafs:1;quran_core:1",
+    },
   });
 } finally {
   restore();

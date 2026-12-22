@@ -6,7 +6,7 @@
 // bundle and the tafsir from its own cache, and only reach the network when a
 // page has not been synced yet. The build flag decides which of the two runs.
 
-import { fetchPageUpstream, type PagePayload } from "../quran-page-source";
+import { type PagePayload } from "../quran-page-source";
 import { tafsirSlug, TAFSIR_SOURCE } from "../tafsir-editions";
 import { getRecord, putRecord, STORE_PAGES, STORE_TAFSIR, STORE_VERSES } from "./store";
 
@@ -24,11 +24,10 @@ export async function loadPage(page: number): Promise<PagePayload> {
   const stored = await getRecord<PagePayload>(STORE_PAGES, page);
   if (stored) return stored;
   if (OFFLINE_APP) {
-    // Not synced yet: fetch the page itself and keep it, so reading before the
-    // first sync still works while there is a network.
-    const fresh = await fetchPageUpstream(page);
-    await putRecord(STORE_PAGES, page, fresh);
-    return fresh;
+    // The app only reads what Content Sync put on the device. Pulling a page from
+    // the reader API here would be an offline copy built from regular API
+    // responses, which Quran Foundation's terms do not allow.
+    throw new Error("page not synced");
   }
   const response = await fetch(`/api/quran/page/${page}`, { signal: AbortSignal.timeout(12000) });
   if (!response.ok) throw new Error("network");

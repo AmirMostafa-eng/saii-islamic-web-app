@@ -82,6 +82,10 @@ export function putRecords(store: string, entries: [IDBValidKey, unknown][]): Pr
   });
 }
 
+export function putPages(entries: [number, unknown][]): Promise<boolean> {
+  return putRecords(STORE_PAGES, entries as [IDBValidKey, unknown][]);
+}
+
 export function getRecord<T>(store: string, key: IDBValidKey): Promise<T | null> {
   return run<T>(store, "readonly", (objectStore) => objectStore.get(key) as IDBRequest<T>);
 }
