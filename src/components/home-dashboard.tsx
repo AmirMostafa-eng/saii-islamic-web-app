@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@/components/icons";
+import { daysUntilRamadan, hijriParts, isLastTenNights, isRamadan, nextFastingEvent } from "@/lib/hijri";
 import { formatBearing, localQibla } from "@/lib/qibla";
 import { dateInTimeZone, fetchPrayerDay, formatPrayerTime, localPrayerDay, prayerDefinitions, type PrayerDay } from "@/lib/prayer-times";
 import { adviceForNow } from "@/lib/sunnah-advice";
@@ -202,6 +203,28 @@ export function HomeDashboard() {
     { href: "/qibla", title: "القبلة", sub: `${formatBearing(qibla.bearing)}° ${compassLabel(qibla.bearing)}`, icon: "compass" as const, gold: true },
   ];
 
+  // Ramadan card: in Ramadan it counts to suhoor/iftar, the rest of the year
+  // it counts the days left until Ramadan; both from the same local times.
+  const ramadanCard = (() => {
+    if (now === null || !todayDate) return null;
+    const hijri = hijriParts(now, settings.location.timezone);
+    if (isRamadan(hijri)) {
+      const today = localPrayerDay(settings.location, settings, todayDate);
+      const [year, month, date] = todayDate.split("-").map(Number);
+      const tomorrowDate = new Date(Date.UTC(year, month - 1, date + 1)).toISOString().slice(0, 10);
+      const event = nextFastingEvent(now, today, localPrayerDay(settings.location, settings, tomorrowDate));
+      return {
+        title: `رمضان · اليوم ${hijri.day.toLocaleString("ar-EG")}${isLastTenNights(hijri) ? " · العشر الأواخر" : ""}`,
+        sub: `${event.label} بعد ${formatCountdown(event.at.getTime() - now)}`,
+      };
+    }
+    const remaining = daysUntilRamadan(now, settings.location.timezone);
+    return {
+      title: "رمضان والتاريخ الهجري",
+      sub: remaining > 0 ? `متبقي ${remaining.toLocaleString("ar-EG")} ${remaining === 1 ? "يوم" : "يومًا"} على رمضان` : "السحور والإفطار والجدول الشهري",
+    };
+  })();
+
   return (
     <div className="-mx-4 -my-6 px-[18px] pb-28 pt-2 sm:-mx-6 lg:mx-0 lg:my-0 lg:px-0 lg:pb-0 lg:pt-0">
       <div className="lg:mx-auto lg:max-w-[1120px]">
@@ -337,6 +360,21 @@ export function HomeDashboard() {
               {lastRead ? "افتح المصحف لتكمل من حيث توقفت." : "ابدأ تلاوتك من أول المصحف، واحفظ موضعك لتعود إليه."}
             </p>
           )}
+        </Link>
+
+        <Link
+          href="/ramadan"
+          aria-label="رمضان والتاريخ الهجري: السحور والإفطار والعد التنازلي"
+          className="flex items-center gap-2 rounded-[22px] border border-[#EFE0BE] bg-gold-light px-3 py-3 shadow-calm transition hover:border-gold dark:border-outline-night dark:bg-surface-night lg:px-6 lg:py-4"
+        >
+          <span className="grid size-[23px] shrink-0 place-items-center rounded-full bg-surface text-gold dark:bg-surface-night-high dark:text-primary-300 lg:size-9">
+            <Icon name="moon" className="size-[13px] lg:size-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[11px] font-bold leading-[1.3] text-primary-900 dark:text-ink-night lg:text-[14px]">{ramadanCard?.title ?? "رمضان والتاريخ الهجري"}</span>
+            <span className="mt-px block text-[9px] leading-[1.3] text-ink-muted dark:text-ink-night-muted lg:text-[12px]">{ramadanCard?.sub ?? "السحور والإفطار والجدول الشهري"}</span>
+          </span>
+          <Icon name="chevron" className="size-3 shrink-0 text-gold lg:size-4" />
         </Link>
 
         <section className="grid auto-rows-fr grid-cols-3 gap-[7px] lg:gap-4" aria-label="اختصاراتك اليومية">

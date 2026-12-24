@@ -24,6 +24,7 @@ const sidebarNavigation = [
   navigation[3],
   { href: "/listen", label: "الصوتيات", icon: "play" as const },
   navigation[4],
+  { href: "/ramadan", label: "رمضان والهجري", icon: "moon" as const },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
