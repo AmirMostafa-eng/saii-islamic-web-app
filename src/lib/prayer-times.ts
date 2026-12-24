@@ -81,8 +81,8 @@ export function dateInTimeZone(timestamp: number, timezone: string) {
   }).format(timestamp);
 }
 
-export function formatPrayerTime(date: Date, timezone: string) {
-  return new Intl.DateTimeFormat("ar-EG", {
+export function formatPrayerTime(date: Date, timezone: string, locale: "ar" | "en" = "ar") {
+  return new Intl.DateTimeFormat(locale === "en" ? "en-US" : "ar-EG", {
     timeZone: timezone,
     hour: "numeric",
     minute: "2-digit",

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { LanguageProvider } from "@/components/language-provider";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ServiceWorkerRegistration } from "@/components/service-worker";
 
@@ -42,10 +43,12 @@ export const metadata: Metadata = {
   },
 };
 
-// Runs before the first paint so a saved dark theme never flashes light.
-// Reads the same key the provider reads (sakina:v1:settings in src/lib/storage.ts)
-// and applies the same rule: the saved theme, otherwise light.
-const themeBootstrap = `(function(){try{var raw=localStorage.getItem("sakina:v1:settings");var saved=raw?JSON.parse(raw).theme:null;if(saved==="dark"){document.documentElement.classList.add("dark")}else{document.documentElement.classList.remove("dark")}}catch(e){}})();`;
+// Runs before the first paint so a saved dark theme never flashes light and a
+// saved English locale never flashes Arabic RTL. Reads the same keys the
+// providers read (sakina:v1:settings in src/lib/storage.ts and
+// sakina:v1:language in src/lib/i18n.ts) and applies the same rules: the saved
+// theme, otherwise light; the saved language, otherwise Arabic.
+const themeBootstrap = `(function(){try{var raw=localStorage.getItem("sakina:v1:settings");var saved=raw?JSON.parse(raw).theme:null;if(saved==="dark"){document.documentElement.classList.add("dark")}else{document.documentElement.classList.remove("dark")}var lang=localStorage.getItem("sakina:v1:language");if(lang==="en"){document.documentElement.lang="en";document.documentElement.dir="ltr"}else{document.documentElement.lang="ar";document.documentElement.dir="rtl"}}catch(e){}})();`;
 
 export const viewport: Viewport = {
   themeColor: [
@@ -63,7 +66,7 @@ export default function RootLayout({
         <script id="theme-bootstrap" dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
       </head>
       <body suppressHydrationWarning>
-        <ThemeProvider><ServiceWorkerRegistration />{children}</ThemeProvider>
+        <ThemeProvider><LanguageProvider><ServiceWorkerRegistration />{children}</LanguageProvider></ThemeProvider>
       </body>
     </html>
   );

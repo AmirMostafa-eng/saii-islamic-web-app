@@ -4,17 +4,21 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/icons";
+import { useLanguage } from "@/components/language-provider";
 import { Logo } from "@/components/logo";
+import { hijriIntlLocale } from "@/lib/i18n";
 import { useTheme } from "@/components/theme-provider";
 import { defaultSettings, getSettings, type PrayerSettings } from "@/lib/storage";
 
+// Labels come from the i18n dictionary (src/lib/i18n.ts) by key, so the same
+// routes render in Arabic or English; hrefs never change with the language.
 const navigation = [
-  { href: "/", label: "الرئيسية", short: "الرئيسية", icon: "home" as const },
-  { href: "/prayer-times", label: "مواقيت الصلاة", short: "المواقيت", icon: "clock" as const },
-  { href: "/qibla", label: "القبلة", short: "القبلة", icon: "compass" as const },
-  { href: "/quran", label: "القرآن الكريم", short: "القرآن", icon: "book" as const },
-  { href: "/azkar", label: "الأذكار", short: "الأذكار", icon: "sparkles" as const },
-];
+  { href: "/", labelKey: "home", shortKey: "home", icon: "home" as const },
+  { href: "/prayer-times", labelKey: "prayerTimes", shortKey: "prayerTimesShort", icon: "clock" as const },
+  { href: "/qibla", labelKey: "qibla", shortKey: "qibla", icon: "compass" as const },
+  { href: "/quran", labelKey: "quran", shortKey: "quranShort", icon: "book" as const },
+  { href: "/azkar", labelKey: "azkar", shortKey: "azkar", icon: "sparkles" as const },
+] as const;
 
 // الصوتيات is a desktop sidebar entry only, the mobile bottom bar keeps five items.
 const sidebarNavigation = [
@@ -22,13 +26,14 @@ const sidebarNavigation = [
   navigation[1],
   navigation[2],
   navigation[3],
-  { href: "/listen", label: "الصوتيات", icon: "play" as const },
+  { href: "/listen", labelKey: "listen", shortKey: "listen", icon: "play" as const },
   navigation[4],
-];
+] as const;
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { theme, toggleTheme } = useTheme();
+  const { t } = useLanguage();
   const [settings, setSettings] = useState<PrayerSettings>(defaultSettings);
   // a section stays selected on every route under it: /quran, /quran/tajweed,
   // and the surah reader, which lives on /quran with a page query
@@ -49,16 +54,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-surface-canvas text-ink transition-colors dark:bg-surface-night-canvas dark:text-ink-night">
-      <aside className="fixed inset-y-0 right-0 z-30 hidden w-[17rem] flex-col border-l border-outline bg-surface px-5 py-7 dark:border-outline-night dark:bg-surface-night lg:flex">
+      <aside className="fixed inset-y-0 start-0 z-30 hidden w-[17rem] flex-col border-e border-outline bg-surface px-5 py-7 dark:border-outline-night dark:bg-surface-night lg:flex">
         <div className="mb-10 px-2">
-          <Link href="/" className="flex items-center gap-3" aria-label="سعي، الرئيسية">
+          <Link href="/" className="flex items-center gap-3" aria-label={t.app.homeAria}>
             <Logo className="size-12 shrink-0" />
-            <span className="font-brand text-4xl font-bold leading-none text-primary-900 dark:text-primary-300">سعي</span>
+            <span className="font-brand text-4xl font-bold leading-none text-primary-900 dark:text-primary-300">{t.app.name}</span>
           </Link>
-          <p className="mt-2 text-xs text-ink-muted dark:text-ink-night-muted">رفيقك للعبادة اليومية</p>
+          <p className="mt-2 text-xs text-ink-muted dark:text-ink-night-muted">{t.app.tagline}</p>
         </div>
 
-        <nav aria-label="التنقل الرئيسي" className="space-y-1.5">
+        <nav aria-label={t.nav.main} className="space-y-1.5">
           {sidebarNavigation.map((item) => {
             const active = isActive(item.href);
             return (
@@ -73,7 +78,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 }`}
               >
                 <Icon name={item.icon} className="size-5" />
-                {item.label}
+                {t.nav[item.labelKey]}
               </Link>
             );
           })}
@@ -83,23 +88,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="rounded-2xl border border-outline bg-surface-canvas p-4 dark:border-outline-night dark:bg-surface-night-canvas">
             <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-primary-900 dark:text-primary-300">
               <Icon name="calendar" className="size-4 text-gold" />
-              التاريخ الهجري اليوم
+              {t.shell.hijriToday}
             </div>
             <HijriDate timezone={settings.location.timezone} />
           </div>
           <ThemeButton theme={theme} toggleTheme={toggleTheme} />
-          <Link href="/settings" className="flex min-h-11 items-center gap-3 rounded-xl px-4 text-sm text-ink-muted transition hover:bg-surface-canvas hover:text-primary-900 dark:text-ink-night-muted dark:hover:bg-surface-night-high dark:hover:text-primary-300"><Icon name="settings" className="size-5"/>الإعدادات</Link>
+          <LanguageButton />
+          <Link href="/settings" className="flex min-h-11 items-center gap-3 rounded-xl px-4 text-sm text-ink-muted transition hover:bg-surface-canvas hover:text-primary-900 dark:text-ink-night-muted dark:hover:bg-surface-night-high dark:hover:text-primary-300"><Icon name="settings" className="size-5"/>{t.nav.settings}</Link>
         </div>
       </aside>
 
       {isHome ? (
         <header className="sticky top-0 z-20 bg-surface-canvas/90 backdrop-blur dark:bg-surface-night-canvas/90 lg:hidden">
           <div className="mx-auto flex h-12 max-w-2xl items-center justify-between px-[18px]">
-            <Link href="/" aria-label="سعي، الرئيسية">
+            <Link href="/" aria-label={t.app.homeAria}>
               <Logo className="size-8 shadow-[0_6px_14px_-8px_rgba(11,60,73,0.6)]" />
             </Link>
             <div className="flex items-center gap-0.5">
-              <Link href="/settings" aria-label="الإعدادات" className="grid size-9 place-items-center rounded-full text-ink-muted transition hover:bg-surface-paper dark:text-ink-night-muted dark:hover:bg-surface-night-high"><Icon name="sliders" className="size-5" /></Link>
+              <Link href="/settings" aria-label={t.nav.settings} className="grid size-9 place-items-center rounded-full text-ink-muted transition hover:bg-surface-paper dark:text-ink-night-muted dark:hover:bg-surface-night-high"><Icon name="sliders" className="size-5" /></Link>
+              <LanguageButton compact small />
               <ThemeButton theme={theme} toggleTheme={toggleTheme} compact small />
             </div>
           </div>
@@ -108,13 +115,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <header className="sticky top-0 z-20 border-b border-outline bg-surface/95 px-4 py-3 backdrop-blur dark:border-outline-night dark:bg-surface-night/95 lg:hidden">
           <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between">
             <div className="min-w-0">
-              <Link href="/" className="flex items-center gap-2.5" aria-label="سعي، الرئيسية">
+              <Link href="/" className="flex items-center gap-2.5" aria-label={t.app.homeAria}>
                 <Logo className="size-10 shrink-0" />
-                <span className="font-brand text-2xl font-bold leading-none text-primary-900 dark:text-primary-300">سعي</span>
+                <span className="font-brand text-2xl font-bold leading-none text-primary-900 dark:text-primary-300">{t.app.name}</span>
               </Link>
             </div>
             <div className="flex items-center gap-1">
-              <Link href="/settings" aria-label="الإعدادات" className="grid size-11 place-items-center rounded-full text-ink-muted hover:bg-surface-canvas dark:text-ink-night-muted dark:hover:bg-surface-night-high"><Icon name="settings" className="size-5" /></Link>
+              <Link href="/settings" aria-label={t.nav.settings} className="grid size-11 place-items-center rounded-full text-ink-muted hover:bg-surface-canvas dark:text-ink-night-muted dark:hover:bg-surface-night-high"><Icon name="settings" className="size-5" /></Link>
+              <LanguageButton compact />
               <ThemeButton theme={theme} toggleTheme={toggleTheme} compact />
             </div>
             <div className="mt-1 w-full text-xs text-ink-muted dark:text-ink-night-muted">{settings.location.name} · <HijriDate inline timezone={settings.location.timezone} /></div>
@@ -128,7 +136,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Icon name="location" className="size-[18px] text-gold" />
             <span className="font-semibold text-ink dark:text-ink-night">{settings.location.name}</span>
             <span aria-hidden="true">·</span>
-            <span>بتوقيت القاهرة</span>
+            <span>{t.shell.cairoTime}</span>
             <span className="mx-2 h-4 w-px bg-outline dark:bg-outline-night" />
             <HijriDate />
           </div>
@@ -139,25 +147,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {isHome ? (
-        <nav aria-label="التنقل الرئيسي" className="home-nav lg:hidden">
+        <nav aria-label={t.nav.main} className="home-nav lg:hidden">
           {navigation.map((item) => {
             const active = isActive(item.href);
             return (
               <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className="home-nav-item">
                 <span className="home-nav-ind"><Icon name={item.icon} className="size-6" /></span>
-                <span className="whitespace-nowrap">{item.short}</span>
+                <span className="whitespace-nowrap">{t.nav[item.shortKey]}</span>
               </Link>
             );
           })}
         </nav>
       ) : (
-        <nav aria-label="التنقل الرئيسي" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-outline bg-surface/95 px-1 pb-[max(env(safe-area-inset-bottom),0.25rem)] pt-1.5 backdrop-blur dark:border-outline-night dark:bg-surface-night/95 lg:hidden">
+        <nav aria-label={t.nav.main} className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-outline bg-surface/95 px-1 pb-[max(env(safe-area-inset-bottom),0.25rem)] pt-1.5 backdrop-blur dark:border-outline-night dark:bg-surface-night/95 lg:hidden">
           {navigation.map((item) => {
             const active = isActive(item.href);
             return (
               <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={`flex min-h-[3.5rem] flex-col items-center justify-start gap-1 rounded-xl pt-2 text-center text-[10px] font-semibold ${active ? "text-primary-700 dark:text-primary-300" : "text-ink-muted dark:text-ink-night-muted"}`}>
                 <Icon name={item.icon} className="size-5" />
-                <span>{item.label}</span>
+                <span>{t.nav[item.labelKey]}</span>
               </Link>
             );
           })}
@@ -168,7 +176,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 }
 
 function HijriDate({ inline = false, timezone = "Africa/Cairo" }: { inline?: boolean; timezone?: string }) {
-  const date = new Intl.DateTimeFormat("ar-EG-u-ca-islamic-umalqura", {
+  const { locale } = useLanguage();
+  const date = new Intl.DateTimeFormat(hijriIntlLocale(locale), {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -179,10 +188,22 @@ function HijriDate({ inline = false, timezone = "Africa/Cairo" }: { inline?: boo
 }
 
 function ThemeButton({ theme, toggleTheme, compact = false, small = false }: { theme: "light" | "dark"; toggleTheme: () => void; compact?: boolean; small?: boolean }) {
+  const { t } = useLanguage();
   return (
-    <button type="button" onClick={toggleTheme} aria-label={theme === "light" ? "تفعيل الوضع الداكن" : "تفعيل الوضع الفاتح"} className={compact ? `${small ? "size-9" : "size-11"} grid place-items-center rounded-full text-ink-muted hover:bg-surface-canvas dark:text-ink-night-muted dark:hover:bg-surface-night-high` : "flex min-h-11 w-full items-center gap-3 rounded-xl px-4 text-sm text-ink-muted transition hover:bg-surface-canvas dark:text-ink-night-muted dark:hover:bg-surface-night-high"}>
+    <button type="button" onClick={toggleTheme} aria-label={theme === "light" ? t.shell.enableDark : t.shell.enableLight} className={compact ? `${small ? "size-9" : "size-11"} grid place-items-center rounded-full text-ink-muted hover:bg-surface-canvas dark:text-ink-night-muted dark:hover:bg-surface-night-high` : "flex min-h-11 w-full items-center gap-3 rounded-xl px-4 text-sm text-ink-muted transition hover:bg-surface-canvas dark:text-ink-night-muted dark:hover:bg-surface-night-high"}>
       <Icon name={theme === "light" ? "moon" : "sun"} className="size-5" />
-      {!compact && <span>{theme === "light" ? "الوضع الداكن" : "الوضع الفاتح"}</span>}
+      {!compact && <span>{theme === "light" ? t.shell.darkMode : t.shell.lightMode}</span>}
+    </button>
+  );
+}
+
+// Shows the language it switches to, named in that language (English / العربية),
+// so it stays findable whichever language the UI is currently in.
+function LanguageButton({ compact = false, small = false }: { compact?: boolean; small?: boolean }) {
+  const { t, toggleLocale } = useLanguage();
+  return (
+    <button type="button" onClick={toggleLocale} aria-label={t.shell.switchLanguageAria} className={compact ? `${small ? "h-9 min-w-9 px-1.5" : "h-11 min-w-11 px-2"} grid place-items-center rounded-full text-xs font-bold text-ink-muted hover:bg-surface-canvas dark:text-ink-night-muted dark:hover:bg-surface-night-high` : "flex min-h-11 w-full items-center gap-3 rounded-xl px-4 text-sm text-ink-muted transition hover:bg-surface-canvas dark:text-ink-night-muted dark:hover:bg-surface-night-high"}>
+      <span lang={t.shell.switchLanguage === "English" ? "en" : "ar"}>{t.shell.switchLanguage}</span>
     </button>
   );
 }

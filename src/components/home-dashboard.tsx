@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@/components/icons";
+import { useLanguage } from "@/components/language-provider";
+import { formatMessage, hijriIntlLocale, intlLocale, type Dictionary, type Locale } from "@/lib/i18n";
 import { formatBearing, localQibla } from "@/lib/qibla";
 import { dateInTimeZone, fetchPrayerDay, formatPrayerTime, localPrayerDay, prayerDefinitions, type PrayerDay } from "@/lib/prayer-times";
 import { adviceForNow } from "@/lib/sunnah-advice";
 import { defaultSettings, getLastRead, getSettings, type LastRead, type PrayerSettings } from "@/lib/storage";
-import { surahNames } from "@/lib/surah-names";
+import { surahName } from "@/lib/surah-names";
 
 function formatCountdown(milliseconds: number) {
   const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
@@ -17,26 +19,20 @@ function formatCountdown(milliseconds: number) {
   return [hours, minutes, seconds].map((part) => String(part).padStart(2, "0")).join(":");
 }
 
-function prayerTitle(lastRead: LastRead | null) {
-  if (!lastRead) return "ابدأ من سورة الفاتحة";
+function prayerTitle(lastRead: LastRead | null, locale: Locale, t: Dictionary) {
+  if (!lastRead) return t.home.startFromFatihah;
   const [surah, ayah] = lastRead.verseKey.split(":").map(Number);
-  return `سورة ${surahNames[surah] ?? `رقم ${surah}`} · صفحة ${lastRead.page} · الآية ${ayah}`;
+  const name = surahName(surah, locale) ?? formatMessage(t.home.surahNumber, { number: surah });
+  return formatMessage(t.home.surahPageAyah, { name, page: lastRead.page, ayah });
 }
 
-function calculationMethodName(method: PrayerSettings["calcMethod"]) {
-  return {
-    Egyptian: "الهيئة المصرية العامة للمساحة",
-    MuslimWorldLeague: "رابطة العالم الإسلامي",
-    UmmAlQura: "أم القرى",
-    Karachi: "جامعة العلوم الإسلامية بكراتشي",
-    NorthAmerica: "الجمعية الإسلامية لأمريكا الشمالية",
-  }[method];
+function calculationMethodName(method: PrayerSettings["calcMethod"], t: Dictionary) {
+  return t.calcMethod[method];
 }
 
-const compassPoints = ["شمال", "شمال شرق", "شرق", "جنوب شرق", "جنوب", "جنوب غرب", "غرب", "شمال غرب"];
-
-function compassLabel(bearing: number) {
-  return compassPoints[Math.round((((bearing % 360) + 360) % 360) / 45) % 8];
+function compassLabel(bearing: number, t: Dictionary) {
+  const points = [t.compass.n, t.compass.ne, t.compass.e, t.compass.se, t.compass.s, t.compass.sw, t.compass.w, t.compass.nw];
+  return points[Math.round((((bearing % 360) + 360) % 360) / 45) % 8];
 }
 
 function splitPeriod(value: string) {
@@ -46,6 +42,7 @@ function splitPeriod(value: string) {
 }
 
 export function HomeDashboard() {
+  const { locale, t } = useLanguage();
   const [now, setNow] = useState<number | null>(null);
   const [lastRead, setLastRead] = useState<LastRead | null>(null);
   const [settings, setSettings] = useState<PrayerSettings>(defaultSettings);
@@ -159,14 +156,14 @@ export function HomeDashboard() {
     if (!fajr || !sunrise || !dhuhr || !asr || !maghrib || !isha || !previousMaghrib) return [];
     return adviceForNow({ now, timeZone: settings.location.timezone, fajr, sunrise, dhuhr, asr, maghrib, isha, previousMaghrib });
   }, [apiDay, now, settings, todayDate]);
-  const adviceNumber = (value: string) => Number(value).toLocaleString("ar-EG", { useGrouping: false });
+  const adviceNumber = (value: string) => Number(value).toLocaleString(intlLocale(locale), { useGrouping: false });
 
   // the date under the next prayer is that prayer's own day, so a Fajr that belongs to
   // tomorrow is never shown under today's date
   const heroMoment = schedule ? schedule.next.dateTime.getTime() : now;
   const heroDate = heroMoment === null
     ? ""
-    : new Intl.DateTimeFormat("ar-EG", {
+    : new Intl.DateTimeFormat(intlLocale(locale), {
         weekday: "long",
         day: "numeric",
         month: "long",
@@ -174,7 +171,7 @@ export function HomeDashboard() {
       }).format(heroMoment);
   const heroHijriDate = heroMoment === null
     ? ""
-    : new Intl.DateTimeFormat("ar-EG-u-ca-islamic-umalqura", {
+    : new Intl.DateTimeFormat(hijriIntlLocale(locale), {
         day: "numeric",
         month: "long",
         year: "numeric",
@@ -182,24 +179,24 @@ export function HomeDashboard() {
       }).format(heroMoment);
   const hour = now === null ? 12 : Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hour12: false, timeZone: settings.location.timezone }).format(now)) % 24;
   const azkarPeriod = hour < 12 ? "morning" : "evening";
-  const azkarLabel = hour < 12 ? "الصباح" : "المساء";
+  const azkarTitle = hour < 12 ? t.home.morningAzkar : t.home.eveningAzkar;
   const currentKey = progress?.previous.key;
   // a prayer is only marked inside the day it belongs to: after Isha nothing of today is
   // "next", and past midnight yesterday's Isha is no longer "current"
   const currentIsToday = progress?.previousDate === todayDate;
   const nextIsToday = schedule?.nextDate === todayDate;
-  const nextTime = schedule ? splitPeriod(formatPrayerTime(schedule.next.dateTime, settings.location.timezone)) : null;
-  const previousTime = progress ? splitPeriod(formatPrayerTime(progress.previous.dateTime, settings.location.timezone)) : null;
+  const nextTime = schedule ? splitPeriod(formatPrayerTime(schedule.next.dateTime, settings.location.timezone, locale)) : null;
+  const previousTime = progress ? splitPeriod(formatPrayerTime(progress.previous.dateTime, settings.location.timezone, locale)) : null;
   const qibla = localQibla(settings.location);
-  const methodName = calculationMethodName(settings.calcMethod);
+  const methodName = calculationMethodName(settings.calcMethod, t);
 
   const shortcuts = [
-    { href: "/listen", title: "الصوتيات", sub: "الاستماع للقرآن", icon: "play" as const, gold: false },
-    { href: `/azkar?period=${azkarPeriod}`, title: `أذكار ${azkarLabel}`, sub: "الورد اليومي", icon: "sparkles" as const, gold: true },
-    { href: "/names", title: "أسماء الله الحسنى", sub: "٩٩ اسمًا", icon: "star8" as const, gold: true },
-    { href: "/zakat", title: "حساب الزكاة", sub: "المال والنصاب", icon: "coins" as const, gold: false },
-    { href: "/seerah", title: "السيرة النبوية", sub: "محطات من حياته ﷺ", icon: "book" as const, gold: false },
-    { href: "/qibla", title: "القبلة", sub: `${formatBearing(qibla.bearing)}° ${compassLabel(qibla.bearing)}`, icon: "compass" as const, gold: true },
+    { href: "/listen", title: t.nav.listen, sub: t.home.listenSub, icon: "play" as const, gold: false },
+    { href: `/azkar?period=${azkarPeriod}`, title: azkarTitle, sub: t.home.dailyWird, icon: "sparkles" as const, gold: true },
+    { href: "/names", title: t.home.namesTitle, sub: t.home.namesSub, icon: "star8" as const, gold: true },
+    { href: "/zakat", title: t.home.zakatTitle, sub: t.home.zakatSub, icon: "coins" as const, gold: false },
+    { href: "/seerah", title: t.home.seerahTitle, sub: t.home.seerahSub, icon: "book" as const, gold: false },
+    { href: "/qibla", title: t.nav.qibla, sub: `${formatBearing(qibla.bearing)}° ${compassLabel(qibla.bearing, t)}`, icon: "compass" as const, gold: true },
   ];
 
   return (
@@ -216,7 +213,7 @@ export function HomeDashboard() {
       {/* laptop keeps the app's own page heading */}
       <div className="hidden items-end justify-between gap-6 pb-5 lg:flex">
         <div>
-          <h1 className="font-messiri text-[26px] font-semibold leading-[1.34] text-primary-900 dark:text-ink-night">يومك أقرب إلى السكينة</h1>
+          <h1 className="font-messiri text-[26px] font-semibold leading-[1.34] text-primary-900 dark:text-ink-night">{t.home.heading}</h1>
         </div>
         <span className="inline-flex items-center gap-2 rounded-full border border-outline bg-surface-paper px-4 py-2 text-sm font-medium text-ink-muted dark:border-outline-night dark:bg-surface-night-paper dark:text-ink-night-muted">
           <Icon name="location" className="size-4 text-gold" />
@@ -233,11 +230,11 @@ export function HomeDashboard() {
             <div className="flex items-center justify-between px-4 lg:px-2">
               <span className="flex items-center gap-1.5 text-[10px] font-medium text-[#F3EBD6] lg:text-[clamp(13.5px,1.3vw,16px)]">
                 <span className="size-1.5 rounded-full bg-white shadow-[0_0_0_3px_rgba(255,255,255,0.18)] lg:size-2" />
-                الصلاة القادمة
+                {t.home.nextPrayer}
               </span>
               <span className="inline-flex items-center gap-1 rounded-full border border-white/30 bg-white/10 px-2 py-[3px] text-[9.5px] font-medium text-white lg:gap-1.5 lg:px-3 lg:py-0.5 lg:text-[clamp(13px,1.25vw,15.5px)]">
                 <Icon name="clock" className="size-[11px]" />
-                متبقي
+                {t.home.remaining}
                 <b className="font-bold tracking-[0.4px]" dir="ltr" aria-live="off">
                   {schedule && now !== null ? formatCountdown(schedule.next.dateTime.getTime() - now) : "--:--:--"}
                 </b>
@@ -245,7 +242,7 @@ export function HomeDashboard() {
             </div>
             <div className="mt-1 text-center">
               <h2 id="hero-prayer-title" className="text-[29px] font-bold leading-[1.2] tracking-[-0.4px] text-white lg:text-[clamp(40px,3.55vw,44px)]">
-                {schedule?.next.label ?? "مواقيت اليوم"}
+                {schedule ? t.prayer[schedule.next.key] : t.home.todaysTimes}
               </h2>
               <p className="text-[19px] font-bold leading-tight text-[#F8DE9A] lg:text-[clamp(26px,2.25vw,28px)]">
                 <span dir="ltr">{nextTime?.time ?? "--:--"}</span> <span className="text-[12px] lg:text-[clamp(15px,1.3vw,16px)]">{nextTime?.period}</span>
@@ -258,10 +255,10 @@ export function HomeDashboard() {
             <div className="mt-auto px-1.5">
               <div className="flex items-center justify-between text-[9px] text-[#C9DDE1] lg:text-[clamp(13px,1.25vw,15px)]">
                 <span>
-                  {progress?.previous.label} <b className="font-medium" dir="ltr">{previousTime?.time}</b>
+                  {progress ? t.prayer[progress.previous.key] : ""} <b className="font-medium" dir="ltr">{previousTime?.time}</b>
                 </span>
                 <span>
-                  {schedule?.next.label} <b className="font-medium" dir="ltr">{nextTime?.time}</b>
+                  {schedule ? t.prayer[schedule.next.key] : ""} <b className="font-medium" dir="ltr">{nextTime?.time}</b>
                 </span>
               </div>
               <div className="mt-[5px] h-1 overflow-hidden rounded-full bg-black/30 lg:mt-[5px] lg:h-[5px]" role="progressbar" aria-valuenow={progress?.percent ?? 0} aria-valuemin={0} aria-valuemax={100}>
@@ -271,12 +268,12 @@ export function HomeDashboard() {
           </div>
         </section>
 
-        <section className="home-rail" aria-label="مواقيت اليوم">
+        <section className="home-rail" aria-label={t.home.todaysTimes}>
           {(schedule?.rows ?? prayerDefinitions.map((row) => ({ ...row, dateTime: new Date(), isPrayer: row.key !== "sunrise" }))).map((row) => {
             const isNext = nextIsToday && row.key === schedule?.next.key;
             const isCurrent = !isNext && currentIsToday && row.key === currentKey;
             const isSunrise = row.key === "sunrise";
-            const time = schedule ? formatPrayerTime(row.dateTime, settings.location.timezone) : "--:--";
+            const time = schedule ? formatPrayerTime(row.dateTime, settings.location.timezone, locale) : "--:--";
             return (
               <div key={row.key} className="relative z-[1] flex flex-col items-center">
                 <span
@@ -288,7 +285,7 @@ export function HomeDashboard() {
                         : "font-medium text-ink-muted dark:text-ink-night-muted"
                   }`}
                 >
-                  {row.label}
+                  {t.prayer[row.key]}
                 </span>
                 <span
                   className={`rounded-full ${
@@ -312,34 +309,34 @@ export function HomeDashboard() {
           })}
         </section>
 
-        <p className="px-1 text-[10px] font-medium text-ink-muted dark:text-ink-night-muted lg:text-[12px]">حساب محلي · {settings.location.name}</p>
+        <p className="px-1 text-[10px] font-medium text-ink-muted dark:text-ink-night-muted lg:text-[12px]">{t.home.localCalculation} · {settings.location.name}</p>
 
         {/* the whole card is the link: no progress bar and no arrow button */}
         <Link
           href={lastRead ? `/quran?verse=${encodeURIComponent(lastRead.verseKey)}&page=${lastRead.page}` : "/quran?surah=1"}
-          aria-label={lastRead ? `تابع القراءة من ${prayerTitle(lastRead)}` : "ابدأ القراءة من سورة الفاتحة"}
+          aria-label={lastRead ? formatMessage(t.home.continueReadingFrom, { title: prayerTitle(lastRead, locale, t) }) : t.home.startReadingFromFatihah}
           className="block rounded-[22px] border border-outline bg-surface px-3 py-3 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night dark:hover:border-primary-500 lg:px-6 lg:py-4"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="rounded-full border border-[#EFE0BE] bg-gold-light px-2 py-0.5 text-[9px] font-bold tracking-[0.1px] text-gold dark:border-outline-night dark:bg-surface-night-high dark:text-primary-300 lg:px-3 lg:py-1 lg:text-[11px]">
-              {lastRead ? "آخر قراءة" : "ابدأ التلاوة"}
+              {lastRead ? t.home.lastRead : t.home.startRecitation}
             </span>
             <span className="text-[9px] font-medium text-ink-muted dark:text-ink-night-muted lg:text-[12px]">
-              {lastRead ? prayerTitle(lastRead) : "لم تحدد موضعاً بعد"}
+              {lastRead ? prayerTitle(lastRead, locale, t) : t.home.noPositionYet}
             </span>
           </div>
           {ayahText ? (
-            <p lang="ar" className="font-quran my-[6px] text-[14px] leading-[1.8] text-primary-900 dark:text-ink-night lg:my-2.5 lg:text-[20px] lg:leading-[1.9]">
+            <p lang="ar" dir="rtl" className="font-quran my-[6px] text-[14px] leading-[1.8] text-primary-900 dark:text-ink-night lg:my-2.5 lg:text-[20px] lg:leading-[1.9]">
               {ayahText}
             </p>
           ) : (
             <p className="mt-2 text-[11px] leading-relaxed text-ink-muted dark:text-ink-night-muted lg:mt-3 lg:text-[13px]">
-              {lastRead ? "افتح المصحف لتكمل من حيث توقفت." : "ابدأ تلاوتك من أول المصحف، واحفظ موضعك لتعود إليه."}
+              {lastRead ? t.home.openMushafToContinue : t.home.startFromBeginning}
             </p>
           )}
         </Link>
 
-        <section className="grid auto-rows-fr grid-cols-3 gap-[7px] lg:gap-4" aria-label="اختصاراتك اليومية">
+        <section className="grid auto-rows-fr grid-cols-3 gap-[7px] lg:gap-4" aria-label={t.home.dailyShortcuts}>
           {shortcuts.map((item) => (
             <Link
               key={item.href}
@@ -370,7 +367,7 @@ export function HomeDashboard() {
                 id="advice-title"
                 className="rounded-full border border-[#EFE0BE] bg-gold-light px-2 py-0.5 text-[9px] font-bold tracking-[0.1px] text-gold dark:border-outline-night dark:bg-surface-night-high dark:text-primary-300 lg:px-3 lg:py-1 lg:text-[11px]"
               >
-                فرصتك الآن
+                {t.home.opportunityNow}
               </h2>
               {adviceList[0].when.trim().length <= 24 ? (
                 <span className="inline-flex items-center gap-1 rounded-full border border-[#D3E4E8] bg-primary-100 px-[7px] py-0.5 text-[9px] font-semibold text-primary-700 dark:border-outline-night dark:bg-surface-night-high dark:text-primary-300 lg:px-3 lg:py-1 lg:text-[11px]">
@@ -381,7 +378,7 @@ export function HomeDashboard() {
             </div>
             {adviceList.map((item, index) => (
               <div key={item.id} className={index > 0 ? "mt-2 border-t border-[#EFE7D3] pt-2 dark:border-outline-night lg:mt-4 lg:pt-4" : ""}>
-                <p lang="ar" className="font-quran mt-[5px] text-[13px] leading-[1.95] text-primary-900 dark:text-ink-night lg:mt-3 lg:text-[18px] lg:leading-[2]">
+                <p lang="ar" dir="rtl" className="font-quran mt-[5px] text-[13px] leading-[1.95] text-primary-900 dark:text-ink-night lg:mt-3 lg:text-[18px] lg:leading-[2]">
                   {item.text}
                 </p>
                 {(item.more ?? []).map((extra) => (
@@ -391,7 +388,7 @@ export function HomeDashboard() {
                 ))}
                 <div className="flex items-center justify-between gap-2 text-[8.5px] text-ink-muted dark:text-ink-night-muted lg:mt-1 lg:text-[12px]">
                   <span>
-                    {item.narrator ? `عن ${item.narrator} رضي الله عنه` : ""}
+                    {item.narrator ? formatMessage(t.home.narratedBy, { name: item.narrator }) : ""}
                     {item.grade ? ` · ${item.grade}` : ""}
                   </span>
                   <span className="font-semibold text-primary-700 dark:text-primary-300">
