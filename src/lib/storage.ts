@@ -108,6 +108,8 @@ const keys = {
   settings: `sakina:${STORAGE_VERSION}:settings`,
   azkarProgress: `sakina:${STORAGE_VERSION}:azkarProgress`,
   bookmarks: `sakina:${STORAGE_VERSION}:bookmarks`,
+  tasmee3Mistakes: `sakina:${STORAGE_VERSION}:tasmee3Mistakes`,
+  tasmee3Selection: `sakina:${STORAGE_VERSION}:tasmee3Selection`,
 };
 
 function readJson<T>(key: string): T | null {
@@ -200,6 +202,75 @@ export function saveAzkarProgress(value: AzkarProgress) {
   } catch {
     // The current count remains usable for this session if storage is unavailable.
   }
+}
+
+/**
+ * Tasmee3 (show/hide recitation practice) collected mistakes. The user marks
+ * an ayah by hand; `count` is how many sessions it was marked in, so the
+ * errors list can show what keeps slipping. The ayah text is kept with the
+ * record so the list reads correctly without loading the Quran snapshot.
+ */
+export type Tasmee3Mistake = {
+  verseKey: string;
+  text: string;
+  count: number;
+  lastMarkedAt: string;
+};
+
+export type Tasmee3Selection = {
+  surah: number;
+  fromAyah: number;
+  toAyah: number;
+};
+
+function sanitizeTasmee3Mistakes(value: unknown): Tasmee3Mistake[] {
+  if (!Array.isArray(value)) return [];
+  const byVerseKey = new Map<string, Tasmee3Mistake>();
+  for (const item of value) {
+    if (!item || typeof item !== "object") continue;
+    const record = item as Partial<Tasmee3Mistake>;
+    if (typeof record.verseKey !== "string" || !/^\d{1,3}:\d{1,3}$/.test(record.verseKey)) continue;
+    const [surah, ayah] = record.verseKey.split(":").map(Number);
+    if (surah < 1 || surah > 114 || ayah < 1 || ayah > 286) continue;
+    if (typeof record.text !== "string" || record.text.trim() === "") continue;
+    const count = typeof record.count === "number" && Number.isFinite(record.count)
+      ? Math.max(1, Math.min(9999, Math.floor(record.count)))
+      : 1;
+    const existing = byVerseKey.get(record.verseKey);
+    byVerseKey.set(record.verseKey, {
+      verseKey: record.verseKey,
+      text: record.text,
+      count: existing ? Math.min(9999, existing.count + count) : count,
+      lastMarkedAt: typeof record.lastMarkedAt === "string" ? record.lastMarkedAt : "",
+    });
+  }
+  return [...byVerseKey.values()].sort((a, b) => {
+    const [aSurah, aAyah] = a.verseKey.split(":").map(Number);
+    const [bSurah, bAyah] = b.verseKey.split(":").map(Number);
+    return aSurah - bSurah || aAyah - bAyah;
+  });
+}
+
+export function getTasmee3Mistakes(): Tasmee3Mistake[] {
+  return sanitizeTasmee3Mistakes(readJson<unknown>(keys.tasmee3Mistakes));
+}
+
+export function saveTasmee3Mistakes(value: Tasmee3Mistake[]) {
+  writeJson(keys.tasmee3Mistakes, sanitizeTasmee3Mistakes(value));
+}
+
+export function getTasmee3Selection(): Tasmee3Selection | null {
+  const value = readJson<Partial<Tasmee3Selection>>(keys.tasmee3Selection);
+  if (!value || typeof value !== "object") return null;
+  const { surah, fromAyah, toAyah } = value;
+  if (!Number.isInteger(surah) || (surah as number) < 1 || (surah as number) > 114) return null;
+  if (!Number.isInteger(fromAyah) || !Number.isInteger(toAyah)) return null;
+  if ((fromAyah as number) < 1 || (toAyah as number) < (fromAyah as number) || (toAyah as number) > 286) return null;
+  return { surah: surah as number, fromAyah: fromAyah as number, toAyah: toAyah as number };
+}
+
+export function saveTasmee3Selection(value: Tasmee3Selection) {
+  writeJson(keys.tasmee3Selection, value);
 }
 
 export function exportAppData(): AppExport {

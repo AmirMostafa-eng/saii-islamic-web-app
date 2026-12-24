@@ -47,3 +47,17 @@ export async function searchLocalQuran(query: string, limit = 80): Promise<Array
   const index = await loadVerseIndex();
   return index.filter((verse) => verse.normalized.includes(normalizedQuery)).slice(0, limit);
 }
+
+/**
+ * Verses of one surah between two ayah numbers (inclusive), in mushaf order,
+ * from the same local Tanzil snapshot the search and offline reader use.
+ * Returns an empty list for an out-of-range request instead of guessing.
+ */
+export async function getLocalVerses(chapter: number, fromVerse: number, toVerse: number): Promise<QuranVerse[]> {
+  if (!Number.isInteger(chapter) || chapter < 1 || chapter > 114) return [];
+  if (!Number.isInteger(fromVerse) || !Number.isInteger(toVerse) || fromVerse < 1 || toVerse < fromVerse) return [];
+  const index = await loadVerseIndex();
+  return index
+    .filter((verse) => verse.chapter === chapter && verse.verse >= fromVerse && verse.verse <= toVerse)
+    .map((verse) => ({ chapter: verse.chapter, verse: verse.verse, text: verse.text }));
+}

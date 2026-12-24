@@ -16,12 +16,14 @@ const navigation = [
   { href: "/azkar", label: "الأذكار", short: "الأذكار", icon: "sparkles" as const },
 ];
 
-// الصوتيات is a desktop sidebar entry only, the mobile bottom bar keeps five items.
+// الصوتيات and التسميع are desktop sidebar entries only, the mobile bottom
+// bar keeps five items; on mobile التسميع is reached from the Quran page.
 const sidebarNavigation = [
   navigation[0],
   navigation[1],
   navigation[2],
   navigation[3],
+  { href: "/tasmee3", label: "التسميع", icon: "star8" as const },
   { href: "/listen", label: "الصوتيات", icon: "play" as const },
   navigation[4],
 ];
