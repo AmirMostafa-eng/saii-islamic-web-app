@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ServiceWorkerRegistration } from "@/components/service-worker";
+import { PrayerNotifications } from "@/components/prayer-notifications";
 
 // Absolute URLs for the share card. A custom domain goes in NEXT_PUBLIC_SITE_URL;
 // otherwise Vercel's own environment supplies the deployment host, so the card
@@ -63,7 +64,7 @@ export default function RootLayout({
         <script id="theme-bootstrap" dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
       </head>
       <body suppressHydrationWarning>
-        <ThemeProvider><ServiceWorkerRegistration />{children}</ThemeProvider>
+        <ThemeProvider><ServiceWorkerRegistration /><PrayerNotifications />{children}</ThemeProvider>
       </body>
     </html>
   );

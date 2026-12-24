@@ -41,6 +41,7 @@ const validSettings: PrayerSettings = {
   tafsirId: "muyassar",
   theme: "dark",
   fontSize: 120,
+  prayerNotifications: true,
 };
 
 const prayerDayWorks = () => {

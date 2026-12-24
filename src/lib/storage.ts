@@ -25,6 +25,9 @@ export type PrayerSettings = {
   tafsirId: string;
   theme: "light" | "dark";
   fontSize: number;
+  // Opt-in only: the browser Notification permission is asked for when the
+  // user turns this on in settings, never on page load.
+  prayerNotifications: boolean;
 };
 
 export const defaultSettings: PrayerSettings = {
@@ -41,6 +44,7 @@ export const defaultSettings: PrayerSettings = {
   tafsirId: "muyassar",
   theme: "light",
   fontSize: 100,
+  prayerNotifications: false,
 };
 
 const calcMethods = ["Egyptian", "MuslimWorldLeague", "UmmAlQura", "Karachi", "NorthAmerica"] as const;
@@ -100,6 +104,8 @@ function sanitizeSettings(value: unknown): PrayerSettings {
     theme: pickEnum(source.theme, themes, defaults.theme),
     // The reader offers 80-150%; keep any sane stored size as it is.
     fontSize: pickNumber(source.fontSize, defaults.fontSize, 50, 300),
+    // Older stored/imported settings have no such field: stay opted out.
+    prayerNotifications: typeof source.prayerNotifications === "boolean" ? source.prayerNotifications : defaults.prayerNotifications,
   };
 }
 
