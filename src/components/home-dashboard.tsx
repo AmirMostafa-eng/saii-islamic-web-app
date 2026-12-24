@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { AyahOfDay } from "@/components/ayah-of-day";
 import { Icon } from "@/components/icons";
 import { formatBearing, localQibla } from "@/lib/qibla";
 import { dateInTimeZone, fetchPrayerDay, formatPrayerTime, localPrayerDay, prayerDefinitions, type PrayerDay } from "@/lib/prayer-times";
@@ -338,6 +339,8 @@ export function HomeDashboard() {
             </p>
           )}
         </Link>
+
+        <AyahOfDay date={todayDate} />
 
         <section className="grid auto-rows-fr grid-cols-3 gap-[7px] lg:gap-4" aria-label="اختصاراتك اليومية">
           {shortcuts.map((item) => (
