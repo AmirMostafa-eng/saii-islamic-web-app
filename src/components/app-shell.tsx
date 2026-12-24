@@ -23,6 +23,7 @@ const sidebarNavigation = [
   navigation[2],
   navigation[3],
   { href: "/listen", label: "الصوتيات", icon: "play" as const },
+  { href: "/tracking", label: "متابعة الصلاة والصيام", icon: "calendar" as const },
   navigation[4],
 ];
 

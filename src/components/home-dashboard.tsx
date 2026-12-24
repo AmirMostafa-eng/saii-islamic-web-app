@@ -200,6 +200,7 @@ export function HomeDashboard() {
     { href: "/zakat", title: "حساب الزكاة", sub: "المال والنصاب", icon: "coins" as const, gold: false },
     { href: "/seerah", title: "السيرة النبوية", sub: "محطات من حياته ﷺ", icon: "book" as const, gold: false },
     { href: "/qibla", title: "القبلة", sub: `${formatBearing(qibla.bearing)}° ${compassLabel(qibla.bearing)}`, icon: "compass" as const, gold: true },
+    { href: "/tracking", title: "متابعة الصلاة والصيام", sub: "صلوات اليوم · القضاء · سجل الصيام", icon: "calendar" as const, gold: false },
   ];
 
   return (
@@ -344,7 +345,7 @@ export function HomeDashboard() {
             <Link
               key={item.href}
               href={item.href}
-              className="flex min-h-[51px] items-center gap-1 rounded-[15px] border border-outline bg-surface px-[7px] py-[9px] shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night dark:hover:border-primary-500 lg:min-h-[78px] lg:gap-3 lg:rounded-[18px] lg:px-4 lg:py-4"
+              className={`flex min-h-[51px] items-center gap-1 rounded-[15px] border border-outline bg-surface px-[7px] py-[9px] shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night dark:hover:border-primary-500 lg:min-h-[78px] lg:gap-3 lg:rounded-[18px] lg:px-4 lg:py-4${item.href === "/tracking" ? " col-span-3" : ""}`}
             >
               <span
                 className={`grid size-[23px] shrink-0 place-items-center rounded-full lg:size-9 ${
