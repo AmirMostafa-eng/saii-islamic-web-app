@@ -20,7 +20,8 @@ function formatCountdown(milliseconds: number) {
 function prayerTitle(lastRead: LastRead | null) {
   if (!lastRead) return "ابدأ من سورة الفاتحة";
   const [surah, ayah] = lastRead.verseKey.split(":").map(Number);
-  return `سورة ${surahNames[surah] ?? `رقم ${surah}`} · صفحة ${lastRead.page} · الآية ${ayah}`;
+  const riwayah = lastRead.riwayah === "warsh" ? " · ورش" : "";
+  return `سورة ${surahNames[surah] ?? `رقم ${surah}`} · صفحة ${lastRead.page} · الآية ${ayah}${riwayah}`;
 }
 
 function calculationMethodName(method: PrayerSettings["calcMethod"]) {
@@ -121,10 +122,19 @@ export function HomeDashboard() {
     if (!lastRead) return;
     let active = true;
     const verseKey = lastRead.verseKey;
-    fetch(`/api/quran/page/${lastRead.page}`)
+    const warsh = lastRead.riwayah === "warsh";
+    // A Warsh position is read from the Warsh page: the same verse key is a
+    // different ayah there, so the Hafs page cannot stand in for it.
+    const source = warsh ? `/data/warsh/pages/${String(lastRead.page).padStart(3, "0")}.json` : `/api/quran/page/${lastRead.page}`;
+    fetch(source)
       .then((response) => (response.ok ? response.json() : null))
       .then((payload) => {
         if (!active || !payload) return;
+        if (warsh) {
+          const found = (payload.a ?? []).find((entry: { k?: string; t?: string }) => entry.k === verseKey);
+          setAyah(found?.t ? { key: verseKey, text: found.t } : null);
+          return;
+        }
         const verses: Array<{ verse_key?: string; words?: Array<{ verse_key?: string; text_uthmani?: string; char_type_name?: string }> }> = payload.verses ?? [];
         const verse = verses.find((entry) => entry.verse_key === verseKey);
         const words = (verse?.words ?? payload.data?.words ?? []) as Array<{ verse_key?: string; text_uthmani?: string; char_type_name?: string }>;
@@ -316,7 +326,7 @@ export function HomeDashboard() {
 
         {/* the whole card is the link: no progress bar and no arrow button */}
         <Link
-          href={lastRead ? `/quran?verse=${encodeURIComponent(lastRead.verseKey)}&page=${lastRead.page}` : "/quran?surah=1"}
+          href={lastRead ? `/quran?riwayah=${lastRead.riwayah}&verse=${encodeURIComponent(lastRead.verseKey)}&page=${lastRead.page}` : "/quran?surah=1"}
           aria-label={lastRead ? `تابع القراءة من ${prayerTitle(lastRead)}` : "ابدأ القراءة من سورة الفاتحة"}
           className="block rounded-[22px] border border-outline bg-surface px-3 py-3 shadow-calm transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night dark:hover:border-primary-500 lg:px-6 lg:py-4"
         >

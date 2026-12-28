@@ -1,12 +1,17 @@
+import { asRiwayah, type Riwayah } from "@/lib/riwayah";
+
 const STORAGE_VERSION = "v1";
 
+// riwayah is part of the key: 2:255 in Warsh is not the ayah that 2:255 names in
+// Hafs, and the two mushafs divide their pages differently.
 export type LastRead = {
   verseKey: string;
   page: number;
+  riwayah: Riwayah;
   updatedAt: string;
 };
 
-export type Bookmark = { verseKey: string; page: number; note?: string; createdAt: string };
+export type Bookmark = { verseKey: string; page: number; riwayah: Riwayah; note?: string; createdAt: string };
 export type AppExport = { version: 1; exportedAt: string; lastRead: LastRead | null; bookmarks: Bookmark[]; settings: PrayerSettings; azkarProgress: AzkarProgress };
 
 export type PrayerLocation = {
@@ -22,7 +27,9 @@ export type PrayerSettings = {
   asrSchool: "Shafi" | "Hanafi";
   highLatitudeRule: "MiddleOfTheNight" | "SeventhOfTheNight" | "TwilightAngle";
   reciterId: string;
+  warshReciterId: string;
   tafsirId: string;
+  riwayah: Riwayah;
   theme: "light" | "dark";
   fontSize: number;
 };
@@ -38,7 +45,9 @@ export const defaultSettings: PrayerSettings = {
   asrSchool: "Shafi",
   highLatitudeRule: "MiddleOfTheNight",
   reciterId: "1",
+  warshReciterId: "262",
   tafsirId: "muyassar",
+  riwayah: "hafs",
   theme: "light",
   fontSize: 100,
 };
@@ -47,6 +56,7 @@ const calcMethods = ["Egyptian", "MuslimWorldLeague", "UmmAlQura", "Karachi", "N
 const asrSchools = ["Shafi", "Hanafi"] as const;
 const highLatitudeRules = ["MiddleOfTheNight", "SeventhOfTheNight", "TwilightAngle"] as const;
 const themes = ["light", "dark"] as const;
+const riwayahIds = ["hafs", "warsh"] as const;
 
 function pickEnum<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
   return typeof value === "string" && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
@@ -96,7 +106,9 @@ function sanitizeSettings(value: unknown): PrayerSettings {
     asrSchool: pickEnum(source.asrSchool, asrSchools, defaults.asrSchool),
     highLatitudeRule: pickEnum(source.highLatitudeRule, highLatitudeRules, defaults.highLatitudeRule),
     reciterId: pickText(source.reciterId, defaults.reciterId),
+    warshReciterId: pickText(source.warshReciterId, defaults.warshReciterId),
     tafsirId: pickText(source.tafsirId, defaults.tafsirId),
+    riwayah: pickEnum(source.riwayah, riwayahIds, defaults.riwayah),
     theme: pickEnum(source.theme, themes, defaults.theme),
     // The reader offers 80-150%; keep any sane stored size as it is.
     fontSize: pickNumber(source.fontSize, defaults.fontSize, 50, 300),
@@ -130,22 +142,27 @@ export function getLastRead(): LastRead | null {
   ) {
     return null;
   }
-  return value;
+  // A position saved before the riwayah existed was a Hafs position.
+  return { ...value, riwayah: asRiwayah(value.riwayah) };
 }
 
 export function getBookmarks(): Bookmark[] {
   const value = readJson<Bookmark[]>(keys.bookmarks);
-  return Array.isArray(value) ? value.filter((item) => typeof item.verseKey === "string" && /^\d{1,3}:\d{1,3}$/.test(item.verseKey) && Number.isInteger(item.page) && item.page >= 1 && item.page <= 604) : [];
+  return Array.isArray(value)
+    ? value
+        .filter((item) => typeof item.verseKey === "string" && /^\d{1,3}:\d{1,3}$/.test(item.verseKey) && Number.isInteger(item.page) && item.page >= 1 && item.page <= 604)
+        .map((item) => ({ ...item, riwayah: asRiwayah(item.riwayah) }))
+    : [];
 }
 
 export function saveBookmark(value: Bookmark) {
-  const next = getBookmarks().filter((item) => item.verseKey !== value.verseKey);
+  const next = getBookmarks().filter((item) => !(item.verseKey === value.verseKey && item.riwayah === value.riwayah));
   next.unshift(value);
   writeJson(keys.bookmarks, next);
 }
 
-export function removeBookmark(verseKey: string) {
-  writeJson(keys.bookmarks, getBookmarks().filter((item) => item.verseKey !== verseKey));
+export function removeBookmark(verseKey: string, riwayah: Riwayah = "hafs") {
+  writeJson(keys.bookmarks, getBookmarks().filter((item) => !(item.verseKey === verseKey && item.riwayah === riwayah)));
 }
 
 function writeJson(key: string, value: unknown) {
@@ -211,8 +228,8 @@ export function importAppData(value: unknown): boolean {
   const data = value as Partial<AppExport>;
   if (data.version !== 1 || !Array.isArray(data.bookmarks) || !data.settings || typeof data.settings !== "object" || !data.azkarProgress || typeof data.azkarProgress !== "object") return false;
   if (data.lastRead && (typeof data.lastRead.verseKey !== "string" || !/^\d{1,3}:\d{1,3}$/.test(data.lastRead.verseKey) || !Number.isInteger(data.lastRead.page) || data.lastRead.page < 1 || data.lastRead.page > 604)) return false;
-  if (data.lastRead) saveLastRead(data.lastRead);
-  writeJson(keys.bookmarks, data.bookmarks.filter((item) => item && typeof item.verseKey === "string" && /^\d{1,3}:\d{1,3}$/.test(item.verseKey) && Number.isInteger(item.page) && item.page >= 1 && item.page <= 604));
+  if (data.lastRead) saveLastRead({ ...data.lastRead, riwayah: asRiwayah(data.lastRead.riwayah) });
+  writeJson(keys.bookmarks, data.bookmarks.filter((item) => item && typeof item.verseKey === "string" && /^\d{1,3}:\d{1,3}$/.test(item.verseKey) && Number.isInteger(item.page) && item.page >= 1 && item.page <= 604).map((item) => ({ ...item, riwayah: asRiwayah(item.riwayah) })));
   updateSettings(data.settings);
   saveAzkarProgress(data.azkarProgress);
   return true;

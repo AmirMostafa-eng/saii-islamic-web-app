@@ -21,8 +21,15 @@ export type CacheStore = {
   key?(index: number): string | null;
 };
 
-function pageKey(page: number) {
-  return `${PAGE_KEY}${page}`;
+// A namespace keeps a second mushaf's pages apart from the first's: the same
+// page number is a different page in Warsh, and each store keeps its own index
+// so one reading mode cannot evict the other's pages.
+function pageKey(page: number, namespace = "") {
+  return `${PAGE_KEY}${namespace}${page}`;
+}
+
+function indexKey(namespace = "") {
+  return namespace ? `${INDEX_KEY}:${namespace}` : INDEX_KEY;
 }
 
 function isQuotaError(error: unknown) {
@@ -34,9 +41,9 @@ function isQuotaError(error: unknown) {
 
 // Pages held in the cache, oldest first. Falls back to scanning the store when
 // the index is missing, which also adopts pages written before the cap existed.
-export function cachedPages(store: CacheStore): number[] {
+export function cachedPages(store: CacheStore, namespace = ""): number[] {
   try {
-    const raw = store.getItem(INDEX_KEY);
+    const raw = store.getItem(indexKey(namespace));
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) return parsed.filter((item): item is number => typeof item === "number" && Number.isFinite(item));
@@ -46,54 +53,55 @@ export function cachedPages(store: CacheStore): number[] {
   if (typeof store.key === "function" && typeof store.length === "number") {
     for (let index = 0; index < store.length; index += 1) {
       const key = store.key(index);
-      if (!key?.startsWith(PAGE_KEY)) continue;
-      const page = Number(key.slice(PAGE_KEY.length));
+      const prefix = `${PAGE_KEY}${namespace}`;
+      if (!key?.startsWith(prefix)) continue;
+      const page = Number(key.slice(prefix.length));
       if (Number.isFinite(page)) found.push(page);
     }
   }
   return found;
 }
 
-function writeIndex(store: CacheStore, pages: number[]) {
-  try { store.setItem(INDEX_KEY, JSON.stringify(pages)); } catch { /* the index is best effort */ }
+function writeIndex(store: CacheStore, pages: number[], namespace = "") {
+  try { store.setItem(indexKey(namespace), JSON.stringify(pages)); } catch { /* the index is best effort */ }
 }
 
-function dropPages(store: CacheStore, pages: number[]) {
+function dropPages(store: CacheStore, pages: number[], namespace = "") {
   for (const page of pages) {
-    try { store.removeItem(pageKey(page)); } catch { /* nothing else to do */ }
+    try { store.removeItem(pageKey(page, namespace)); } catch { /* nothing else to do */ }
   }
 }
 
-function remember(store: CacheStore, page: number, cap: number) {
-  const index = cachedPages(store).filter((item) => item !== page);
+function remember(store: CacheStore, page: number, cap: number, namespace = "") {
+  const index = cachedPages(store, namespace).filter((item) => item !== page);
   index.push(page);
   const overflow = index.length - cap;
-  if (overflow > 0) dropPages(store, index.splice(0, overflow));
-  writeIndex(store, index);
+  if (overflow > 0) dropPages(store, index.splice(0, overflow), namespace);
+  writeIndex(store, index, namespace);
 }
 
 // Throws only when the stored JSON cannot be parsed; the caller shows its own
 // message for that case. A missing page returns null.
-export function readCachedPage<T>(store: CacheStore, page: number): T | null {
-  const raw = store.getItem(pageKey(page));
+export function readCachedPage<T>(store: CacheStore, page: number, namespace = ""): T | null {
+  const raw = store.getItem(pageKey(page, namespace));
   if (!raw) return null;
   return JSON.parse(raw) as T;
 }
 
-export function storeCachedPage(store: CacheStore, page: number, data: unknown, cap = PAGE_CACHE_CAP): boolean {
+export function storeCachedPage(store: CacheStore, page: number, data: unknown, cap = PAGE_CACHE_CAP, namespace = ""): boolean {
   try {
-    store.setItem(pageKey(page), JSON.stringify(data));
-    remember(store, page, cap);
+    store.setItem(pageKey(page, namespace), JSON.stringify(data));
+    remember(store, page, cap, namespace);
     return true;
   } catch (error) {
     if (!isQuotaError(error)) return false;
-    const older = cachedPages(store).filter((item) => item !== page);
+    const older = cachedPages(store, namespace).filter((item) => item !== page);
     if (!older.length) return false;
-    dropPages(store, older.splice(0, Math.max(1, Math.ceil(older.length / 2))));
-    writeIndex(store, older);
+    dropPages(store, older.splice(0, Math.max(1, Math.ceil(older.length / 2))), namespace);
+    writeIndex(store, older, namespace);
     try {
-      store.setItem(pageKey(page), JSON.stringify(data));
-      remember(store, page, cap);
+      store.setItem(pageKey(page, namespace), JSON.stringify(data));
+      remember(store, page, cap, namespace);
       return true;
     } catch {
       return false;

@@ -26,8 +26,8 @@ beforeEach(() => {
 const backup = (settings: unknown): AppExport => ({
   version: 1,
   exportedAt: "2026-12-07T00:00:00.000Z",
-  lastRead: { verseKey: "2:255", page: 42, updatedAt: "2026-12-01T00:00:00.000Z" },
-  bookmarks: [{ verseKey: "18:10", page: 296, createdAt: "2026-12-01T00:00:00.000Z" }],
+  lastRead: { verseKey: "2:255", page: 42, riwayah: "hafs", updatedAt: "2026-12-01T00:00:00.000Z" },
+  bookmarks: [{ verseKey: "18:10", page: 296, riwayah: "hafs", createdAt: "2026-12-01T00:00:00.000Z" }],
   settings: settings as PrayerSettings,
   azkarProgress: { "2026-12-07": { date: "2026-12-07", remaining: [1, 2] } },
 });
@@ -38,7 +38,9 @@ const validSettings: PrayerSettings = {
   asrSchool: "Hanafi",
   highLatitudeRule: "TwilightAngle",
   reciterId: "7",
+  warshReciterId: "263",
   tafsirId: "muyassar",
+  riwayah: "warsh",
   theme: "dark",
   fontSize: 120,
 };

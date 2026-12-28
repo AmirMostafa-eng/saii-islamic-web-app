@@ -1,6 +1,6 @@
 const CACHE = "sakina-static-v1";
 const FONT_CACHE = "sakina-fonts-v1";
-const APP_ASSETS = ["/", "/quran", "/prayer-times", "/qibla", "/azkar", "/settings", "/bookmarks", "/manifest.webmanifest", "/icon.svg", "/favicon.svg", "/data/surahs.json", "/data/reciters.json", "/data/quran-uthmani.json"];
+const APP_ASSETS = ["/", "/quran", "/prayer-times", "/qibla", "/azkar", "/settings", "/bookmarks", "/manifest.webmanifest", "/icon.svg", "/favicon.svg", "/data/surahs.json", "/data/reciters.json", "/data/quran-uthmani.json", "/data/warsh/surahs.json"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(APP_ASSETS)).then(() => self.skipWaiting()));
@@ -12,7 +12,7 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== "GET") return;
-  if (url.pathname.startsWith("/api/fonts/qcf-v2/")) {
+  if (url.pathname.startsWith("/api/fonts/qcf-v2/") || url.pathname.startsWith("/api/fonts/warsh")) {
     event.respondWith(caches.open(FONT_CACHE).then(async (cache) => {
       const cached = await cache.match(request);
       if (cached) return cached;
