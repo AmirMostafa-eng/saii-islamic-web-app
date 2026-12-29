@@ -31,10 +31,10 @@ function greatCircleDistance(lat1: number, lon1: number, lat2: number, lon2: num
   return earthRadiusKm * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-export function formatBearing(value: number) {
-  return new Intl.NumberFormat("ar-EG", { maximumFractionDigits: 0 }).format(Math.round(value));
+export function formatBearing(value: number, locale: "ar" | "en" = "ar") {
+  return new Intl.NumberFormat(locale === "en" ? "en-US" : "ar-EG", { maximumFractionDigits: 0 }).format(Math.round(value));
 }
 
-export function formatDistance(value: number) {
-  return new Intl.NumberFormat("ar-EG", { maximumFractionDigits: 1, minimumFractionDigits: 1 }).format(value);
+export function formatDistance(value: number, locale: "ar" | "en" = "ar") {
+  return new Intl.NumberFormat(locale === "en" ? "en-US" : "ar-EG", { maximumFractionDigits: 1, minimumFractionDigits: 1 }).format(value);
 }

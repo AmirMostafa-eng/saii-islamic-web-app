@@ -9,7 +9,7 @@ import { formatMessage } from "@/lib/i18n";
 import { defaultSettings, getSettings, updateSettings, type PrayerLocation, type PrayerSettings } from "@/lib/storage";
 
 export function QiblaPage() {
-  const { t } = useLanguage();
+  const { locale, t } = useLanguage();
   const copy = t.pages.qibla;
   const [settings, setSettings] = useState<PrayerSettings>(defaultSettings);
   const [nowLoading, setNowLoading] = useState(false);
@@ -136,8 +136,8 @@ export function QiblaPage() {
       <section className="grid items-center gap-6 rounded-[28px] border border-outline bg-surface p-5 shadow-calm dark:border-outline-night dark:bg-surface-night sm:p-8 lg:grid-cols-[1fr_20rem]" aria-labelledby="qibla-direction-title">
         <div className="flex flex-col items-center text-center">
           <p className="text-xs font-semibold text-ink-muted dark:text-ink-night-muted">{settings.location.name}</p>
-          <h2 id="qibla-direction-title" className="mt-2 text-xl font-bold text-primary-900 dark:text-ink-night">{direction} · {formatBearing(qibla.bearing)}°</h2>
-          <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">{formatMessage(copy.distanceToKaaba, { distance: formatDistance(qibla.distanceKm) })}</p>
+          <h2 id="qibla-direction-title" className="mt-2 text-xl font-bold text-primary-900 dark:text-ink-night">{direction} · {formatBearing(qibla.bearing, locale)}°</h2>
+          <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">{formatMessage(copy.distanceToKaaba, { distance: formatDistance(qibla.distanceKm, locale) })}</p>
 
           <CompassDial bearing={qibla.bearing} heading={dialHeading} badge={compassBadge} />
 
@@ -154,7 +154,7 @@ export function QiblaPage() {
             <div className="mt-5 w-full max-w-sm rounded-2xl bg-surface-canvas p-4 text-start dark:bg-surface-night-canvas">
               <div className="flex items-center justify-between gap-3">
                 <label htmlFor="manual-heading" className="text-xs font-semibold text-ink-muted dark:text-ink-night-muted">{copy.manualLabel}</label>
-                <span className="text-xs tabular-nums text-ink-muted dark:text-ink-night-muted" dir="ltr">{formatBearing(manualHeading)}°</span>
+                <span className="text-xs tabular-nums text-ink-muted dark:text-ink-night-muted" dir="ltr">{formatBearing(manualHeading, locale)}°</span>
               </div>
               <input id="manual-heading" type="range" min={0} max={359} step={1} value={manualHeading} onChange={(event) => { setManualHeading(Number(event.target.value)); setCompass((current) => ({ ...current, status: "manual" })); }} className="mt-3 h-6 w-full accent-primary-700" />
               <p className="mt-1 text-xs leading-6 text-ink-muted dark:text-ink-night-muted">{copy.manualHint}</p>
@@ -166,7 +166,7 @@ export function QiblaPage() {
         <aside className="space-y-4 border-t border-outline pt-5 text-start dark:border-outline-night lg:border-e lg:border-t-0 lg:pe-7 lg:pt-0" aria-label={copy.asideAria}>
           <div className="rounded-2xl bg-primary-100 p-4 dark:bg-surface-night-high">
             <p className="text-xs font-semibold text-primary-700 dark:text-primary-300">{copy.trueNorth}</p>
-            <p className="mt-1 text-3xl font-bold text-primary-900 dark:text-primary-300">{formatBearing(qibla.bearing)}°</p>
+            <p className="mt-1 text-3xl font-bold text-primary-900 dark:text-primary-300">{formatBearing(qibla.bearing, locale)}°</p>
             <p className="mt-1 text-xs text-ink-muted dark:text-ink-night-muted">{copy.computedLocally}</p>
           </div>
           <div className="rounded-2xl border border-outline p-4 dark:border-outline-night">
@@ -182,11 +182,11 @@ export function QiblaPage() {
 }
 
 function CompassDial({ bearing, heading, badge }: { bearing: number; heading: number; badge: string }) {
-  const { t } = useLanguage();
+  const { locale, t } = useLanguage();
   const copy = t.pages.qibla;
   const rotation = dialRotation(bearing, heading);
   return (
-    <div className="relative my-7 grid size-64 place-items-center rounded-full border border-outline bg-[radial-gradient(circle_at_center,#fff_0%,#F8F2E2_68%,#E4EFF1_100%)] shadow-inner dark:border-outline-night dark:bg-[radial-gradient(circle_at_center,#15404D_0%,#0E2A33_70%,#071A20_100%)] sm:size-72" aria-label={formatMessage(copy.dialAria, { bearing: formatBearing(bearing) })}>
+    <div className="relative my-7 grid size-64 place-items-center rounded-full border border-outline bg-[radial-gradient(circle_at_center,#fff_0%,#F8F2E2_68%,#E4EFF1_100%)] shadow-inner dark:border-outline-night dark:bg-[radial-gradient(circle_at_center,#15404D_0%,#0E2A33_70%,#071A20_100%)] sm:size-72" aria-label={formatMessage(copy.dialAria, { bearing: formatBearing(bearing, locale) })}>
       <div className="absolute inset-3 rounded-full border border-primary-300/60 dark:border-outline-night-strong" />
       <div className="absolute inset-7 rounded-full border border-outline/70 dark:border-outline-night" />
       <div className="absolute top-4 text-xs font-bold text-primary-900 dark:text-primary-300">{copy.northShort}</div>

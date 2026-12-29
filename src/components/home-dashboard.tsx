@@ -196,7 +196,7 @@ export function HomeDashboard() {
     { href: "/names", title: t.home.namesTitle, sub: t.home.namesSub, icon: "star8" as const, gold: true },
     { href: "/zakat", title: t.home.zakatTitle, sub: t.home.zakatSub, icon: "coins" as const, gold: false },
     { href: "/seerah", title: t.home.seerahTitle, sub: t.home.seerahSub, icon: "book" as const, gold: false },
-    { href: "/qibla", title: t.nav.qibla, sub: `${formatBearing(qibla.bearing)}° ${compassLabel(qibla.bearing, t)}`, icon: "compass" as const, gold: true },
+    { href: "/qibla", title: t.nav.qibla, sub: `${formatBearing(qibla.bearing, locale)}° ${compassLabel(qibla.bearing, t)}`, icon: "compass" as const, gold: true },
   ];
 
   return (
