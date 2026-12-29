@@ -1,10 +1,20 @@
 "use client";
 
+import { useState } from "react";
+import { getDictionary, getStoredLocale, dirForLocale, type Locale } from "@/lib/i18n";
+
 // The last boundary: it replaces the root layout, so it cannot rely on the
-// app's stylesheet or shell. Everything here is inline and self-contained.
+// app's stylesheet, shell or language provider. Everything here is inline and
+// self-contained, and the saved language is read straight from storage.
 export default function GlobalError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  // Read once, while rendering: this boundary has no providers to ask.
+  const [locale] = useState<Locale>(() => getStoredLocale());
+
+  const copy = getDictionary(locale).pages.misc.globalError;
+  const arabic = locale === "ar";
+
   return (
-    <html lang="ar" dir="rtl">
+    <html lang={locale} dir={dirForLocale(locale)}>
       <body
         style={{
           margin: 0,
@@ -13,15 +23,15 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
           placeItems: "center",
           background: "#F8F2E2",
           color: "#0B2229",
-          fontFamily: '"Noto Kufi Arabic", system-ui, sans-serif',
+          fontFamily: arabic ? '"Noto Kufi Arabic", system-ui, sans-serif' : "system-ui, sans-serif",
           padding: "2rem",
           textAlign: "center",
         }}
       >
         <div>
-          <h1 style={{ margin: 0, fontSize: "1.5rem", fontWeight: 700 }}>حدث خطأ</h1>
+          <h1 style={{ margin: 0, fontSize: "1.5rem", fontWeight: 700 }}>{copy.title}</h1>
           <p style={{ margin: "0.75rem 0 0", fontSize: "0.875rem", lineHeight: 1.9, color: "#5E6B68" }}>
-            تعذّر تحميل التطبيق. أعد المحاولة.
+            {copy.message}
           </p>
           <button
             type="button"
@@ -39,7 +49,7 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
               cursor: "pointer",
             }}
           >
-            إعادة المحاولة
+            {copy.retry}
           </button>
         </div>
       </body>

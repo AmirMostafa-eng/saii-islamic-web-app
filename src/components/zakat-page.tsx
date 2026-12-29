@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/icons";
+import { useLanguage } from "@/components/language-provider";
+import { formatMessage, intlLocale } from "@/lib/i18n";
 
 // النصاب: ٨٥ جرامًا من الذهب الخالص (عيار ٢٤) أو ٥٩٥ جرامًا من الفضة،
 // والمقدار الواجب ربع العشر (٢٫٥٪) بعد خصم الديون وحوْل الحول.
@@ -14,16 +16,6 @@ const KARATS = [24, 21, 18] as const;
 type Karat = (typeof KARATS)[number];
 type Basis = "gold" | "silver";
 
-// ar-EG groups digits with U+066C, which sits high beside the Arabic-Indic
-// digits. The group separator here is a plain comma, low on the baseline, and
-// the digits stay Arabic-Indic.
-const formatNumber = (value: number, fractionDigits = 0) =>
-  value
-    .toLocaleString("ar-EG", { maximumFractionDigits: fractionDigits, minimumFractionDigits: 0 })
-    .replace(/\u066C/g, ",");
-
-const formatMoney = (value: number) => `${formatNumber(value, 2)} ج.م`;
-
 const toAmount = (raw: string) => {
   const cleaned = raw.replace(/[^\d.]/g, "");
   if (!cleaned) return 0;
@@ -32,6 +24,16 @@ const toAmount = (raw: string) => {
 };
 
 export function ZakatPage() {
+  const { locale, t } = useLanguage();
+  const copy = t.pages.zakat;
+  // ar-EG groups digits with U+066C, which sits high beside the Arabic-Indic
+  // digits. The group separator here is a plain comma, low on the baseline, and
+  // the digits keep the active locale's own numerals.
+  const fmt = (value: number, fractionDigits = 0) =>
+    value
+      .toLocaleString(intlLocale(locale), { maximumFractionDigits: fractionDigits, minimumFractionDigits: 0 })
+      .replace(/\u066C/g, ",");
+  const money = (value: number) => (locale === "en" ? `${copy.currency} ${fmt(value, 2)}` : `${fmt(value, 2)} ${copy.currency}`);
   const [cash, setCash] = useState("");
   const [goldGrams, setGoldGrams] = useState("");
   const [debts, setDebts] = useState("");
@@ -57,74 +59,74 @@ export function ZakatPage() {
     <div className="mx-auto max-w-2xl">
       <header className="mb-5">
         <Link href="/" className="mb-3 inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-primary-700 dark:text-primary-300">
-          <Icon name="chevron" className="size-3" />
-          الرئيسية
+          <Icon name="chevron" className="size-3 ltr:rotate-180" />
+          {t.common.backToHome}
         </Link>
         <div className="relative overflow-hidden rounded-[clamp(132px,34vw,240px)_clamp(132px,34vw,240px)_20px_20px] border-2 border-[#E8B04A] bg-primary-900 px-6 pb-[clamp(24px,5vw,34px)] pt-[clamp(44px,9vw,88px)] text-center shadow-[0_6px_22px_-12px_rgba(11,60,73,0.35)] dark:bg-surface-night-high">
-          <h1 className="font-brand text-[30px] leading-[1.7] text-[#F8F2E2]">حاسبة الزكاة</h1>
-          <p className="mt-1 text-[12px] leading-6 text-[#F8F2E2]/80">زكاة المال: ٢٫٥٪ على ما بلغ النصاب وحال عليه الحول.</p>
+          <h1 className="font-brand text-[30px] leading-[1.7] text-[#F8F2E2]">{copy.title}</h1>
+          <p className="mt-1 text-[12px] leading-6 text-[#F8F2E2]/80">{copy.subtitle}</p>
         </div>
       </header>
 
       <div className="space-y-3.5">
         <section className="rounded-[18px] border border-outline bg-surface p-4 shadow-calm dark:border-outline-night dark:bg-surface-night">
           <div className="mb-1 flex items-center justify-between">
-            <h2 className="font-messiri text-[15px] font-bold text-ink dark:text-ink-night">أموال الزكاة</h2>
-            <span className="rounded-full bg-primary-100 px-2.5 py-0.5 text-[10px] font-bold text-primary-900 dark:bg-surface-night-high dark:text-primary-300">ج.م</span>
+            <h2 className="font-messiri text-[15px] font-bold text-ink dark:text-ink-night">{copy.assetsTitle}</h2>
+            <span className="rounded-full bg-primary-100 px-2.5 py-0.5 text-[10px] font-bold text-primary-900 dark:bg-surface-night-high dark:text-primary-300">{copy.currency}</span>
           </div>
 
           <div>
-          <Row label="النقد والمدخرات">
+          <Row label={copy.cash}>
             <NumberBox>
               <input
-                aria-label="النقد والمدخرات بالجنيه"
+                aria-label={copy.cashAria}
                 inputMode="decimal"
                 value={cash}
                 onChange={(event) => setCash(event.target.value)}
                 placeholder="0"
                 className="w-24 bg-transparent text-center font-amiri text-[16px] text-ink outline-none placeholder:text-ink-muted/50 dark:text-ink-night"
               />
-              <span className="text-[10px] text-ink-muted dark:text-ink-night-muted">ج.م</span>
+              <span className="text-[10px] text-ink-muted dark:text-ink-night-muted">{copy.currency}</span>
             </NumberBox>
           </Row>
 
-          <Row label="الذهب">
+          <Row label={copy.gold}>
             <NumberBox>
               <input
-                aria-label="وزن الذهب بالجرام"
+                aria-label={copy.goldAria}
                 inputMode="decimal"
                 value={goldGrams}
                 onChange={(event) => setGoldGrams(event.target.value)}
                 placeholder="0"
                 className="w-12 bg-transparent text-center font-amiri text-[16px] text-ink outline-none placeholder:text-ink-muted/50 dark:text-ink-night"
               />
-              <span className="text-[10px] text-ink-muted dark:text-ink-night-muted">جرام · عيار</span>
+              <span className="text-[10px] text-ink-muted dark:text-ink-night-muted">{copy.gramsKarat}</span>
               <select
-                aria-label="عيار الذهب"
+                aria-label={copy.karatAria}
                 value={karat}
                 onChange={(event) => setKarat(Number(event.target.value) as Karat)}
                 className="rounded-md bg-transparent font-amiri text-[13px] text-ink outline-none dark:text-ink-night"
               >
                 {KARATS.map((option) => (
                   <option key={option} value={option}>
-                    {formatNumber(option)}
+                    {fmt(option)}
                   </option>
                 ))}
               </select>
             </NumberBox>
           </Row>
 
-          <Row label="ديون عليّ" hint="تُخصم">
+          <Row label={copy.debts} hint={copy.debtsHint}>
             <NumberBox>
               <input
-                aria-label="الديون المخصومة"
+                aria-label={copy.debtsAria}
                 inputMode="decimal"
                 value={debts}
                 onChange={(event) => setDebts(event.target.value)}
                 placeholder="0"
                 className="w-24 bg-transparent text-center font-amiri text-[16px] text-ink outline-none placeholder:text-ink-muted/50 dark:text-ink-night"
               />
-              <span className="text-[10px] text-ink-muted dark:text-ink-night-muted">ج.م</span>
+              <span className="text-[10px] text-ink-muted dark:text-ink-night-muted">{copy.currency}</span>
             </NumberBox>
           </Row>
           </div>
@@ -132,51 +134,51 @@ export function ZakatPage() {
 
         <section className="rounded-[18px] border border-outline bg-surface p-4 shadow-calm dark:border-outline-night dark:bg-surface-night">
           <div className="mb-1 flex items-center justify-between">
-            <h2 className="font-messiri text-[15px] font-bold text-ink dark:text-ink-night">النصاب</h2>
-            <span className="rounded-full border border-outline px-2.5 py-0.5 text-[10px] font-semibold text-ink-muted dark:border-outline-night dark:text-ink-night-muted">اليوم</span>
+            <h2 className="font-messiri text-[15px] font-bold text-ink dark:text-ink-night">{copy.nisabTitle}</h2>
+            <span className="rounded-full border border-outline px-2.5 py-0.5 text-[10px] font-semibold text-ink-muted dark:border-outline-night dark:text-ink-night-muted">{copy.todayBadge}</span>
           </div>
 
           <div>
-          <Row label="أساس النصاب">
+          <Row label={copy.nisabBasis}>
             <div className="flex gap-0.5 rounded-[10px] border border-outline bg-surface-canvas p-0.5 dark:border-outline-night dark:bg-surface-night-high">
-              <BasisButton active={basis === "gold"} onClick={() => setBasis("gold")} label={`الذهب ${formatNumber(GOLD_NISAB_GRAMS)} جم`} />
-              <BasisButton active={basis === "silver"} onClick={() => setBasis("silver")} label={`الفضة ${formatNumber(SILVER_NISAB_GRAMS)} جم`} />
+              <BasisButton active={basis === "gold"} onClick={() => setBasis("gold")} label={formatMessage(copy.goldNisab, { grams: fmt(GOLD_NISAB_GRAMS) })} />
+              <BasisButton active={basis === "silver"} onClick={() => setBasis("silver")} label={formatMessage(copy.silverNisab, { grams: fmt(SILVER_NISAB_GRAMS) })} />
             </div>
           </Row>
 
-          <Row label="سعر جرام الذهب عيار ٢٤">
+          <Row label={copy.goldPrice}>
             <NumberBox>
               <input
-                aria-label="سعر جرام الذهب عيار ٢٤"
+                aria-label={copy.goldPriceAria}
                 inputMode="decimal"
                 value={goldPrice}
                 onChange={(event) => setGoldPrice(event.target.value)}
                 placeholder="0"
                 className="w-20 bg-transparent text-center font-amiri text-[16px] text-ink outline-none placeholder:text-ink-muted/50 dark:text-ink-night"
               />
-              <span className="text-[10px] text-ink-muted dark:text-ink-night-muted">ج.م</span>
+              <span className="text-[10px] text-ink-muted dark:text-ink-night-muted">{copy.currency}</span>
             </NumberBox>
           </Row>
 
-          <Row label="سعر جرام الفضة">
+          <Row label={copy.silverPrice}>
             <NumberBox>
               <input
-                aria-label="سعر جرام الفضة"
+                aria-label={copy.silverPriceAria}
                 inputMode="decimal"
                 value={silverPrice}
                 onChange={(event) => setSilverPrice(event.target.value)}
                 placeholder="0"
                 className="w-20 bg-transparent text-center font-amiri text-[16px] text-ink outline-none placeholder:text-ink-muted/50 dark:text-ink-night"
               />
-              <span className="text-[10px] text-ink-muted dark:text-ink-night-muted">ج.م</span>
+              <span className="text-[10px] text-ink-muted dark:text-ink-night-muted">{copy.currency}</span>
             </NumberBox>
           </Row>
 
           </div>
           <div className="mt-1 flex items-center justify-between border-t border-dashed border-outline pt-2.5 text-[12px] text-ink-muted dark:border-outline-night dark:text-ink-night-muted">
-            <span>النصاب اليوم</span>
+            <span>{copy.nisabToday}</span>
             <strong className="font-amiri text-[17px] font-bold text-gold dark:text-primary-300">
-              {hasPrice ? formatMoney(totals.nisab) : "—"}
+              {hasPrice ? money(totals.nisab) : "—"}
             </strong>
           </div>
         </section>
@@ -188,18 +190,18 @@ export function ZakatPage() {
           <span aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-2.5 rounded-[120px_120px_0_0] border-t border-primary-300/40" />
           {hasPrice ? (
             <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${reachedNisab ? "bg-primary-300/20 text-primary-300" : "bg-white/10 text-[#F8F2E2]/85"}`}>
-              {reachedNisab ? "بلغ النصاب" : "لم يبلغ النصاب"}
+              {reachedNisab ? copy.reachedNisab : copy.belowNisab}
             </span>
           ) : null}
-          <p className="mt-3 text-[12px] text-[#F8F2E2]/80">الزكاة المستحقة</p>
+          <p className="mt-3 text-[12px] text-[#F8F2E2]/80">{copy.due}</p>
           {hasPrice && !reachedNisab ? (
-            <p className="mt-1 text-[22px] font-bold leading-[1.5]">لا زكاة على هذا المال</p>
+            <p className="mt-1 text-[22px] font-bold leading-[1.5]">{copy.noZakat}</p>
           ) : (
             <p className="mt-0.5 font-amiri text-[46px] font-bold leading-[1.3]">
               {hasPrice ? (
                 <>
-                  {formatNumber(totals.zakat, 2)}
-                  <span className="ms-1 text-[15px] font-normal text-[#F8F2E2]/75">ج.م</span>
+                  {fmt(totals.zakat, 2)}
+                  <span className="ms-1 text-[15px] font-normal text-[#F8F2E2]/75">{copy.currency}</span>
                 </>
               ) : (
                 "—"
@@ -209,31 +211,31 @@ export function ZakatPage() {
           <p className="mt-0.5 text-[11px] text-[#F8F2E2]/70">
             {hasPrice
               ? reachedNisab
-                ? `٢٫٥٪ من ${formatMoney(totals.base)}`
-                : `الوعاء الزكوي ${formatMoney(totals.base)} أقل من النصاب`
-              : "أدخل سعر الجرام لحساب النصاب"}
+                ? formatMessage(copy.rateOfBase, { amount: money(totals.base) })
+                : formatMessage(copy.baseBelowNisab, { amount: money(totals.base) })
+              : copy.enterPrice}
           </p>
         </section>
 
         <section className="rounded-[18px] border border-outline bg-surface p-4 shadow-calm dark:border-outline-night dark:bg-surface-night">
           <div className="mb-1 flex items-center justify-between">
-            <h2 className="font-messiri text-[15px] font-bold text-ink dark:text-ink-night">التفصيل</h2>
-            <span className="rounded-full border border-outline px-2.5 py-0.5 text-[10px] font-semibold text-ink-muted dark:border-outline-night dark:text-ink-night-muted">ج.م</span>
+            <h2 className="font-messiri text-[15px] font-bold text-ink dark:text-ink-night">{copy.detailTitle}</h2>
+            <span className="rounded-full border border-outline px-2.5 py-0.5 text-[10px] font-semibold text-ink-muted dark:border-outline-night dark:text-ink-night-muted">{copy.currency}</span>
           </div>
           <div>
-            <DetailRow label="مجموع الأموال" value={formatMoney(totals.assets)} />
-            <DetailRow label="ديون مخصومة" value={`− ${formatMoney(totals.debtsValue)}`} />
-            <DetailRow label="الوعاء الزكوي" value={formatMoney(totals.base)} strong />
-            <DetailRow label="النصاب" value={hasPrice ? formatMoney(totals.nisab) : "—"} />
+            <DetailRow label={copy.totalAssets} value={money(totals.assets)} />
+            <DetailRow label={copy.debtsDeducted} value={`− ${money(totals.debtsValue)}`} />
+            <DetailRow label={copy.zakatBase} value={money(totals.base)} strong />
+            <DetailRow label={copy.nisab} value={hasPrice ? money(totals.nisab) : "—"} />
           </div>
         </section>
 
         <section className="rounded-[18px] border border-outline bg-surface p-4 shadow-calm dark:border-outline-night dark:bg-surface-night">
-          <h2 className="font-messiri text-[15px] font-bold text-ink dark:text-ink-night">كيف تُحسب</h2>
+          <h2 className="font-messiri text-[15px] font-bold text-ink dark:text-ink-night">{copy.howTitle}</h2>
           <div>
-            <StepRow number="١" text={`النصاب: ${formatNumber(GOLD_NISAB_GRAMS)} جرامًا من الذهب أو ${formatNumber(SILVER_NISAB_GRAMS)} جرامًا من الفضة.`} />
-            <StepRow number="٢" text="الحول: سنة قمرية كاملة على المال وهو بالغ النصاب." />
-            <StepRow number="٣" text="القدر الواجب: ٢٫٥٪ من الوعاء الزكوي." />
+            <StepRow number={copy.stepNumber1} text={formatMessage(copy.step1, { gold: fmt(GOLD_NISAB_GRAMS), silver: fmt(SILVER_NISAB_GRAMS) })} />
+            <StepRow number={copy.stepNumber2} text={copy.step2} />
+            <StepRow number={copy.stepNumber3} text={copy.step3} />
           </div>
         </section>
 
@@ -242,7 +244,7 @@ export function ZakatPage() {
             <circle cx="12" cy="12" r="9" />
             <path d="M12 11v6M12 7.6v.6" />
           </svg>
-          الأسعار يدخلها المستخدم، والحساب تقديري حتى تراجع سعر اليوم.
+          {copy.note}
         </p>
       </div>
     </div>

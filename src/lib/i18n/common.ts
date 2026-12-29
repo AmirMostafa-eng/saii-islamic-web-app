@@ -1,0 +1,61 @@
+// Strings shared by more than one page. Each dictionary file in src/lib/i18n/
+// follows the same shape: an Arabic object, its type, and an English object
+// typed as the Arabic one, so a missing or extra key is a compile error.
+
+export const commonAr = {
+  retry: "إعادة المحاولة",
+  backToHome: "الرئيسية",
+  back: "رجوع",
+  close: "إغلاق",
+  loading: "جارٍ التحميل…",
+  search: "بحث",
+  page: "الصفحة",
+  pageOf: "الصفحة {page} من {total}",
+  verse: "الآية",
+  surah: "سورة",
+  juz: "الجزء",
+  hizb: "الحزب",
+  today: "اليوم",
+  tomorrow: "غداً",
+  previous: "السابق",
+  next: "التالي",
+  previousVerse: "الآية السابقة",
+  nextVerse: "الآية التالية",
+  play: "تشغيل",
+  pause: "إيقاف مؤقت",
+  open: "افتح",
+  remove: "إزالة",
+  source: "المصدر",
+  loadingFailed: "تعذّر التحميل. تحقق من اتصالك ثم أعد المحاولة.",
+  arabicOnly: "يظهر هذا النص بالعربية.",
+};
+
+export type CommonDictionary = typeof commonAr;
+
+export const commonEn: CommonDictionary = {
+  retry: "Try again",
+  backToHome: "Home",
+  back: "Back",
+  close: "Close",
+  loading: "Loading…",
+  search: "Search",
+  page: "Page",
+  pageOf: "Page {page} of {total}",
+  verse: "Ayah",
+  surah: "Surah",
+  juz: "Juz",
+  hizb: "Hizb",
+  today: "Today",
+  tomorrow: "Tomorrow",
+  previous: "Previous",
+  next: "Next",
+  previousVerse: "Previous ayah",
+  nextVerse: "Next ayah",
+  play: "Play",
+  pause: "Pause",
+  open: "Open",
+  remove: "Remove",
+  source: "Source",
+  loadingFailed: "Could not load. Check your connection and try again.",
+  arabicOnly: "This text is shown in Arabic.",
+};

@@ -2,6 +2,8 @@
 
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Icon } from "@/components/icons";
+import { useLanguage } from "@/components/language-provider";
+import { formatMessage, intlLocale } from "@/lib/i18n";
 import { SurahBanner, ensurePageFont, qcfFamily } from "@/components/quran-experience";
 import { defaultSettings, getSettings, updateSettings } from "@/lib/storage";
 
@@ -27,7 +29,6 @@ async function fetchPage(number: number) {
 
 const TURN_EASING = "360ms cubic-bezier(.22,.61,.36,1)";
 
-const digits = (value: number) => value.toLocaleString("ar-EG", { useGrouping: false });
 const PRELOAD_AHEAD = 3;
 const PRELOAD_PAGE_AYAHS = 3;
 
@@ -36,6 +37,10 @@ function pageFontReady(number: number) {
 }
 
 export function ListenPage() {
+  const { locale, t } = useLanguage();
+  const copy = t.pages.listen;
+  const digits = (value: number) => value.toLocaleString(intlLocale(locale), { useGrouping: false });
+  const surahLabel = (item: Surah) => (locale === "en" ? item.name_english : item.name_arabic);
   const [surahs, setSurahs] = useState<Surah[]>([]);
   const [reciters, setReciters] = useState<Reciter[]>([]);
   const [reciterId, setReciterId] = useState(defaultSettings.reciterId);
@@ -75,10 +80,10 @@ export function ListenPage() {
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => setReciterId(getSettings().reciterId));
-    fetch("/data/surahs.json").then((r) => r.json()).then(setSurahs).catch(() => setError("تعذر تحميل قائمة السور."));
+    fetch("/data/surahs.json").then((r) => r.json()).then(setSurahs).catch(() => setError(copy.surahListError));
     fetch("/data/reciters.json").then((r) => r.json()).then(setReciters).catch(() => undefined);
     return () => window.cancelAnimationFrame(frame);
-  }, []);
+  }, [copy.surahListError]);
 
   useEffect(() => {
     if (mode !== "radio" || radios.length > 0) return;
@@ -87,10 +92,10 @@ export function ListenPage() {
       if (!active) return;
       const list = data.radios ?? [];
       setRadios(list);
-      if (list.length === 0) setRadiosError("تعذر تحميل قائمة الإذاعات. جرّب تحديث الصفحة.");
-    }).catch(() => { if (active) setRadiosError("تعذر تحميل قائمة الإذاعات. جرّب تحديث الصفحة."); });
+      if (list.length === 0) setRadiosError(copy.radiosError);
+    }).catch(() => { if (active) setRadiosError(copy.radiosError); });
     return () => { active = false; };
-  }, [mode, radios.length]);
+  }, [mode, radios.length, copy.radiosError]);
 
   const audioUrl = useCallback(async (s: number, a: number) => {
     const key = `${reciterRef.current}:${s}:${a}`;
@@ -173,9 +178,9 @@ export function ListenPage() {
       prefetchPage(safe + 1); prefetchPage(safe - 1);
     } catch {
       setPageLoading(false);
-      setPageError("تعذر تحميل صفحة المصحف. تحقق من الاتصال ثم أعد المحاولة.");
+      setPageError(copy.pageError);
     }
-  }, [prefetchPage]);
+  }, [prefetchPage, copy.pageError]);
 
   useEffect(() => {
     if (!surahs.length || surahRef.current === surah) return;
@@ -259,11 +264,11 @@ export function ListenPage() {
       if (audio) { audio.src = url; await audio.play(); }
       preload(s, a);
     } catch {
-      if (mine === token.current) { setPlaying(false); setError("تعذر تشغيل هذه الآية. تحقق من الاتصال وحاول مرة أخرى."); }
+      if (mine === token.current) { setPlaying(false); setError(copy.playError); }
     } finally {
       if (mine === token.current) setLoading(false);
     }
-  }, [audioUrl, preload]);
+  }, [audioUrl, preload, copy.playError]);
 
   const playRadio = useCallback(async (item: Radio) => {
     token.current++;
@@ -273,11 +278,11 @@ export function ListenPage() {
     try {
       if (audio) { audio.src = item.url; await audio.play(); }
     } catch {
-      setPlaying(false); setError("تعذر تشغيل هذه الإذاعة. جرّب إذاعة أخرى.");
+      setPlaying(false); setError(copy.radioPlayError);
     } finally {
       setLoading(false);
     }
-  }, [clearWarm]);
+  }, [clearWarm, copy.radioPlayError]);
 
   const total = surahs[surah - 1]?.verses_count ?? 0;
 
@@ -352,19 +357,19 @@ export function ListenPage() {
   };
 
   const current = surahs[surah - 1];
-  const flipStyle: CSSProperties = { transformOrigin: "right center", backfaceVisibility: "hidden" };
+  const flipStyle: CSSProperties = { transformOrigin: locale === "en" ? "left center" : "right center", backfaceVisibility: "hidden" };
   const incomingTurnStyle: CSSProperties = { animation: `turn-flip-in-${turnDir} ${TURN_EASING} both`, willChange: "transform, opacity", ...flipStyle };
   const outgoingTurnStyle: CSSProperties = { animation: outgoing ? `turn-flip-out-${outgoing.dir} ${TURN_EASING} forwards` : undefined, willChange: "transform, opacity", ...flipStyle };
 
   return (
     <div className="mx-auto max-w-3xl space-y-5 pb-28">
       <header>
-        <h1 className="text-2xl font-bold text-primary-900 dark:text-ink-night lg:text-3xl">الاستماع للقرآن</h1>
-        <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">اختر السورة والقارئ، وتابع الآية أثناء التلاوة.</p>
+        <h1 className="text-2xl font-bold text-primary-900 dark:text-ink-night lg:text-3xl">{copy.title}</h1>
+        <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">{copy.subtitle}</p>
       </header>
 
-      <div role="tablist" aria-label="نوع الاستماع" className="grid grid-cols-2 gap-1.5 rounded-2xl border border-outline bg-surface p-1.5 dark:border-outline-night dark:bg-surface-night">
-        {([{ id: "quran", label: "الاستماع للقرآن" }, { id: "radio", label: "الاستماع للراديو" }] as const).map((item) => (
+      <div role="tablist" aria-label={copy.tabsAria} className="grid grid-cols-2 gap-1.5 rounded-2xl border border-outline bg-surface p-1.5 dark:border-outline-night dark:bg-surface-night">
+        {([{ id: "quran", label: copy.tabQuran }, { id: "radio", label: copy.tabRadio }] as const).map((item) => (
           <button key={item.id} type="button" role="tab" aria-selected={mode === item.id} onClick={() => setMode(item.id)} className={`min-h-11 rounded-xl text-sm font-bold transition-colors ${mode === item.id ? "bg-primary-900 text-white" : "text-ink-muted hover:bg-surface-canvas dark:text-ink-night-muted dark:hover:bg-surface-night-high"}`}>{item.label}</button>
         ))}
       </div>
@@ -372,28 +377,28 @@ export function ListenPage() {
       {mode === "quran" ? (
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block text-sm font-semibold text-primary-900 dark:text-ink-night">
-          السورة
+          {copy.surahLabel}
           <select value={surah} onChange={(event) => chooseSurah(Number(event.target.value))} className="mt-2 min-h-12 w-full rounded-xl border border-outline bg-surface px-3 text-sm dark:border-outline-night dark:bg-surface-night">
-            {surahs.map((item) => <option key={item.number} value={item.number}>{digits(item.number)}. {item.name_arabic}</option>)}
+            {surahs.map((item) => <option key={item.number} value={item.number}>{digits(item.number)}. {surahLabel(item)}</option>)}
           </select>
         </label>
         <label className="block text-sm font-semibold text-primary-900 dark:text-ink-night">
-          القارئ
+          {copy.reciterLabel}
           <select value={reciterId} onChange={(event) => chooseReciter(event.target.value)} className="mt-2 min-h-12 w-full rounded-xl border border-outline bg-surface px-3 text-sm dark:border-outline-night dark:bg-surface-night">
-            {reciters.map((item) => <option key={item.id} value={item.id}>{item.name_arabic}</option>)}
+            {reciters.map((item) => <option key={item.id} value={item.id}>{locale === "en" ? item.name : item.name_arabic}</option>)}
           </select>
         </label>
       </div>
       ) : null}
 
       {mode === "quran" ? (
-      <section aria-label="نص السورة" className="rounded-2xl border border-[#D8BC84] bg-[#FBF2DC] p-2.5 shadow-[inset_0_0_0_6px_#FBF2DC,inset_0_0_0_7px_#C9A961,inset_0_0_0_12px_#FBF2DC,inset_0_0_0_13px_#E3CD9A] sm:p-4 dark:border-[#27454E] dark:bg-[#0E1C22] dark:shadow-[inset_0_0_0_6px_#0E1C22,inset_0_0_0_7px_#C9A961,inset_0_0_0_12px_#0E1C22,inset_0_0_0_13px_#3A5B64]">
+      <section aria-label={copy.pageSectionAria} className="rounded-2xl border border-[#D8BC84] bg-[#FBF2DC] p-2.5 shadow-[inset_0_0_0_6px_#FBF2DC,inset_0_0_0_7px_#C9A961,inset_0_0_0_12px_#FBF2DC,inset_0_0_0_13px_#E3CD9A] sm:p-4 dark:border-[#27454E] dark:bg-[#0E1C22] dark:shadow-[inset_0_0_0_6px_#0E1C22,inset_0_0_0_7px_#C9A961,inset_0_0_0_12px_#0E1C22,inset_0_0_0_13px_#3A5B64]">
         <div className="mx-2 my-2 flex items-center justify-between border-b border-[#C9A961]/60 pb-3 text-xs font-semibold text-[#6E5B3E] sm:mx-4 dark:border-[#3A5B64] dark:text-[#B9C7C9]">
-          <span>{current?.name_arabic ?? "المصحف الشريف"}</span>
-          <span>الصفحة {digits(page)} من {digits(604)}</span>
+          <span>{current ? surahLabel(current) : t.pages.quran.mushafName}</span>
+          <span>{formatMessage(t.common.pageOf, { page: digits(page), total: digits(604) })}</span>
         </div>
         {error ? <p role="alert" className="mx-2 mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">{error}</p> : null}
-        {pageError ? <div role="alert" className="mx-2 my-6 text-center text-sm text-[#6E5B3E] dark:text-[#B9C7C9]"><p>{pageError}</p><button type="button" onClick={() => void openPage(page)} className="mt-3 min-h-11 rounded-xl bg-primary-900 px-4 text-sm font-bold text-white">إعادة المحاولة</button></div> : null}
+        {pageError ? <div role="alert" className="mx-2 my-6 text-center text-sm text-[#6E5B3E] dark:text-[#B9C7C9]"><p>{pageError}</p><button type="button" onClick={() => void openPage(page)} className="mt-3 min-h-11 rounded-xl bg-primary-900 px-4 text-sm font-bold text-white">{t.common.retry}</button></div> : null}
         {pageLoading || (pageWords.length > 0 && fontPage !== page) ? (
           <div aria-hidden="true" className="space-y-3 px-2 py-8 sm:px-4">
             {[92, 84, 88, 76, 90, 68].map((width, index) => <div key={index} className="mx-auto h-7 rounded-lg bg-[#C9A961]/15 dark:bg-[#E8C877]/10" style={{ width: `${width}%` }} />)}
@@ -413,10 +418,10 @@ export function ListenPage() {
         ) : null}
       </section>
       ) : (
-      <section aria-label="إذاعات القرآن" className="rounded-2xl border border-outline bg-surface p-4 shadow-calm dark:border-outline-night dark:bg-surface-night sm:p-6">
-        <h2 className="mb-3 text-center text-lg font-bold text-primary-900 dark:text-ink-night">إذاعات القرآن</h2>
+      <section aria-label={copy.radioSectionAria} className="rounded-2xl border border-outline bg-surface p-4 shadow-calm dark:border-outline-night dark:bg-surface-night sm:p-6">
+        <h2 className="mb-3 text-center text-lg font-bold text-primary-900 dark:text-ink-night">{copy.radioTitle}</h2>
         {radiosError ? <p role="alert" className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">{radiosError}</p> : null}
-        {radios.length === 0 && !radiosError ? <p className="text-center text-sm text-ink-muted dark:text-ink-night-muted">جارٍ تحميل الإذاعات…</p> : null}
+        {radios.length === 0 && !radiosError ? <p className="text-center text-sm text-ink-muted dark:text-ink-night-muted">{copy.radiosLoading}</p> : null}
         <div className="grid gap-2 sm:grid-cols-2">
           {radios.map((item) => (
             <button key={item.id} type="button" onClick={() => void playRadio(item)} aria-pressed={radio?.id === item.id} className={`flex min-h-12 items-center justify-between gap-2 rounded-xl border px-3 text-start text-sm transition-colors ${radio?.id === item.id ? "border-gold bg-gold-light dark:bg-surface-night-high" : "border-outline bg-surface-canvas hover:border-primary-300 dark:border-outline-night dark:bg-surface-night-canvas"}`}>
@@ -428,17 +433,17 @@ export function ListenPage() {
       </section>
       )}
 
-      <audio ref={audioRef} className="hidden" onEnded={() => { if (mode === "quran") next(); }} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => { setPlaying(false); setError(mode === "radio" ? "تعذر تشغيل هذه الإذاعة. جرّب إذاعة أخرى." : "تعذر تشغيل ملف التلاوة. جرّب قارئاً آخر."); }} />
+      <audio ref={audioRef} className="hidden" onEnded={() => { if (mode === "quran") next(); }} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => { setPlaying(false); setError(mode === "radio" ? copy.radioPlayError : copy.recitationError); }} />
 
-      <div className="fixed inset-x-3 bottom-[5.5rem] z-40 mx-auto flex max-w-lg items-center justify-between gap-2 rounded-2xl border border-outline bg-surface p-2 shadow-xl dark:border-outline-night dark:bg-surface-night lg:bottom-5 lg:right-[calc(17rem+0.75rem)]">
+      <div className="fixed inset-x-3 bottom-[5.5rem] z-40 mx-auto flex max-w-lg items-center justify-between gap-2 rounded-2xl border border-outline bg-surface p-2 shadow-xl dark:border-outline-night dark:bg-surface-night lg:bottom-5 lg:end-[calc(17rem+0.75rem)]">
         <div className="min-w-0 px-3">
-          <p className="truncate text-sm font-semibold">{mode === "radio" ? radio?.name ?? "" : current ? `${current.name_arabic} · ${digits(ayah)}/${digits(total)}` : ""}</p>
-          <p className="truncate text-xs text-ink-muted dark:text-ink-night-muted">{mode === "radio" ? "بث مباشر" : reciter?.name_arabic ?? ""}</p>
+          <p className="truncate text-sm font-semibold">{mode === "radio" ? radio?.name ?? "" : current ? `${surahLabel(current)} · ${digits(ayah)}/${digits(total)}` : ""}</p>
+          <p className="truncate text-xs text-ink-muted dark:text-ink-night-muted">{mode === "radio" ? copy.live : (locale === "en" ? reciter?.name : reciter?.name_arabic) ?? ""}</p>
         </div>
         <div className="flex shrink-0 gap-1">
-          {mode === "quran" ? <button type="button" aria-label="الآية السابقة" onClick={previous} className="grid size-11 place-items-center rounded-full hover:bg-surface-canvas dark:hover:bg-surface-night-high"><Icon name="chevron" className="size-4" /></button> : null}
-          <button type="button" aria-label={playing ? "إيقاف مؤقت" : "تشغيل"} onClick={toggle} className="grid size-11 place-items-center rounded-full bg-primary-900 text-white">{loading ? "…" : playing ? "Ⅱ" : "▶"}</button>
-          {mode === "quran" ? <button type="button" aria-label="الآية التالية" onClick={next} className="grid size-11 place-items-center rounded-full hover:bg-surface-canvas dark:hover:bg-surface-night-high"><Icon name="chevron" className="size-4 rotate-180" /></button> : null}
+          {mode === "quran" ? <button type="button" aria-label={copy.previousAyah} onClick={previous} className="grid size-11 place-items-center rounded-full hover:bg-surface-canvas dark:hover:bg-surface-night-high"><Icon name="chevron" className="size-4" /></button> : null}
+          <button type="button" aria-label={playing ? copy.pauseAria : copy.playAria} onClick={toggle} className="grid size-11 place-items-center rounded-full bg-primary-900 text-white">{loading ? "…" : playing ? "Ⅱ" : "▶"}</button>
+          {mode === "quran" ? <button type="button" aria-label={copy.nextAyah} onClick={next} className="grid size-11 place-items-center rounded-full hover:bg-surface-canvas dark:hover:bg-surface-night-high"><Icon name="chevron" className="size-4 rotate-180" /></button> : null}
         </div>
       </div>
     </div>

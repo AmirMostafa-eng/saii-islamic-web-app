@@ -8,16 +8,16 @@ import {
 import type { PrayerLocation, PrayerSettings } from "@/lib/storage";
 
 export const prayerDefinitions = [
-  { key: "fajr", label: "الفجر", isPrayer: true },
-  { key: "sunrise", label: "الشروق", isPrayer: false },
-  { key: "dhuhr", label: "الظهر", isPrayer: true },
-  { key: "asr", label: "العصر", isPrayer: true },
-  { key: "maghrib", label: "المغرب", isPrayer: true },
-  { key: "isha", label: "العشاء", isPrayer: true },
+  { key: "fajr", isPrayer: true },
+  { key: "sunrise", isPrayer: false },
+  { key: "dhuhr", isPrayer: true },
+  { key: "asr", isPrayer: true },
+  { key: "maghrib", isPrayer: true },
+  { key: "isha", isPrayer: true },
 ] as const;
 
 export type PrayerKey = (typeof prayerDefinitions)[number]["key"];
-export type PrayerEntry = { key: PrayerKey; label: string; dateTime: Date; isPrayer: boolean };
+export type PrayerEntry = { key: PrayerKey; dateTime: Date; isPrayer: boolean };
 export type PrayerDay = { date: string; timezone: string; entries: PrayerEntry[]; source: "local" };
 
 const methodFactory = {
@@ -90,7 +90,12 @@ export function formatPrayerTime(date: Date, timezone: string, locale: "ar" | "e
   }).format(date);
 }
 
-export function formatArabicDate(date: string, timezone: string, options: Intl.DateTimeFormatOptions = {}) {
+export function formatDate(date: string, timezone: string, locale: "ar" | "en" = "ar", options: Intl.DateTimeFormatOptions = {}) {
   const value = new Date(`${date}T12:00:00Z`);
-  return new Intl.DateTimeFormat("ar-EG", { timeZone: timezone, ...options }).format(value);
+  return new Intl.DateTimeFormat(locale === "en" ? "en-US" : "ar-EG", { timeZone: timezone, ...options }).format(value);
+}
+
+// Kept for callers that still format in Arabic only.
+export function formatArabicDate(date: string, timezone: string, options: Intl.DateTimeFormatOptions = {}) {
+  return formatDate(date, timezone, "ar", options);
 }

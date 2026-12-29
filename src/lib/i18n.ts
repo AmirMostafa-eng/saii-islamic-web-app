@@ -6,6 +6,17 @@
 // in this dictionary yet still render in Arabic — see docs/english-phase1.md
 // for the remaining scope.
 
+import { azkarAr, azkarEn } from "@/lib/i18n/azkar";
+import { commonAr, commonEn } from "@/lib/i18n/common";
+import { listenAr, listenEn } from "@/lib/i18n/listen";
+import { miscAr, miscEn } from "@/lib/i18n/misc";
+import { namesAr, namesEn } from "@/lib/i18n/names";
+import { prayerTimesAr, prayerTimesEn } from "@/lib/i18n/prayer-times";
+import { qiblaAr, qiblaEn } from "@/lib/i18n/qibla";
+import { quranAr, quranEn } from "@/lib/i18n/quran";
+import { seerahAr, seerahEn } from "@/lib/i18n/seerah";
+import { zakatAr, zakatEn } from "@/lib/i18n/zakat";
+
 export type Locale = "ar" | "en";
 
 export const defaultLocale: Locale = "ar";
@@ -61,6 +72,18 @@ export function formatMessage(template: string, values: Record<string, string | 
 }
 
 const ar = {
+  common: commonAr,
+  pages: {
+    prayerTimes: prayerTimesAr,
+    qibla: qiblaAr,
+    quran: quranAr,
+    azkar: azkarAr,
+    listen: listenAr,
+    names: namesAr,
+    zakat: zakatAr,
+    seerah: seerahAr,
+    misc: miscAr,
+  },
   app: {
     name: "سعي",
     tagline: "رفيقك للعبادة اليومية",
@@ -149,6 +172,18 @@ const ar = {
 export type Dictionary = typeof ar;
 
 const en: Dictionary = {
+  common: commonEn,
+  pages: {
+    prayerTimes: prayerTimesEn,
+    qibla: qiblaEn,
+    quran: quranEn,
+    azkar: azkarEn,
+    listen: listenEn,
+    names: namesEn,
+    zakat: zakatEn,
+    seerah: seerahEn,
+    misc: miscEn,
+  },
   app: {
     name: "Saii",
     tagline: "Your daily worship companion",

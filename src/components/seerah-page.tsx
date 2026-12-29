@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "@/components/icons";
+import { useLanguage } from "@/components/language-provider";
+import { formatMessage, intlLocale, type Locale } from "@/lib/i18n";
+import type { SeerahDictionary } from "@/lib/i18n/seerah";
 import rawSeerah from "@/data/seerah.json";
 import rawShamail from "@/data/seerah-shamail.json";
 import rawSahihayn from "@/data/seerah-sahihayn.json";
@@ -91,24 +94,26 @@ for (const entry of [...entries, ...shamail]) {
   }
 }
 
-// ١ محطة، ٢ محطتان، ٣-١٠ محطات، ١١+ محطة
-function stationCount(count: number) {
-  if (count === 1) return "محطة واحدة";
-  if (count === 2) return "محطتان";
-  if (count <= 10) return `${toArabicDigits(count)} محطات`;
-  return `${toArabicDigits(count)} محطة`;
+// 1 milestone, 2 milestones, 3-10 milestones, 11+
+function stationCount(count: number, copy: SeerahDictionary, locale: Locale) {
+  const number = count.toLocaleString(intlLocale(locale), { useGrouping: false });
+  if (count === 1) return copy.stationOne;
+  if (count === 2) return copy.stationTwo;
+  if (count <= 10) return formatMessage(copy.stationMany, { count: number });
+  return formatMessage(copy.stationManyOverTen, { count: number });
 }
 
 // السنوات تُعرض بالأرقام العربية، والمقطع الرقمي في اتجاه LTR معزول حتى لا
 // ينقلب المدى في السياق العربي (٥٧٠-٥٧٥ بدل ٥٧٥-٥٧٠).
-function YearChip({ value }: { value: string }) {
+function YearChip({ value, locale }: { value: string; locale: Locale }) {
   const match = value.match(/^([0-9][0-9\-–/]*)([\s\S]*)$/);
   const digits = match ? match[1] : value;
-  const rest = match ? match[2] : "";
+  const arabicRest = match ? match[2] : "";
+  const rest = locale === "en" ? arabicRest.replace("هـ", " AH").replace("م", " CE") : arabicRest;
   return (
     <span className="inline-flex items-center rounded-md bg-gold-light px-1.5 py-px font-amiri text-[11px] font-bold text-gold dark:bg-surface-night-high dark:text-[#E8B04A]">
       <bdi dir="ltr" className="inline-block tabular-nums">
-        {toArabicDigits(digits)}
+        {locale === "en" ? digits : toArabicDigits(digits)}
       </bdi>
       {rest ? <bdi>{rest}</bdi> : null}
     </span>
@@ -137,6 +142,8 @@ function hadithCitationLine(record: HadithRecord) {
 }
 
 export function SeerahPage() {
+  const { locale, t } = useLanguage();
+  const copy = t.pages.seerah;
   const [openCards, setOpenCards] = useState<Set<string>>(() => new Set());
   const toggleCard = (id: string) =>
     setOpenCards((current) => {
@@ -158,17 +165,17 @@ export function SeerahPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 lg:space-y-8">
-      <nav aria-label="مسار التصفح" className="flex items-center gap-1.5 text-[11px] font-semibold text-ink-muted dark:text-ink-night-muted">
+      <nav aria-label={copy.breadcrumbAria} className="flex items-center gap-1.5 text-[11px] font-semibold text-ink-muted dark:text-ink-night-muted">
         <Link href="/" className="text-primary-700 hover:underline dark:text-primary-300">
-          الرئيسية
+          {t.common.backToHome}
         </Link>
         <span aria-hidden="true">·</span>
-        <span>السيرة النبوية</span>
+        <span>{copy.crumb}</span>
       </nav>
 
       <header className="relative overflow-hidden rounded-[clamp(132px,30vw,220px)_clamp(132px,30vw,220px)_20px_20px] border-2 border-[#E8B04A] bg-primary-900 px-6 pb-[clamp(24px,5vw,34px)] pt-[clamp(44px,9vw,84px)] text-center shadow-[0_6px_22px_-12px_rgba(11,60,73,0.35)] dark:bg-surface-night-high">
-        <h1 className="font-brand text-[30px] leading-[1.7] text-[#F8F2E2] sm:text-[34px]">السيرة النبوية</h1>
-        <p className="mt-1 text-[12px] leading-6 text-[#F8F2E2]/80">محطات من حياة النبي ﷺ من المولد إلى الوفاة.</p>
+        <h1 className="font-brand text-[30px] leading-[1.7] text-[#F8F2E2] sm:text-[34px]">{copy.title}</h1>
+        <p className="mt-1 text-[12px] leading-6 text-[#F8F2E2]/80">{copy.subtitle}</p>
       </header>
 
       <div className="space-y-7">
@@ -179,12 +186,12 @@ export function SeerahPage() {
                 <span className="grid size-7 shrink-0 place-items-center rounded-full border border-primary-300 bg-primary-100 font-amiri text-[13px] font-bold text-primary-900 dark:bg-surface-night-high dark:text-primary-300">
                   {toArabicDigits(sectionIndex + 1)}
                 </span>
-                <h2 id={`seerah-section-${sectionIndex}`} className="font-messiri text-[16px] font-bold leading-6 text-primary-900 dark:text-ink-night sm:text-[17px]">
+                <h2 id={`seerah-section-${sectionIndex}`} lang="ar" className="font-messiri text-[16px] font-bold leading-6 text-primary-900 dark:text-ink-night sm:text-[17px]">
                   {section.name}
                 </h2>
               </div>
               <span className="shrink-0 rounded-full border border-outline px-2 py-0.5 text-[10px] font-semibold text-ink-muted dark:border-outline-night dark:text-ink-night-muted">
-                {stationCount(section.items.length)}
+                {stationCount(section.items.length, copy, locale)}
               </span>
             </div>
 
@@ -204,12 +211,12 @@ export function SeerahPage() {
                       className="flex w-full items-start justify-between gap-2 text-start"
                     >
                       <span className="min-w-0 flex-1">
-                        <span className="block font-messiri text-[15px] font-bold leading-7 text-primary-900 dark:text-ink-night">{entry.title}</span>
+                        <span lang="ar" className="block font-messiri text-[15px] font-bold leading-7 text-primary-900 dark:text-ink-night">{entry.title}</span>
                         <span className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1">
-                          {entry.hijri_year ? <YearChip value={entry.hijri_year} /> : null}
-                          {entry.ce_year ? <YearChip value={entry.ce_year} /> : null}
+                          {entry.hijri_year ? <YearChip value={entry.hijri_year} locale={locale} /> : null}
+                          {entry.ce_year ? <YearChip value={entry.ce_year} locale={locale} /> : null}
                           {entry.place ? (
-                            <span className="inline-flex items-center gap-1 text-[10.5px] text-ink-muted dark:text-ink-night-muted">
+                            <span lang="ar" className="inline-flex items-center gap-1 text-[10.5px] text-ink-muted dark:text-ink-night-muted">
                               <Icon name="pin" className="size-3 shrink-0" />
                               {entry.place}
                             </span>
@@ -222,23 +229,23 @@ export function SeerahPage() {
                       />
                     </button>
                     <div id={`seerah-body-${entry.id}`} className={isOpen ? "block" : "hidden"}>
-                      <p className="mt-2 text-[13px] leading-[2] text-ink dark:text-ink-night">{entry.text}</p>
-                      <p className="mt-2 border-t border-outline/70 pt-1.5 text-[10px] leading-5 text-ink-muted dark:border-outline-night/70 dark:text-ink-night-muted">
+                      <p lang="ar" dir="rtl" className="mt-2 text-[13px] leading-[2] text-ink dark:text-ink-night">{entry.text}</p>
+                      <p lang="ar" className="mt-2 border-t border-outline/70 pt-1.5 text-[10px] leading-5 text-ink-muted dark:border-outline-night/70 dark:text-ink-night-muted">
                         {citationLine(entry)}
                       </p>
                       {hadith ? (
                         <div className="mt-3 rounded-xl border border-gold/35 bg-gold-light/50 p-2.5 dark:border-[#E8B04A]/30 dark:bg-surface-night-high">
                           <p className="text-[10.5px] font-bold leading-5 text-primary-900 dark:text-ink-night">
-                            {hadith.collection} · حديث {hadith.number}
+                            {formatMessage(copy.hadithMeta, { collection: hadith.collection, number: hadith.number })}
                           </p>
-                          <p className="mt-0.5 text-[10px] leading-5 text-ink-muted dark:text-ink-night-muted">
+                          <p lang="ar" className="mt-0.5 text-[10px] leading-5 text-ink-muted dark:text-ink-night-muted">
                             {hadith.kitab} · {hadith.bab}
                           </p>
-                          <p className="mt-0.5 text-[9.5px] leading-5 text-ink-muted dark:text-ink-night-muted">{hadith.numbering}</p>
+                          <p lang="ar" className="mt-0.5 text-[9.5px] leading-5 text-ink-muted dark:text-ink-night-muted">{hadith.numbering}</p>
                           {hadith.note_ar ? (
-                            <p className="mt-1 text-[9.5px] leading-5 text-ink-muted dark:text-ink-night-muted">{hadith.note_ar}</p>
+                            <p lang="ar" className="mt-1 text-[9.5px] leading-5 text-ink-muted dark:text-ink-night-muted">{hadith.note_ar}</p>
                           ) : null}
-                          <p className="mt-2 whitespace-pre-line font-amiri text-[13px] leading-[2.1] text-ink dark:text-ink-night">{hadith.text}</p>
+                          <p lang="ar" dir="rtl" className="mt-2 whitespace-pre-line font-amiri text-[13px] leading-[2.1] text-ink dark:text-ink-night">{hadith.text}</p>
                           <p className="mt-2 border-t border-gold/30 pt-1.5 text-[10px] leading-5 text-ink-muted dark:border-[#E8B04A]/25 dark:text-ink-night-muted">
                             {hadithCitationLine(hadith)}
                           </p>
@@ -256,15 +263,15 @@ export function SeerahPage() {
 
       <section aria-labelledby="seerah-sources" className="rounded-2xl border border-outline bg-surface p-4 shadow-calm dark:border-outline-night dark:bg-surface-night">
         <h2 id="seerah-sources" className="font-messiri text-[16px] font-bold text-primary-900 dark:text-ink-night">
-          المصادر
+          {copy.sourcesTitle}
         </h2>
         {sources.map((source) => (
-          <div key={source.book_ar} className="mt-3 space-y-1 border-t border-outline/70 pt-2 text-[11.5px] leading-6 text-ink-muted first:border-t-0 first:pt-0 dark:border-outline-night/70 dark:text-ink-night-muted">
-            <p className="font-bold text-ink dark:text-ink-night">{source.book_ar}</p>
-            {source.author_ar ? <p>{source.author_ar}</p> : null}
-            {source.editor_ar ? <p>تحقيق: {source.editor_ar}</p> : null}
+          <div key={source.book_ar} lang="ar" className="mt-3 space-y-1 border-t border-outline/70 pt-2 text-[11.5px] leading-6 text-ink-muted first:border-t-0 first:pt-0 dark:border-outline-night/70 dark:text-ink-night-muted">
+            <p lang="ar" className="font-bold text-ink dark:text-ink-night">{source.book_ar}</p>
+            {source.author_ar ? <p lang="ar">{source.author_ar}</p> : null}
+            {source.editor_ar ? <p lang="ar">{formatMessage(copy.editor, { name: source.editor_ar })}</p> : null}
             <p>
-              {[source.publisher_ar, source.edition_ar, source.volumes ? (String(source.volumes) === "2" ? "مجلدان" : `${toArabicDigits(source.volumes)} مجلدات`) : ""]
+              {[source.publisher_ar, source.edition_ar, source.volumes ? (String(source.volumes) === "2" ? copy.volumesTwo : formatMessage(copy.volumesMany, { count: source.volumes.toLocaleString(intlLocale(locale), { useGrouping: false }) })) : ""]
                 .filter(Boolean)
                 .join(" · ")}
             </p>

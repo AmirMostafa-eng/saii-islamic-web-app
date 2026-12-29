@@ -1,13 +1,15 @@
 "use client";
 
-import { fardByPrayer, sunnahByPrayer, sunnahHadiths } from "@/lib/sunnah-prayers";
+import { sunnahHadiths } from "@/lib/sunnah-prayers";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
+import { useLanguage } from "@/components/language-provider";
+import { formatMessage, intlLocale } from "@/lib/i18n";
 import {
   dateInTimeZone,
   fetchPrayerDay,
   fetchPrayerMonth,
-  formatArabicDate,
+  formatDate,
   formatPrayerTime,
   localPrayerDay,
   prayerDefinitions,
@@ -23,14 +25,7 @@ import {
 import { createMonthCache, loadPrayerMonth, monthRequestKey } from "@/lib/prayer-month-cache";
 
 type CityResult = PrayerLocation & { id: number; area: string; country: string };
-const methods: Array<{ value: PrayerSettings["calcMethod"]; label: string }> = [
-  { value: "Egyptian", label: "الهيئة المصرية العامة للمساحة" },
-  { value: "MuslimWorldLeague", label: "رابطة العالم الإسلامي" },
-  { value: "UmmAlQura", label: "أم القرى" },
-  { value: "Karachi", label: "جامعة العلوم الإسلامية بكراتشي" },
-  { value: "NorthAmerica", label: "الجمعية الإسلامية لأمريكا الشمالية" },
-];
-const monthNames = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+const methodValues = ["Egyptian", "MuslimWorldLeague", "UmmAlQura", "Karachi", "NorthAmerica"] as const;
 
 function monthDate(timestamp: number, timezone: string, offset = 0) {
   const local = dateInTimeZone(timestamp, timezone).split("-").map(Number);
@@ -64,6 +59,11 @@ function inputClass() {
 }
 
 export function PrayerTimesPage() {
+  const { locale, t } = useLanguage();
+  const copy = t.pages.prayerTimes;
+  const methods = methodValues.map((value) => ({ value, label: t.calcMethod[value] }));
+  const sunnahLabels: Record<string, string> = { fajr: copy.sunnahFajr, sunrise: copy.sunnahSunrise, dhuhr: copy.sunnahDhuhr, maghrib: copy.sunnahMaghrib, isha: copy.sunnahIsha };
+  const fardLabels: Record<string, string> = { fajr: copy.fardFajr, dhuhr: copy.fardDhuhr, asr: copy.fardAsr, maghrib: copy.fardMaghrib, isha: copy.fardIsha };
   const [settings, setSettings] = useState<PrayerSettings>(defaultSettings);
   const [now, setNow] = useState<number | null>(null);
   const [today, setToday] = useState<PrayerDay | null>(null);
@@ -155,12 +155,12 @@ export function PrayerTimesPage() {
         if (!response.ok) throw new Error("City search failed");
         if (active) {
           setCityResults(payload.results ?? []);
-          setCityStatus(payload.results?.length ? "" : "لم نعثر على مدينة بهذا الاسم.");
+          setCityStatus(payload.results?.length ? "" : copy.cityNotFound);
         }
       } catch {
         if (active) {
           setCityResults([]);
-          setCityStatus("تعذّر البحث الآن. تحقق من الاتصال ثم أعد المحاولة.");
+          setCityStatus(copy.searchFailed);
         }
       } finally {
         if (active) setSearching(false);
@@ -170,7 +170,7 @@ export function PrayerTimesPage() {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [cityQuery]);
+  }, [cityQuery, copy.cityNotFound, copy.searchFailed]);
 
   const next = useMemo(() => {
     if (!today || now === null) return null;
@@ -210,7 +210,7 @@ export function PrayerTimesPage() {
 
   async function selectCity(result: CityResult) {
     const location: PrayerLocation = {
-      name: [result.name, result.area, result.country].filter(Boolean).join("، "),
+      name: [result.name, result.area, result.country].filter(Boolean).join(locale === "ar" ? "، " : ", "),
       latitude: result.latitude,
       longitude: result.longitude,
       timezone: result.timezone,
@@ -218,18 +218,18 @@ export function PrayerTimesPage() {
     saveSettings({ ...settings, location });
     setCityQuery("");
     setCityResults([]);
-    setLocationStatus(`تم اختيار ${location.name}`);
+    setLocationStatus(formatMessage(copy.locationSelected, { name: location.name }));
   }
 
   function useCurrentLocation() {
     if (!navigator.geolocation) {
-      setLocationStatus("الموقع الجغرافي غير متاح في هذا المتصفح. ابحث عن مدينتك يدوياً.");
+      setLocationStatus(copy.geolocationUnavailable);
       return;
     }
-    setLocationStatus("جارٍ تحديد موقعك…");
+    setLocationStatus(copy.locating);
     navigator.geolocation.getCurrentPosition(
       async ({ coords }) => {
-        let name = "موقعي الحالي";
+        let name = copy.myLocation;
         try {
           const response = await fetch(`/api/location-name?lat=${coords.latitude}&lng=${coords.longitude}`, { signal: AbortSignal.timeout(6_000) });
           const payload = (await response.json()) as { name?: string | null };
@@ -244,9 +244,9 @@ export function PrayerTimesPage() {
           timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
         };
         saveSettings({ ...settings, location });
-        setLocationStatus(name === "موقعي الحالي" ? "تم حفظ موقعك على هذا الجهاز." : `تم اختيار ${name}`);
+        setLocationStatus(name === copy.myLocation ? copy.locationSaved : formatMessage(copy.locationSelected, { name }));
       },
-      () => setLocationStatus("لم نتمكن من الوصول إلى موقعك. ابحث عن مدينتك يدوياً."),
+      () => setLocationStatus(copy.locationDenied),
       { enableHighAccuracy: false, timeout: 8_000, maximumAge: 60_000 },
     );
   }
@@ -262,7 +262,7 @@ export function PrayerTimesPage() {
       {/* the home page's heading block, classes copied verbatim, so both pages line up */}
       <div className="flex items-end justify-between gap-6 pb-5">
         <div>
-          <h1 className="font-messiri text-[26px] font-semibold leading-[1.34] text-primary-900 dark:text-ink-night">مواقيت الصلاة</h1>
+          <h1 className="font-messiri text-[26px] font-semibold leading-[1.34] text-primary-900 dark:text-ink-night">{copy.title}</h1>
         </div>
       </div>
 
@@ -276,37 +276,37 @@ export function PrayerTimesPage() {
           <div className="relative flex flex-col px-[26px] pb-5 pt-[34px] sm:px-10 sm:pb-6 sm:pt-12 lg:px-14 lg:pb-7 lg:pt-14">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="rounded-full border border-[#E8B04A]/60 bg-[#E8B04A]/10 px-3 py-1 text-xs font-semibold text-[#F0C877]">{settings.location.name}</span>
-            <span className="text-xs text-primary-100">طريقة الحساب: {methods.find((item) => item.value === settings.calcMethod)?.label}</span>
+            <span className="text-xs text-primary-100">{formatMessage(copy.calculationMethod, { method: methods.find((item) => item.value === settings.calcMethod)?.label ?? "" })}</span>
           </div>
           <div className="mt-6 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between lg:mt-8">
             <div>
-              <p className="text-sm text-[#BCD3D8]">الصلاة القادمة</p>
-              <h2 className="mt-1 font-messiri text-[29px] font-semibold leading-[1.25] sm:text-[40px]">{next?.label ?? "جارٍ حساب المواقيت"}</h2>
-              <p className="mt-2 text-[19px] font-semibold text-[#F8DE9A]">{next ? formatPrayerTime(next.dateTime, settings.location.timezone) : "--:--"}</p>
+              <p className="text-sm text-[#BCD3D8]">{copy.nextPrayer}</p>
+              <h2 className="mt-1 font-messiri text-[29px] font-semibold leading-[1.25] sm:text-[40px]">{next ? t.prayer[next.key] : copy.calculating}</h2>
+              <p className="mt-2 text-[19px] font-semibold text-[#F8DE9A]">{next ? formatPrayerTime(next.dateTime, settings.location.timezone, locale) : "--:--"}</p>
             </div>
             <div>
-              <p className="text-sm text-[#BCD3D8]">الوقت المتبقي</p>
-              <p className="mt-1 font-mono text-3xl font-semibold tracking-wider text-[#F8DE9A]" dir="rtl">{next && now !== null ? countdown(next.dateTime.getTime() - now) : "--:--:--"}</p>
+              <p className="text-sm text-[#BCD3D8]">{copy.remaining}</p>
+              <p className="mt-1 font-mono text-3xl font-semibold tracking-wider text-[#F8DE9A]" dir="ltr">{next && now !== null ? countdown(next.dateTime.getTime() - now) : "--:--:--"}</p>
             </div>
           </div>
-          <p className="mt-5 text-[12.5px] leading-7 text-[#BCD3D8] lg:text-sm">أوقات الصلاة تقديرية وقد تختلف بضع دقائق بحسب التقويم المحلي. راجع إمام مسجدك عند الحاجة.</p>
+          <p className="mt-5 text-[12.5px] leading-7 text-[#BCD3D8] lg:text-sm">{copy.disclaimer}</p>
           </div>
         </article>
 
         <section className="rounded-[22px] border border-outline bg-surface p-5 shadow-calm dark:border-outline-night dark:bg-surface-night" aria-labelledby="location-settings-title">
-          <h2 id="location-settings-title" className="font-messiri text-[15px] font-semibold text-primary-900 dark:text-ink-night">الموقع</h2>
-          <label htmlFor="city-search" className="mt-4 block text-[11.5px] font-medium tracking-[0.1px] text-ink-muted dark:text-ink-night-muted">ابحث عن مدينة</label>
+          <h2 id="location-settings-title" className="font-messiri text-[15px] font-semibold text-primary-900 dark:text-ink-night">{copy.locationTitle}</h2>
+          <label htmlFor="city-search" className="mt-4 block text-[11.5px] font-medium tracking-[0.1px] text-ink-muted dark:text-ink-night-muted">{copy.searchCity}</label>
           <div className="relative mt-2">
-            <input id="city-search" type="search" value={cityQuery} onChange={(event) => setCityQuery(event.target.value)} placeholder="مثال: الإسكندرية، مصر" className={inputClass()} autoComplete="off" aria-describedby="city-search-help city-search-status" />
-            <p id="city-search-help" className="mt-1 text-xs text-ink-muted dark:text-ink-night-muted">تُحفظ المدينة على هذا الجهاز.</p>
-            <div id="city-search-status" role="status" aria-live="polite" className="mt-2 text-xs text-ink-muted dark:text-ink-night-muted">{searching ? "جارٍ البحث…" : cityStatus}</div>
+            <input id="city-search" type="search" value={cityQuery} onChange={(event) => setCityQuery(event.target.value)} placeholder={copy.cityPlaceholder} className={inputClass()} autoComplete="off" aria-describedby="city-search-help city-search-status" />
+            <p id="city-search-help" className="mt-1 text-xs text-ink-muted dark:text-ink-night-muted">{copy.citySavedNote}</p>
+            <div id="city-search-status" role="status" aria-live="polite" className="mt-2 text-xs text-ink-muted dark:text-ink-night-muted">{searching ? copy.searching : cityStatus}</div>
             {cityResults.length > 0 && (
               <ul className="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-auto rounded-[16px] border border-outline bg-surface p-1 shadow-calm dark:border-outline-night dark:bg-surface-night">
                 {cityResults.map((city) => (
                   <li key={city.id}>
-                    <button type="button" onClick={() => void selectCity(city)} className="flex min-h-12 w-full flex-col justify-center rounded-[12px] px-3 py-2 text-right transition hover:bg-gold-light/60 focus-visible:bg-gold-light/60 dark:hover:bg-surface-night-high dark:focus-visible:bg-surface-night-high">
+                    <button type="button" onClick={() => void selectCity(city)} className="flex min-h-12 w-full flex-col justify-center rounded-[12px] px-3 py-2 text-start transition hover:bg-gold-light/60 focus-visible:bg-gold-light/60 dark:hover:bg-surface-night-high dark:focus-visible:bg-surface-night-high">
                       <span className="text-sm font-semibold">{city.name}</span>
-                      <span className="text-xs text-ink-muted dark:text-ink-night-muted">{[city.area, city.country].filter(Boolean).join("، ")}</span>
+                      <span className="text-xs text-ink-muted dark:text-ink-night-muted">{[city.area, city.country].filter(Boolean).join(locale === "ar" ? "، " : ", ")}</span>
                     </button>
                   </li>
                 ))}
@@ -316,7 +316,7 @@ export function PrayerTimesPage() {
           <p role="status" className="mt-3 min-h-5 text-xs text-primary-700 dark:text-primary-300">{locationStatus}</p>
           <p className="mt-1 break-all text-[11px] tabular-nums text-ink-muted dark:text-ink-night-muted" dir="ltr">{settings.location.latitude.toFixed(4)}, {settings.location.longitude.toFixed(4)} · {settings.location.timezone}</p>
           <button type="button" onClick={useCurrentLocation} className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-outline bg-surface px-4 text-sm font-semibold text-primary-900 transition hover:border-primary-300 dark:border-outline-night dark:bg-surface-night dark:text-primary-300">
-            <Icon name="location" className="size-4" /> استخدم موقعي
+            <Icon name="location" className="size-4" /> {copy.useMyLocation}
           </button>
         </section>
       </section>
@@ -325,16 +325,16 @@ export function PrayerTimesPage() {
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <div dir="ltr" className="flex items-center gap-2">
-              <button type="button" onClick={() => stepDay(1)} aria-label="اليوم السابق" className="grid size-10 place-items-center rounded-full border border-outline text-primary-700 transition hover:border-gold hover:bg-gold-light/50 dark:border-outline-night dark:text-primary-300 dark:hover:bg-surface-night-high"><Icon name="chevron" className="size-4 rotate-180" /></button>
-              <button type="button" onClick={() => setViewedDate(todayDate)} className="rounded-full border border-gold/60 bg-gold-light px-2.5 py-1 text-[11px] font-semibold text-gold transition hover:bg-gold-light dark:border-outline-night dark:bg-surface-night-high dark:text-[#E8B04A]">اليوم</button>
-              <button type="button" onClick={() => stepDay(-1)} aria-label="اليوم التالي" className="grid size-10 place-items-center rounded-full border border-outline text-primary-700 transition hover:border-gold hover:bg-gold-light/50 dark:border-outline-night dark:text-primary-300 dark:hover:bg-surface-night-high"><Icon name="chevron" className="size-4" /></button>
+              <button type="button" onClick={() => stepDay(1)} aria-label={copy.previousDay} className="grid size-10 place-items-center rounded-full border border-outline text-primary-700 transition hover:border-gold hover:bg-gold-light/50 dark:border-outline-night dark:text-primary-300 dark:hover:bg-surface-night-high"><Icon name="chevron" className="size-4 rotate-180" /></button>
+              <button type="button" onClick={() => setViewedDate(todayDate)} className="rounded-full border border-gold/60 bg-gold-light px-2.5 py-1 text-[11px] font-semibold text-gold transition hover:bg-gold-light dark:border-outline-night dark:bg-surface-night-high dark:text-[#E8B04A]">{copy.today}</button>
+              <button type="button" onClick={() => stepDay(-1)} aria-label={copy.nextDay} className="grid size-10 place-items-center rounded-full border border-outline text-primary-700 transition hover:border-gold hover:bg-gold-light/50 dark:border-outline-night dark:text-primary-300 dark:hover:bg-surface-night-high"><Icon name="chevron" className="size-4" /></button>
             </div>
-            <h2 id="daily-prayers-title" className="font-messiri text-[17px] font-semibold text-primary-900 dark:text-ink-night">{shownDate ? formatArabicDate(shownDate, settings.location.timezone, { weekday: "long", day: "numeric", month: "long" }) : "مواقيت اليوم"}</h2>
+            <h2 id="daily-prayers-title" className="font-messiri text-[17px] font-semibold text-primary-900 dark:text-ink-night">{shownDate ? formatDate(shownDate, settings.location.timezone, locale, { weekday: "long", day: "numeric", month: "long" }) : copy.todaysTimes}</h2>
           </div>
           <div>
-            <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">المصدر: {shownDay ? "الحساب المحلي على الجهاز" : "جارٍ تحميل المواقيت"} · {methods.find((item) => item.value === settings.calcMethod)?.label}</p>
+            <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">{formatMessage(copy.sourceLine, { source: shownDay ? copy.sourceLocal : copy.loadingTimes, method: methods.find((item) => item.value === settings.calcMethod)?.label ?? "" })}</p>
           </div>
-          {isFriday && <p className="rounded-full bg-gold-light px-3 py-1 text-xs font-semibold text-gold dark:bg-surface-night-high dark:text-[#E8B04A]">اليوم الجمعة · صلاة الجمعة عند وقت الظهر</p>}
+          {isFriday && <p className="rounded-full bg-gold-light px-3 py-1 text-xs font-semibold text-gold dark:bg-surface-night-high dark:text-[#E8B04A]">{copy.fridayNote}</p>}
         </div>
         <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-3 lg:gap-4 xl:grid-cols-3">
           {prayerDefinitions.map((prayer) => {
@@ -343,7 +343,7 @@ export function PrayerTimesPage() {
             const isCurrent = !isNext && prayer.key === currentOnShownDay;
             const isSunrise = prayer.key === "sunrise";
             const isPassed = isViewingToday && prayer.isPrayer && now !== null && entry !== undefined && entry.dateTime.getTime() < now && !isNext && !isCurrent;
-            const shownLabel = prayer.key === "dhuhr" && isFriday ? "الجمعة / الظهر" : prayer.label;
+            const shownLabel = prayer.key === "dhuhr" && isFriday ? copy.fridayDhuhr : t.prayer[prayer.key];
             const tile = isNext
               ? "border-2 border-gold bg-gold-light shadow-calm dark:bg-surface-night-high"
               : isCurrent
@@ -351,14 +351,14 @@ export function PrayerTimesPage() {
                 : isSunrise
                   ? "border border-dashed border-outline bg-surface-canvas dark:border-outline-night dark:bg-surface-night-canvas"
                   : "border border-outline bg-surface dark:border-outline-night dark:bg-surface-night";
-            const status = isNext ? "القادمة" : isCurrent ? "الحالية" : isSunrise ? "" : isPassed ? "انقضت" : "";
+            const status = isNext ? copy.statusNext : isCurrent ? copy.statusCurrent : isSunrise ? "" : isPassed ? copy.statusPassed : "";
             return (
               <div key={prayer.key} className={`rounded-[16px] px-2.5 py-3 text-center ${tile} ${isPassed ? "opacity-60" : ""}`}>
                 <span className={`block font-messiri text-[14px] font-semibold leading-tight ${isNext || isCurrent ? "text-primary-900 dark:text-primary-300" : "text-ink-muted dark:text-ink-night-muted"}`}>{shownLabel}</span>
                 <span className={`mt-0.5 block font-messiri text-[17px] font-semibold tabular-nums leading-tight ${isSunrise ? "text-ink-muted dark:text-ink-night-muted" : "text-ink dark:text-ink-night"}`} dir="ltr">{entry ? formatPrayerTime(entry.dateTime, settings.location.timezone) : "--:--"}</span>
-                <span className="mt-0.5 block text-[10px] text-ink-muted dark:text-ink-night-muted">{fardByPrayer[prayer.key] ?? ""}</span>
+                <span className="mt-0.5 block text-[10px] text-ink-muted dark:text-ink-night-muted">{fardLabels[prayer.key] ?? ""}</span>
                 <span className={`mt-0.5 block min-h-[0.9rem] text-[10px] ${isNext ? "font-bold text-gold dark:text-[#E8B04A]" : isCurrent ? "font-bold text-primary-700 dark:text-primary-300" : "text-ink-muted dark:text-ink-night-muted"}`}>{status}</span>
-                <span className="mt-1 block min-h-[1rem] text-[11px] leading-snug text-primary-700 dark:text-primary-300">{sunnahByPrayer[prayer.key] ?? ""}</span>
+                <span className="mt-1 block min-h-[1rem] text-[11px] leading-snug text-primary-700 dark:text-primary-300">{sunnahLabels[prayer.key] ?? ""}</span>
               </div>
             );
           })}
@@ -366,16 +366,16 @@ export function PrayerTimesPage() {
       </section>
 
       <section className="rounded-[22px] border border-outline bg-surface p-5 shadow-calm dark:border-outline-night dark:bg-surface-night sm:p-6" aria-labelledby="sunnah-title">
-        <h2 id="sunnah-title" className="font-messiri text-[17px] font-semibold text-primary-900 dark:text-ink-night">السنن المصاحبة للصلوات</h2>
-        <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">من الصحيحين: البخاري ومسلم</p>
+        <h2 id="sunnah-title" className="font-messiri text-[17px] font-semibold text-primary-900 dark:text-ink-night">{copy.sunnahTitle}</h2>
+        <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">{copy.sunnahSub}</p>
         <div className="mt-4 lg:columns-2 lg:gap-6">
           {sunnahHadiths.map((item) => (
             <article key={item.id} className="mb-3 break-inside-avoid rounded-[16px] border border-outline bg-surface-canvas p-4 dark:border-outline-night dark:bg-surface-night-canvas">
-              <h3 className="font-messiri text-[15px] font-semibold text-primary-900 dark:text-ink-night">{item.title}</h3>
-              <p lang="ar" className="mt-2 font-quran text-lg leading-[2.1] text-primary-900 dark:text-ink-night">{item.text}</p>
+              <h3 className="font-messiri text-[15px] font-semibold text-primary-900 dark:text-ink-night">{locale === "en" ? item.titleEn : item.title}</h3>
+              <p lang="ar" dir="rtl" className="mt-2 font-quran text-lg leading-[2.1] text-primary-900 dark:text-ink-night">{item.text}</p>
               <p className="mt-2 text-[11px] leading-6 text-ink-muted dark:text-ink-night-muted">
-                عن {item.narrator} رضي الله عنه · {item.source} · حديث {Number(item.number).toLocaleString("ar-EG", { useGrouping: false })} ·{" "}
-                <a href={item.url} target="_blank" rel="noreferrer" className="font-semibold text-primary-700 underline dark:text-primary-300">المصدر</a>{item.grade ? <> · الدرجة: {item.grade}</> : null}
+                {formatMessage(copy.narratedBy, { name: locale === "en" ? item.narratorEn : item.narrator })} · {locale === "en" ? item.sourceEn : item.source} · {formatMessage(copy.hadithNumber, { number: Number(item.number).toLocaleString(intlLocale(locale), { useGrouping: false }) })} ·{" "}
+                <a href={item.url} target="_blank" rel="noreferrer" className="font-semibold text-primary-700 underline dark:text-primary-300">{copy.sourceLink}</a>{item.grade ? <> · {formatMessage(copy.grade, { grade: locale === "en" ? item.gradeEn ?? item.grade : item.grade })}</> : null}
               </p>
             </article>
           ))}
@@ -386,27 +386,27 @@ export function PrayerTimesPage() {
         <div className="mb-5 flex items-start gap-3">
           <span className="grid size-10 place-items-center rounded-[14px] bg-gold-light text-gold dark:bg-surface-night-high dark:text-primary-300"><Icon name="clock" className="size-5" /></span>
           <div>
-            <h2 id="calc-settings-title" className="font-messiri text-[15px] font-semibold text-primary-900 dark:text-ink-night">إعدادات الحساب</h2>
-            <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">تظهر طريقة الحساب المختارة بجوار المواقيت.</p>
+            <h2 id="calc-settings-title" className="font-messiri text-[15px] font-semibold text-primary-900 dark:text-ink-night">{copy.calcSettings}</h2>
+            <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">{copy.calcSettingsHint}</p>
           </div>
         </div>
         <div className="grid gap-4 md:grid-cols-3">
-          <label className="block text-[11.5px] font-medium tracking-[0.1px] text-ink-muted dark:text-ink-night-muted">طريقة الحساب
+          <label className="block text-[11.5px] font-medium tracking-[0.1px] text-ink-muted dark:text-ink-night-muted">{copy.calcMethodLabel}
             <select value={settings.calcMethod} onChange={(event) => saveSettings({ ...settings, calcMethod: event.target.value as PrayerSettings["calcMethod"] })} className={`${inputClass()} mt-2`}>
               {methods.map((method) => <option key={method.value} value={method.value}>{method.label}</option>)}
             </select>
           </label>
-          <label className="block text-[11.5px] font-medium tracking-[0.1px] text-ink-muted dark:text-ink-night-muted">طريقة حساب العصر
+          <label className="block text-[11.5px] font-medium tracking-[0.1px] text-ink-muted dark:text-ink-night-muted">{copy.asrLabel}
             <select value={settings.asrSchool} onChange={(event) => saveSettings({ ...settings, asrSchool: event.target.value as PrayerSettings["asrSchool"] })} className={`${inputClass()} mt-2`}>
-              <option value="Shafi">الشافعي</option>
-              <option value="Hanafi">الحنفي</option>
+              <option value="Shafi">{copy.asrShafi}</option>
+              <option value="Hanafi">{copy.asrHanafi}</option>
             </select>
           </label>
-          <label className="block text-[11.5px] font-medium tracking-[0.1px] text-ink-muted dark:text-ink-night-muted">قاعدة خطوط العرض العالية
+          <label className="block text-[11.5px] font-medium tracking-[0.1px] text-ink-muted dark:text-ink-night-muted">{copy.highLatLabel}
             <select value={settings.highLatitudeRule} onChange={(event) => saveSettings({ ...settings, highLatitudeRule: event.target.value as PrayerSettings["highLatitudeRule"] })} className={`${inputClass()} mt-2`}>
-              <option value="MiddleOfTheNight">منتصف الليل</option>
-              <option value="SeventhOfTheNight">سبع الليل</option>
-              <option value="TwilightAngle">زاوية الشفق</option>
+              <option value="MiddleOfTheNight">{copy.highLatMiddle}</option>
+              <option value="SeventhOfTheNight">{copy.highLatSeventh}</option>
+              <option value="TwilightAngle">{copy.highLatAngle}</option>
             </select>
           </label>
         </div>
@@ -417,12 +417,12 @@ export function PrayerTimesPage() {
           <div className="flex items-start gap-3">
             <span className="grid size-10 place-items-center rounded-[14px] bg-gold-light text-gold dark:bg-surface-night-high dark:text-primary-300"><Icon name="calendar" className="size-5" /></span>
             <div>
-              <h2 id="month-toggle-title" className="font-messiri text-[15px] font-semibold text-primary-900 dark:text-ink-night">الجدول الشهري</h2>
-              <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">اعرض مواقيت الشهر كاملاً في جدول.</p>
+              <h2 id="month-toggle-title" className="font-messiri text-[15px] font-semibold text-primary-900 dark:text-ink-night">{copy.monthTitle}</h2>
+              <p className="mt-1 text-sm text-ink-muted dark:text-ink-night-muted">{copy.monthHint}</p>
             </div>
           </div>
           <button type="button" role="switch" aria-checked={showMonth} aria-labelledby="month-toggle-title" onClick={() => setShowMonth((value) => !value)} className={`relative h-7 w-12 shrink-0 rounded-full border transition ${showMonth ? "border-gold bg-gold" : "border-outline bg-surface-canvas dark:border-outline-night dark:bg-surface-night-canvas"}`}>
-            <span aria-hidden="true" className={`absolute top-1/2 size-5 -translate-y-1/2 rounded-full bg-white shadow transition-all ${showMonth ? "right-[26px]" : "right-0.5"}`} />
+            <span aria-hidden="true" className={`absolute top-1/2 size-5 -translate-y-1/2 rounded-full bg-white shadow transition-all ${showMonth ? "start-[26px]" : "start-0.5"}`} />
           </button>
         </div>
       </section>
@@ -430,17 +430,17 @@ export function PrayerTimesPage() {
       {showMonth && (
         <section className="rounded-[22px] border border-outline bg-surface p-5 shadow-calm dark:border-outline-night dark:bg-surface-night sm:p-6" aria-labelledby="monthly-table-title">
           <div className="mb-4 flex items-center justify-between gap-3">
-            <button type="button" onClick={() => changeMonth(-1)} aria-label="الشهر السابق" className="grid size-10 place-items-center rounded-full border border-outline text-primary-700 transition hover:border-gold hover:bg-gold-light/50 dark:border-outline-night dark:text-primary-300 dark:hover:bg-surface-night-high"><Icon name="chevron" className="size-4" /></button>
-            <h2 id="monthly-table-title" className="font-messiri text-[15px] font-semibold text-primary-900 dark:text-ink-night">{monthCursor ? `${monthNames[monthCursor.month - 1]} ${monthCursor.year.toLocaleString("ar-EG")}` : "الجدول الشهري"}</h2>
-            <button type="button" onClick={() => changeMonth(1)} aria-label="الشهر التالي" className="grid size-10 place-items-center rounded-full border border-outline text-primary-700 transition hover:border-gold hover:bg-gold-light/50 dark:border-outline-night dark:text-primary-300 dark:hover:bg-surface-night-high"><Icon name="chevron" className="size-4 rotate-180" /></button>
+            <button type="button" onClick={() => changeMonth(-1)} aria-label={copy.previousMonth} className="grid size-10 place-items-center rounded-full border border-outline text-primary-700 transition hover:border-gold hover:bg-gold-light/50 dark:border-outline-night dark:text-primary-300 dark:hover:bg-surface-night-high"><Icon name="chevron" className="size-4" /></button>
+            <h2 id="monthly-table-title" className="font-messiri text-[15px] font-semibold text-primary-900 dark:text-ink-night">{monthCursor ? `${new Intl.DateTimeFormat(intlLocale(locale), { month: "long" }).format(new Date(Date.UTC(monthCursor.year, monthCursor.month - 1, 1)))} ${monthCursor.year.toLocaleString(intlLocale(locale))}` : copy.monthTitle}</h2>
+            <button type="button" onClick={() => changeMonth(1)} aria-label={copy.nextMonth} className="grid size-10 place-items-center rounded-full border border-outline text-primary-700 transition hover:border-gold hover:bg-gold-light/50 dark:border-outline-night dark:text-primary-300 dark:hover:bg-surface-night-high"><Icon name="chevron" className="size-4 rotate-180" /></button>
           </div>
           <div className="overflow-x-auto rounded-[16px] border border-outline dark:border-outline-night">
             <table className="min-w-[720px] w-full text-sm">
-              <caption className="sr-only">جدول مواقيت الصلاة للشهر المحدد</caption>
+              <caption className="sr-only">{copy.monthCaption}</caption>
               <thead className="bg-surface-canvas text-primary-900 dark:bg-surface-night-canvas dark:text-primary-300">
                 <tr className="border-b border-outline dark:border-outline-night">
-                  <th scope="col" className="px-3 py-3 text-right text-[11.5px] font-semibold tracking-[0.1px]">اليوم</th>
-                  {["الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء"].map((label) => (
+                  <th scope="col" className="px-3 py-3 text-start text-[11.5px] font-semibold tracking-[0.1px]">{copy.dayColumn}</th>
+                  {[t.prayer.fajr, t.prayer.sunrise, t.prayer.dhuhr, t.prayer.asr, t.prayer.maghrib, t.prayer.isha].map((label) => (
                     <th key={label} scope="col" className="px-3 py-3 text-center text-[11.5px] font-semibold tracking-[0.1px]">{label}</th>
                   ))}
                 </tr>
@@ -448,18 +448,18 @@ export function PrayerTimesPage() {
               <tbody>
                 {monthDays.map((day) => (
                   <tr key={day.date} className="border-t border-outline transition hover:bg-gold-light/40 dark:border-outline-night dark:hover:bg-surface-night-high">
-                    <th scope="row" className="whitespace-nowrap px-3 py-2.5 text-right font-semibold text-primary-900 dark:text-ink-night">{formatArabicDate(day.date, settings.location.timezone, { weekday: "short", day: "numeric" })}</th>
-                    {day.entries.map((entry) => <td key={entry.key} className="whitespace-nowrap px-3 py-2.5 text-center font-messiri text-[15px] font-semibold tabular-nums" dir="ltr">{formatPrayerTime(entry.dateTime, settings.location.timezone)}</td>)}
+                    <th scope="row" className="whitespace-nowrap px-3 py-2.5 text-start font-semibold text-primary-900 dark:text-ink-night">{formatDate(day.date, settings.location.timezone, locale, { weekday: "short", day: "numeric" })}</th>
+                    {day.entries.map((entry) => <td key={entry.key} className="whitespace-nowrap px-3 py-2.5 text-center font-messiri text-[15px] font-semibold tabular-nums" dir="ltr">{formatPrayerTime(entry.dateTime, settings.location.timezone, locale)}</td>)}
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p className="mt-3 text-xs text-ink-muted dark:text-ink-night-muted">المصدر: {monthDays.length ? "الحساب المحلي على الجهاز" : "جارٍ تحميل الجدول"}.</p>
+          <p className="mt-3 text-xs text-ink-muted dark:text-ink-night-muted">{formatMessage(copy.monthTableSource, { source: monthDays.length ? copy.sourceLocal : copy.loadingTable })}</p>
         </section>
       )}
 
-      <p className="text-center text-xs text-ink-muted dark:text-ink-night-muted">تختلف المواقيت قليلاً بحسب الموقع وطريقة الحساب</p>
+      <p className="text-center text-xs text-ink-muted dark:text-ink-night-muted">{copy.footerNote}</p>
       </div>
     </>
   );

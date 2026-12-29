@@ -1,0 +1,53 @@
+// Listen page: surah/reciter pickers, radio, the fixed player bar.
+
+export const listenAr = {
+  title: "الاستماع للقرآن",
+  subtitle: "اختر السورة والقارئ، وتابع الآية أثناء التلاوة.",
+  tabsAria: "نوع الاستماع",
+  tabQuran: "الاستماع للقرآن",
+  tabRadio: "الاستماع للراديو",
+  surahLabel: "السورة",
+  reciterLabel: "القارئ",
+  pageSectionAria: "نص السورة",
+  surahListError: "تعذر تحميل قائمة السور.",
+  pageError: "تعذر تحميل صفحة المصحف. تحقق من الاتصال ثم أعد المحاولة.",
+  radioTitle: "إذاعات القرآن",
+  radioSectionAria: "إذاعات القرآن",
+  radiosError: "تعذر تحميل قائمة الإذاعات. جرّب تحديث الصفحة.",
+  radiosLoading: "جارٍ تحميل الإذاعات…",
+  playError: "تعذر تشغيل هذه الآية. تحقق من الاتصال وحاول مرة أخرى.",
+  radioPlayError: "تعذر تشغيل هذه الإذاعة. جرّب إذاعة أخرى.",
+  recitationError: "تعذر تشغيل ملف التلاوة. جرّب قارئاً آخر.",
+  live: "بث مباشر",
+  previousAyah: "الآية السابقة",
+  nextAyah: "الآية التالية",
+  playAria: "تشغيل",
+  pauseAria: "إيقاف مؤقت",
+};
+
+export type ListenDictionary = typeof listenAr;
+
+export const listenEn: ListenDictionary = {
+  title: "Listen to the Quran",
+  subtitle: "Choose the surah and the reciter, and follow the ayah while it is recited.",
+  tabsAria: "Kind of listening",
+  tabQuran: "Listen to the Quran",
+  tabRadio: "Listen to the radio",
+  surahLabel: "Surah",
+  reciterLabel: "Reciter",
+  pageSectionAria: "The surah text",
+  surahListError: "The surah list could not be loaded.",
+  pageError: "The Mushaf page could not be loaded. Check your connection and try again.",
+  radioTitle: "Quran radio",
+  radioSectionAria: "Quran radio stations",
+  radiosError: "The station list could not be loaded. Try reloading the page.",
+  radiosLoading: "Loading the stations…",
+  playError: "This ayah could not be played. Check your connection and try again.",
+  radioPlayError: "This station could not be played. Try another one.",
+  recitationError: "The recitation file could not be played. Try another reciter.",
+  live: "Live",
+  previousAyah: "Previous ayah",
+  nextAyah: "Next ayah",
+  playAria: "Play",
+  pauseAria: "Pause",
+};
