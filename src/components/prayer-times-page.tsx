@@ -23,6 +23,7 @@ import {
   type PrayerSettings,
 } from "@/lib/storage";
 import { createMonthCache, loadPrayerMonth, monthRequestKey } from "@/lib/prayer-month-cache";
+import { englishFor } from "@/lib/hadith-english";
 
 type CityResult = PrayerLocation & { id: number; area: string; country: string };
 const methodValues = ["Egyptian", "MuslimWorldLeague", "UmmAlQura", "Karachi", "NorthAmerica"] as const;
@@ -373,6 +374,7 @@ export function PrayerTimesPage() {
             <article key={item.id} className="mb-3 break-inside-avoid rounded-[16px] border border-outline bg-surface-canvas p-4 dark:border-outline-night dark:bg-surface-night-canvas">
               <h3 className="font-messiri text-[15px] font-semibold text-primary-900 dark:text-ink-night">{locale === "en" ? item.titleEn : item.title}</h3>
               <p lang="ar" dir="rtl" className="mt-2 font-quran text-lg leading-[2.1] text-primary-900 dark:text-ink-night">{item.text}</p>
+              {locale === "en" && englishFor(item.url) ? <p lang="en" dir="ltr" className="mt-1 text-sm leading-7 text-ink-muted dark:text-ink-night-muted">{englishFor(item.url)}</p> : null}
               <p className="mt-2 text-[11px] leading-6 text-ink-muted dark:text-ink-night-muted">
                 {formatMessage(copy.narratedBy, { name: locale === "en" ? item.narratorEn : item.narrator })} · {locale === "en" ? item.sourceEn : item.source} · {formatMessage(copy.hadithNumber, { number: Number(item.number).toLocaleString(intlLocale(locale), { useGrouping: false }) })} ·{" "}
                 <a href={item.url} target="_blank" rel="noreferrer" className="font-semibold text-primary-700 underline dark:text-primary-300">{copy.sourceLink}</a>{item.grade ? <> · {formatMessage(copy.grade, { grade: locale === "en" ? item.gradeEn ?? item.grade : item.grade })}</> : null}

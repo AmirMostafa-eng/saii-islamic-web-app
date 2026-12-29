@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Icon } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { formatMessage, intlLocale, type Locale } from "@/lib/i18n";
+import { englishFor } from "@/lib/hadith-english";
 import type { SeerahDictionary } from "@/lib/i18n/seerah";
 import rawSeerah from "@/data/seerah.json";
 import rawShamail from "@/data/seerah-shamail.json";
@@ -64,6 +65,7 @@ type HadithCitation = {
 type HadithRecord = {
   entry_id: string;
   collection: string;
+  collection_key: string;
   kitab: string;
   bab: string;
   number: string;
@@ -246,6 +248,7 @@ export function SeerahPage() {
                             <p lang="ar" className="mt-1 text-[9.5px] leading-5 text-ink-muted dark:text-ink-night-muted">{hadith.note_ar}</p>
                           ) : null}
                           <p lang="ar" dir="rtl" className="mt-2 whitespace-pre-line font-amiri text-[13px] leading-[2.1] text-ink dark:text-ink-night">{hadith.text}</p>
+                          {locale === "en" && englishFor(`${hadith.collection_key}:${hadith.number}`) ? <p lang="en" dir="ltr" className="mt-1 text-[11.5px] leading-6 text-ink-muted dark:text-ink-night-muted">{englishFor(`${hadith.collection_key}:${hadith.number}`)}</p> : null}
                           <p className="mt-2 border-t border-gold/30 pt-1.5 text-[10px] leading-5 text-ink-muted dark:border-[#E8B04A]/25 dark:text-ink-night-muted">
                             {hadithCitationLine(hadith)}
                           </p>

@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { Icon } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { formatMessage, hijriIntlLocale, intlLocale, type Dictionary, type Locale } from "@/lib/i18n";
 import { formatBearing, localQibla } from "@/lib/qibla";
 import { dateInTimeZone, fetchPrayerDay, formatPrayerTime, localPrayerDay, prayerDefinitions, type PrayerDay } from "@/lib/prayer-times";
 import { adviceForNow, gradeEn, sourceEn } from "@/lib/sunnah-advice";
+import { englishFor } from "@/lib/hadith-english";
 import { defaultSettings, getLastRead, getSettings, type LastRead, type PrayerSettings } from "@/lib/storage";
 import { surahName } from "@/lib/surah-names";
 
@@ -381,10 +382,14 @@ export function HomeDashboard() {
                 <p lang="ar" dir="rtl" className="font-quran mt-[5px] text-[13px] leading-[1.95] text-primary-900 dark:text-ink-night lg:mt-3 lg:text-[18px] lg:leading-[2]">
                   {item.text}
                 </p>
+                {locale === "en" && englishFor(item.url) ? <p lang="en" dir="ltr" className="mt-1 text-[12px] leading-relaxed text-ink-muted dark:text-ink-night-muted lg:text-[15px]">{englishFor(item.url)}</p> : null}
                 {(item.more ?? []).map((extra) => (
-                  <p key={extra.text} lang="ar" className="font-quran mt-2 text-[13px] leading-[1.95] text-primary-900 dark:text-ink-night lg:text-[18px] lg:leading-[2]">
-                    {extra.text}
-                  </p>
+                  <Fragment key={extra.text}>
+                    <p lang="ar" dir="rtl" className="font-quran mt-2 text-[13px] leading-[1.95] text-primary-900 dark:text-ink-night lg:text-[18px] lg:leading-[2]">
+                      {extra.text}
+                    </p>
+                    {locale === "en" && englishFor(extra.url) ? <p lang="en" dir="ltr" className="mt-1 text-[12px] leading-relaxed text-ink-muted dark:text-ink-night-muted lg:text-[15px]">{englishFor(extra.url)}</p> : null}
+                  </Fragment>
                 ))}
                 <div className="flex items-center justify-between gap-2 text-[8.5px] text-ink-muted dark:text-ink-night-muted lg:mt-1 lg:text-[12px]">
                   <span>
