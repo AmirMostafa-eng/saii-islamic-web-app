@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { LanguageProvider } from "@/components/language-provider";
+import { LocaleMetadata } from "@/components/locale-metadata";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ServiceWorkerRegistration } from "@/components/service-worker";
 
@@ -66,7 +67,7 @@ export default function RootLayout({
         <script id="theme-bootstrap" dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
       </head>
       <body suppressHydrationWarning>
-        <ThemeProvider><LanguageProvider><ServiceWorkerRegistration />{children}</LanguageProvider></ThemeProvider>
+        <ThemeProvider><LanguageProvider><LocaleMetadata /><ServiceWorkerRegistration />{children}</LanguageProvider></ThemeProvider>
       </body>
     </html>
   );

@@ -7,7 +7,7 @@ import { useLanguage } from "@/components/language-provider";
 import { formatMessage, hijriIntlLocale, intlLocale, type Dictionary, type Locale } from "@/lib/i18n";
 import { formatBearing, localQibla } from "@/lib/qibla";
 import { dateInTimeZone, fetchPrayerDay, formatPrayerTime, localPrayerDay, prayerDefinitions, type PrayerDay } from "@/lib/prayer-times";
-import { adviceForNow } from "@/lib/sunnah-advice";
+import { adviceForNow, gradeEn, sourceEn } from "@/lib/sunnah-advice";
 import { defaultSettings, getLastRead, getSettings, type LastRead, type PrayerSettings } from "@/lib/storage";
 import { surahName } from "@/lib/surah-names";
 
@@ -372,7 +372,7 @@ export function HomeDashboard() {
               {adviceList[0].when.trim().length <= 24 ? (
                 <span className="inline-flex items-center gap-1 rounded-full border border-[#D3E4E8] bg-primary-100 px-[7px] py-0.5 text-[9px] font-semibold text-primary-700 dark:border-outline-night dark:bg-surface-night-high dark:text-primary-300 lg:px-3 lg:py-1 lg:text-[11px]">
                   <Icon name="moon" className="size-2.5 lg:size-3.5" />
-                  {adviceList[0].when}
+                  <span lang="ar" dir="rtl">{adviceList[0].when}</span>
                 </span>
               ) : null}
             </div>
@@ -388,11 +388,11 @@ export function HomeDashboard() {
                 ))}
                 <div className="flex items-center justify-between gap-2 text-[8.5px] text-ink-muted dark:text-ink-night-muted lg:mt-1 lg:text-[12px]">
                   <span>
-                    {item.narrator ? formatMessage(t.home.narratedBy, { name: item.narrator }) : ""}
-                    {item.grade ? ` · ${item.grade}` : ""}
+                    {item.narrator ? <span lang="ar" dir="rtl">{formatMessage(t.home.narratedBy, { name: item.narrator })}</span> : ""}
+                    {item.grade ? ` · ${locale === "en" ? gradeEn[item.grade as string] ?? item.grade : item.grade}` : ""}
                   </span>
                   <span className="font-semibold text-primary-700 dark:text-primary-300">
-                    {item.source}
+                    {locale === "en" ? sourceEn[item.source as string] ?? item.source : item.source}
                     {item.number ? ` ${adviceNumber(item.number)}` : ""}
                   </span>
                 </div>

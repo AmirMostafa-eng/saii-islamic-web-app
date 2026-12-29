@@ -1,21 +1,23 @@
-// English phase 1: a small typed dictionary for the main UI strings.
+// The typed dictionary for the interface. Arabic stays the default and every
+// route is unchanged; the locale switches the strings, the direction and the
+// date/number formatting.
 //
-// Arabic stays the default and every existing route is unchanged; the locale
-// only switches the strings that have been migrated (app-shell navigation and
-// the home headings/cards) plus the document direction. Strings that are not
-// in this dictionary yet still render in Arabic — see docs/english-phase1.md
-// for the remaining scope.
+// The shell-level strings live here; each page's strings live in one file under
+// src/lib/i18n/ and are composed into `pages` below. Every English object is
+// typed as its Arabic one, so a missing or extra key is a compile error.
+// Religious content (Quran, hadith, adhkar, the names and their meanings, the
+// seerah, tafsir) is not translated: see docs/english-all-pages.md.
 
-import { azkarAr, azkarEn } from "@/lib/i18n/azkar";
-import { commonAr, commonEn } from "@/lib/i18n/common";
-import { listenAr, listenEn } from "@/lib/i18n/listen";
-import { miscAr, miscEn } from "@/lib/i18n/misc";
-import { namesAr, namesEn } from "@/lib/i18n/names";
-import { prayerTimesAr, prayerTimesEn } from "@/lib/i18n/prayer-times";
-import { qiblaAr, qiblaEn } from "@/lib/i18n/qibla";
-import { quranAr, quranEn } from "@/lib/i18n/quran";
-import { seerahAr, seerahEn } from "@/lib/i18n/seerah";
-import { zakatAr, zakatEn } from "@/lib/i18n/zakat";
+import { azkarAr, azkarEn } from "./i18n/azkar";
+import { commonAr, commonEn } from "./i18n/common";
+import { listenAr, listenEn } from "./i18n/listen";
+import { miscAr, miscEn } from "./i18n/misc";
+import { namesAr, namesEn } from "./i18n/names";
+import { prayerTimesAr, prayerTimesEn } from "./i18n/prayer-times";
+import { qiblaAr, qiblaEn } from "./i18n/qibla";
+import { quranAr, quranEn } from "./i18n/quran";
+import { seerahAr, seerahEn } from "./i18n/seerah";
+import { zakatAr, zakatEn } from "./i18n/zakat";
 
 export type Locale = "ar" | "en";
 

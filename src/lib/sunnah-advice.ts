@@ -3,6 +3,22 @@
 // copied from sunnah.com. Only the Prophet's words (or the narrator's
 // wording of the Prophet's advice) are shown, with book and hadith number.
 
+// English names for the citation labels, so an English card cites the same book
+// and grade without translating the hadith itself.
+export const sourceEn: Record<string, string> = {
+  "صحيح البخاري": "Sahih al-Bukhari",
+  "صحيح مسلم": "Sahih Muslim",
+  "جامع الترمذي": "Jami' al-Tirmidhi",
+  "سنن أبي داود": "Sunan Abi Dawud",
+};
+
+export const gradeEn: Record<string, string> = {
+  "حسن (الألباني)": "Hasan (al-Albani)",
+  "حسن (دار السلام)": "Hasan (Darussalam)",
+  "صحيح (الألباني)": "Sahih (al-Albani)",
+  "صحيح (دار السلام)": "Sahih (Darussalam)",
+};
+
 export type Advice = {
   id: string;
   title: string;
