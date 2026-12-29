@@ -165,5 +165,5 @@ for (const [key, entry] of wanted) {
 
 writeFileSync(`${ROOT}/src/data/hadith-english.json`, JSON.stringify(out, null, 2) + "\n");
 console.log("wanted", wanted.size, JSON.stringify(report, null, 1));
-for (const [key, entry] of wanted) if (!(key in out)) console.log("UNRESOLVED", key, [...entry.sources].join(","));
+for (const [key, entry] of wanted) { const status = pick(entry).status; if (status !== "matched") console.log(status.toUpperCase(), key, [...entry.sources].join(",")); }
 console.log("unmatched keys", [...wanted.keys()].filter((k) => !(k in out)).join(" "));

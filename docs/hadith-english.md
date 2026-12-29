@@ -48,16 +48,19 @@ left out rather than guessed. Empty English is left out too.
 84 hadith are shown on this branch; 73 are mapped.
 
 - matched: muslim 17, bukhari 41, tirmidhi 10, abudawud 5
-- unresolved: 10 (2 home advice cards — `muslim:854a`, `bukhari:6312`; 8 seerah
-  records — bukhari 2175, 1294, 3035, 3356, 3358, 2403, 1217, 4156, 5112)
-- ambiguous: 1 (a muslim home advice card whose verified rows disagree)
+- unresolved: 10 — 9 seerah records (bukhari 2175, 1294, 3035, 3356, 3358,
+  2403, 1217, 4156, 5112) and 1 home advice card (`bukhari:6312`)
+- ambiguous: 1 — the Friday-hour home advice card (`muslim:854a`), whose
+  verified rows carry different English
+- empty English: 0
 
 34 of the matches were found through the Arabic text rather than the number:
 the translation is verified against the Arabic, but the number printed on the
-card is the card's own and was not changed. The 8 seerah records that stay
+card is the card's own and was not changed. The 9 seerah records that stay
 unresolved are the ones whose printed number is al-Bagha edition numbering, not
 sunnah.com's; they need their reference corrected by hand before an English
-text can be attached.
+text can be attached, and so does `bukhari:6312` and the ambiguous `muslim:854a`
+— 11 references in all.
 
 ## Reading it
 
